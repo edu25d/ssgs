@@ -5641,6 +5641,7 @@ if (document.readyState === 'loading') {
             let currentSubGroupId = null;
             let currentGroupCard = null;
             let currentChildrenContainer = null;
+            let currentGroupHasPartial = false;
 
             rois.forEach((r, idx) => {
 
@@ -5667,7 +5668,8 @@ if (document.readyState === 'loading') {
                         currentSubGroupId = r.id;
                         const groupItems = rois.filter(rx => rx.type === 'sub_item' && rx.id === r.id);
                         const groupTotalScore = Math.round(groupItems.reduce((sum, item) => sum + (item.score || 0), 0) * 10) / 10;
-                        const groupHasPartial = groupItems.some(item => Boolean(item.has_partial_score));
+                        currentGroupHasPartial = groupItems.some(item => Boolean(item.has_partial_score));
+                        const groupHasPartial = currentGroupHasPartial;
                         const groupPages = [...new Set(groupItems.map(item => item.page))].sort((a, b) => a - b);
                         const groupPageLabel = groupPages.length > 1 ? `${groupPages[0]}~${groupPages[groupPages.length - 1]}쪽` : `${groupPages[0]}쪽`;
                         const isAnyFocused = rois.some((rx, i) => rx.type === 'sub_item' && rx.id === r.id && i === selectedRoiIndex);
@@ -5772,7 +5774,7 @@ if (document.readyState === 'loading') {
                             </div>
                             ${subTypeToggleHtml}
                             <div class="roi-row-right">
-                                ${groupHasPartial ? `
+                                ${currentGroupHasPartial ? `
                                 <div class="score-wrap" onclick="event.stopPropagation()">
                                     <input type="number" step="0.5" class="input-score" value="${r.score}" 
                                            onchange="updateIndividualScore(${idx}, this.value)" 
@@ -5819,6 +5821,7 @@ if (document.readyState === 'loading') {
                 currentSubGroupId = null;
                 currentGroupCard = null;
                 currentChildrenContainer = null;
+                currentGroupHasPartial = false;
 
                 const displayLabel = r.display_num ? `Q${r.display_num}` : `Q${r.id}`;
 
