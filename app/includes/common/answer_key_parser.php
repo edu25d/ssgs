@@ -428,6 +428,33 @@ if (!function_exists('normalizeAnswerEntry')) {
         }
 
         // 2. 소문항 분할 정답 감지
+        // 패턴 0 (순서 나열형): ㉡ → ㉣ → ㉰ → ㉮, ㄴ -> ㄹ -> ㄷ -> ㄱ, 가 → 나 → 다 등
+        // 패턴 A(기호+값)보다 먼저 검사해야 마지막 기호(예: ㉮)가 누락되거나 화살표('→')가 답으로 들어가는 오동작을 방지함
+        if (preg_match('/(?:->|→|➔|➜|➡)/u', $rawAnswerTrim) && !preg_match('/[\(\（]\d+[\)\）]/u', $rawAnswerTrim)) {
+            $arrowParts = preg_split('/\s*(?:->|→|➔|➜|➡)\s*/u', $rawAnswerTrim);
+            $arrowParts = array_values(array_filter(array_map('trim', $arrowParts), static function ($v) {
+                return $v !== '';
+            }));
+
+            if (count($arrowParts) >= 2) {
+                $allShortTokens = true;
+                foreach ($arrowParts as $part) {
+                    if (mb_strlen($part) > 20) {
+                        $allShortTokens = false;
+                        break;
+                    }
+                }
+
+                if ($allShortTokens) {
+                    $subAnswers = [];
+                    foreach ($arrowParts as $sIdx => $part) {
+                        $subAnswers[$sIdx + 1] = $part;
+                    }
+                    return buildSubItemEntry($qNum, $rawAnswerTrim, $score, $criteria, $subAnswers, 'short_answer');
+                }
+            }
+        }
+
         // 패턴 A: ㉠ 바다 ㉡ 육지 또는 ㉠ (다) ㉡ (가) (Q8, Q10, Q14 등)
         if (preg_match_all('/([㉠-㉭])\s*([^㉠-㉭,]+)/u', $rawAnswerTrim, $mSym) && count($mSym[1]) >= 2) {
             $subAnswers = [];

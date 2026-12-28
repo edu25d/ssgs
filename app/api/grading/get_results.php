@@ -19,7 +19,6 @@ if (!$assignmentId) {
 try {
     $stmt = $pdo->prepare("
         SELECT e.id, e.assignment_id, e.student_id, s.student_hash,
-               COALESCE(s.name, '학생') AS student_name, 
                e.total_score, e.is_reviewed, e.raw_results, e.submitted_at 
         FROM exam_results e
         LEFT JOIN students s ON e.student_id = s.id

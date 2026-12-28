@@ -8,6 +8,8 @@
 require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/utils.php';
+require_once APP_ROOT . '/includes/common/privacy_helper.php';
+require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId   = requireTeacherAuth();
 $assignId = (int)($_GET['assign_id'] ?? 0);
@@ -20,7 +22,7 @@ if (!$assignId) {
 $stmtAssign = $pdo->prepare("
     SELECT a.id, a.template_id, a.class_id, a.status, a.show_answer, a.exam_name,
            t.title AS template_title, t.roi_data, t.user_id,
-           c.class_name
+           c.class_name, c.sheet_id, c.class_salt
     FROM assignments a
     JOIN templates t ON a.template_id = t.id
     LEFT JOIN classes c ON a.class_id = c.id
@@ -101,17 +103,57 @@ if (empty($templateMainQuestions)) {
     $totalPossibleScore = 100;
 }
 
-// 3. 채점 완료된 학생 명단 및 결과 데이터 조회 (가나다순 정렬)
+// 3. 구글 시트에서 학생 실명 명단 실시간 조회 (Zero-Knowledge: student_hash 매칭)
+$classId   = (int)($assign['class_id'] ?? 0);
+$classSalt = !empty($assign['class_salt']) ? $assign['class_salt'] : ($classId > 0 ? getOrCreateClassSalt($pdo, $classId) : '');
+$sheetId   = $assign['sheet_id'] ?? null;
+
+$studentNameLookup = [];
+if (!empty($sheetId)) {
+    $token = getValidAccessToken($pdo, $_SESSION['user_id']);
+    if ($token) {
+        $url = 'https://sheets.googleapis.com/v4/spreadsheets/' . urlencode($sheetId) . '/values/A5:B55';
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $token],
+            CURLOPT_TIMEOUT        => 4,
+            CURLOPT_SSL_VERIFYPEER => false
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($httpCode === 200) {
+            $sheetData = json_decode($response, true);
+            $values = $sheetData['values'] ?? [];
+            foreach ($values as $row) {
+                $sName = trim($row[0] ?? '');
+                if (empty($sName)) continue;
+                $sHash = makeStudentHash($classSalt, $sName);
+                $studentNameLookup[$sHash] = $sName;
+            }
+        }
+    }
+}
+
+// 4. 채점 완료된 학생 명단 및 결과 데이터 조회 (student_hash 기반)
 $stmtResults = $pdo->prepare("
     SELECT e.id AS result_id, e.student_id, e.total_score, e.is_reviewed, e.raw_results, e.submitted_at,
-           COALESCE(s.name, '학생') AS student_name, COALESCE(s.order_index, 0) AS order_index
+           s.student_hash, COALESCE(s.order_index, 0) AS order_index
     FROM exam_results e
     LEFT JOIN students s ON e.student_id = s.id
     WHERE e.assignment_id = :assign_id
-    ORDER BY s.name ASC, e.id ASC
+    ORDER BY COALESCE(s.order_index, 0) ASC, e.id ASC
 ");
 $stmtResults->execute(['assign_id' => $assignId]);
 $resultsRows = $stmtResults->fetchAll(PDO::FETCH_ASSOC);
+
+foreach ($resultsRows as &$rowItem) {
+    $sHash = $rowItem['student_hash'] ?? '';
+    $rowItem['student_name'] = $studentNameLookup[$sHash] ?? ('학생 ' . (int)$rowItem['student_id']);
+}
+unset($rowItem);
 
 // 이름 가나다순 안전 정렬
 usort($resultsRows, function($a, $b) {

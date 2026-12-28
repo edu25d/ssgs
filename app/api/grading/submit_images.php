@@ -315,9 +315,11 @@ try {
         // 교사 판정 대상은 AI 판독 대상이 아니므로 aiGradingItems에 넣지 않는다.
         $initialAiGradingItems = [];
         foreach ($aiGradingItems as $oi) {
-            $initialObjectiveItems[] = [
+            $initialAiGradingItems[] = [
                 'item_id'        => $oi['id'],
                 'id'             => $oi['id'],
+                'display_num'    => $oi['display_num'] ?? (string)$oi['id'],
+                'sub_id'         => $oi['sub_id'] ?? null,
                 'page'           => $oi['page'] ?? 1,
                 'type'           => $oi['type'] ?? 'objective',
                 'score'          => $oi['score'] ?? 0,
