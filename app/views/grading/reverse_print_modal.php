@@ -185,39 +185,47 @@
          양면 넘김 선택 모달 (Duplex Orientation Modal)
          - 2페이지 양면 시험지일 때 긴변/짧은변 하드웨어 참사 방지
          ====================================================================== -->
-    <div id="rpCardDuplex" class="rp-modal-container rp-hidden" style="border: 2px solid #3b82f6;">
+    <div id="rpCardDuplex" class="rp-modal-container rp-hidden" style="border: 2px solid #3b82f6; max-width: 680px;">
         <div class="rp-modal-header" style="background: #eff6ff; border-bottom: 1px solid #bfdbfe;">
             <h3 class="rp-modal-title" style="color: #1d4ed8;">
-                <span>📖</span> 양면 시험지 넘김 방식 선택
+                <span>📖</span> 시험지 인쇄 형태 선택 (양면 1장 vs 단면 2장)
             </h3>
             <button type="button" class="rp-modal-close" onclick="ReversePrintEngine.closeModal()" title="닫기">&times;</button>
         </div>
         <div class="rp-modal-body">
-            <p style="font-size: 14.5px; color: #334155; margin-top: 0;">
-                시험지 형태에 맞추어 뒷면(2쪽) PDF 회전 여부를 선택하세요.<br>
-                <strong>※ 실제 단면/양면 인쇄 여부는 브라우저 인쇄 창 설정을 따릅니다.</strong>
+            <p style="font-size: 14px; color: #334155; margin-top: 0; line-height: 1.55;">
+                학생 시험지가 <strong>1장 양면</strong>인지 <strong>2장 단면</strong>인지 선택해 주세요.<br>
+                <strong>※ 실제 프린터의 단면/양면 동작은 브라우저 인쇄 창 설정을 따릅니다.</strong>
             </p>
 
             <div class="rp-duplex-grid">
-                <!-- 옵션 1: 책자형 -->
+                <!-- 옵션 1: 양면 책자형 -->
                 <div id="rpDuplexBook" class="rp-duplex-card selected" onclick="ReversePrintEngine.selectDuplexMode('book')">
                     <div class="rp-duplex-icon">📖</div>
-                    <div class="rp-duplex-title">책자형 (좌우 넘김) · 단면 분리</div>
-                    <div class="rp-duplex-sub">옆으로 넘겨보는 양면 시험지, 또는 단면 2장으로 출력한 시험지</div>
-                    <span class="rp-duplex-badge badge-book">뒷면 정방향 (0°)</span>
+                    <div class="rp-duplex-title">양면 · 책자형 (좌우)</div>
+                    <div class="rp-duplex-sub">1장 앞뒤로 인쇄되고 옆으로 넘기는 시험지</div>
+                    <span class="rp-duplex-badge badge-book">1쪽→2쪽 · 0°</span>
                 </div>
 
-                <!-- 옵션 2: 상철형 -->
+                <!-- 옵션 2: 양면 상철형 -->
                 <div id="rpDuplexFlip" class="rp-duplex-card" onclick="ReversePrintEngine.selectDuplexMode('flip')">
                     <div class="rp-duplex-icon">🗓️</div>
-                    <div class="rp-duplex-title">상철형 (위아래 넘김)</div>
-                    <div class="rp-duplex-sub">달력처럼 위로 넘겨보는 양면 시험지 (긴변 넘김 기준 보정)</div>
-                    <span class="rp-duplex-badge badge-flip">뒷면 180° 자동 회전</span>
+                    <div class="rp-duplex-title">양면 · 상철형 (위아래)</div>
+                    <div class="rp-duplex-sub">1장 앞뒤로 인쇄되고 위로 넘기는 시험지</div>
+                    <span class="rp-duplex-badge badge-flip">1쪽→2쪽 · 2쪽 180°</span>
+                </div>
+
+                <!-- 옵션 3: 단면 2장 분리 -->
+                <div id="rpDuplexSingle" class="rp-duplex-card" onclick="ReversePrintEngine.selectDuplexMode('single')">
+                    <div class="rp-duplex-icon">📄</div>
+                    <div class="rp-duplex-title">단면 · 2장 분리</div>
+                    <div class="rp-duplex-sub">1쪽과 2쪽이 각각 별도 종이(2장)인 시험지</div>
+                    <span class="rp-duplex-badge badge-single">뒤집기 시 2쪽→1쪽</span>
                 </div>
             </div>
-            
-            <div class="rp-driver-notice" style="margin-top: 12px;">
-                🖨️ <strong>최종 실행 전 확인:</strong> 인쇄 창이 열리면 <b>[설정 더보기]</b>에서 양면 시험지는 <b>양면 인쇄(긴변 넘김)</b>, 단면 2장 시험지는 <b>단면 인쇄</b>로 되어 있는지 반드시 확인해 주세요.
+
+            <div id="rpDuplexDynamicHint" class="rp-driver-notice" style="margin-top: 10px;">
+                🖨️ <strong>확인 안내:</strong> 인쇄 창이 열리면 <b>[설정 더보기]</b>에서 양면 시험지는 <b>양면 인쇄(긴변 넘김)</b>, 단면 2장 시험지는 <b>단면 인쇄</b>가 선택되어 있는지 확인하세요.
             </div>
         </div>
         <div class="rp-modal-footer">

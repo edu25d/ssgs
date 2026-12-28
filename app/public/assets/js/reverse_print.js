@@ -318,8 +318,28 @@ const ReversePrintEngine = (function() {
         duplexMode = mode;
         const cardBook = document.getElementById('rpDuplexBook');
         const cardFlip = document.getElementById('rpDuplexFlip');
+        const cardSingle = document.getElementById('rpDuplexSingle');
         if (cardBook) cardBook.classList.toggle('selected', mode === 'book');
         if (cardFlip) cardFlip.classList.toggle('selected', mode === 'flip');
+        if (cardSingle) cardSingle.classList.toggle('selected', mode === 'single');
+        updateDuplexDynamicHint();
+    }
+
+    function updateDuplexDynamicHint() {
+        const hintEl = document.getElementById('rpDuplexDynamicHint');
+        if (!hintEl) return;
+
+        if (duplexMode === 'single') {
+            if (reverseStudentOrder) {
+                hintEl.innerHTML = '📄 <strong>단면 2장 + 뒤집기(역순) 적용:</strong> 종이 묶음을 뒤집어 넣으셨으므로 <b>[마지막 학생 2쪽 → 1쪽]</b> 순서로 PDF를 조립합니다. 인쇄 창에서 반드시 <b>[단면 인쇄]</b>를 선택하세요!';
+            } else {
+                hintEl.innerHTML = '📄 <strong>단면 2장(정순) 적용:</strong> <b>[1번 학생 1쪽 → 2쪽]</b> 순서로 PDF를 조립합니다. 인쇄 창에서 반드시 <b>[단면 인쇄]</b>를 선택하세요!';
+            }
+        } else if (duplexMode === 'flip') {
+            hintEl.innerHTML = '🗓️ <strong>양면 상철형 적용:</strong> 2쪽을 180° 미리 회전해 조립합니다. 인쇄 창 <b>[설정 더보기]</b>에서 <b>[양면 인쇄 - 긴변 넘김]</b>을 선택하세요!';
+        } else {
+            hintEl.innerHTML = '📖 <strong>양면 책자형 적용:</strong> 1쪽→2쪽 정방향으로 조립합니다. 인쇄 창 <b>[설정 더보기]</b>에서 <b>[양면 인쇄 - 긴변 넘김]</b>을 선택하세요!';
+        }
     }
 
     function backFromDuplex() {
@@ -732,6 +752,11 @@ const ReversePrintEngine = (function() {
                 ? window.templatePages
                 : [{ page_num: 1, width: 1200, height: 1700 }];
 
+            // 단면 2장 분리 + 역순(3·4번 뒤집기)일 때는 학생 내부 페이지 순서도 2쪽 -> 1쪽으로 역순 조립
+            const orderedPagesMeta = (duplexMode === 'single' && reverseStudentOrder)
+                ? [...pagesMeta].reverse()
+                : pagesMeta;
+
             const totalStudents = orderedStudents.length;
 
             for (let sIdx = 0; sIdx < totalStudents; sIdx++) {
@@ -740,8 +765,8 @@ const ReversePrintEngine = (function() {
                 showLoading('투명 오버레이 PDF 생성 중...', `[${sIdx + 1}/${totalStudents}] ${student.studentName} 채점 렌더링 중...`, pct);
 
                 // 학생의 각 페이지 렌더링
-                for (let pIdx = 0; pIdx < pagesMeta.length; pIdx++) {
-                    const pMeta = pagesMeta[pIdx];
+                for (let pIdx = 0; pIdx < orderedPagesMeta.length; pIdx++) {
+                    const pMeta = orderedPagesMeta[pIdx];
                     const pageNum = pMeta.page_num || (pIdx + 1);
 
                     // 투명 캔버스 생성

@@ -366,15 +366,15 @@
    ========================================================================== */
 .rp-duplex-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin: 20px 0;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 16px 0;
 }
 
 .rp-duplex-card {
     border: 2px solid #e2e8f0;
     border-radius: 12px;
-    padding: 20px 16px;
+    padding: 16px 12px;
     text-align: center;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -488,6 +488,11 @@
     background: #2563eb;
     width: 0%;
     transition: width 0.2s ease;
+}
+
+.badge-single {
+    background: #fef3c7;
+    color: #b45309;
 }
 
 .rp-hidden {
