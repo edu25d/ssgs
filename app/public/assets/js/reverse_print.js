@@ -14,6 +14,8 @@ const ReversePrintEngine = (function() {
     // 내부 상태 변수
     let duplexMode = 'book'; // 'book' (책자형: 0°) | 'flip' (상철형: 180°)
     let currentFlowSource = 'stage1'; // 어디서 진입했는지 ('stage1_skip' | 'stage3')
+    let selectedProbeBox = null; // 1 | 2 | 3 | 4
+    let reverseStudentOrder = false; // 3, 4번(뒷면 뒤집기) 시 역순 인쇄
     let cachedStudents = [];
     let isProcessing = false;
 
@@ -174,7 +176,65 @@ const ReversePrintEngine = (function() {
     }
 
     function goToStage3() {
+        selectedProbeBox = null;
+        reverseStudentOrder = false;
+        [1, 2, 3, 4].forEach(n => {
+            const b = document.getElementById(`rpProbeBtn${n}`);
+            if (b) b.classList.remove('selected');
+        });
+        const chk = document.getElementById('rpReverseOrderCheck');
+        if (chk) chk.checked = false;
+        const btn = document.getElementById('btnRpProceedFinal');
+        if (btn) btn.disabled = true;
+        updateOrderPreview();
         showCard('rpCardStage3');
+    }
+
+    /**
+     * Stage 3: 테스트 도장 위치(1~4번) 선택 -> 출력 순서 자동 결정
+     */
+    function selectProbeBox(boxNum) {
+        selectedProbeBox = boxNum;
+        [1, 2, 3, 4].forEach(n => {
+            const b = document.getElementById(`rpProbeBtn${n}`);
+            if (b) b.classList.toggle('selected', n === boxNum);
+        });
+        // 3번, 4번(앞면이 바닥을 향하도록 뒤집어 투입)은 묶음 순서가 뒤집히므로 역순 출력
+        reverseStudentOrder = (boxNum === 3 || boxNum === 4);
+        const chk = document.getElementById('rpReverseOrderCheck');
+        if (chk) chk.checked = reverseStudentOrder;
+        const btn = document.getElementById('btnRpProceedFinal');
+        if (btn) btn.disabled = false;
+        updateOrderPreview();
+    }
+
+    function toggleReverseOrder(checked) {
+        reverseStudentOrder = Boolean(checked);
+        updateOrderPreview();
+    }
+
+    function updateOrderPreview() {
+        const previewEl = document.getElementById('rpOrderPreview');
+        if (!previewEl) return;
+
+        if (!selectedProbeBox && !reverseStudentOrder) {
+            previewEl.className = 'rp-order-preview';
+            previewEl.textContent = '도장이 찍힌 번호(1~4번)를 선택하면 학생 인쇄 순서가 자동으로 맞춰집니다.';
+            return;
+        }
+
+        const students = cachedStudents.length > 0 ? cachedStudents : collectStudentData();
+        const ordered = reverseStudentOrder ? [...students].reverse() : students;
+        const firstStu = ordered[0] ? ordered[0].studentName : '-';
+        const lastStu = ordered.length > 0 ? ordered[ordered.length - 1].studentName : '-';
+
+        if (reverseStudentOrder) {
+            previewEl.className = 'rp-order-preview is-reverse';
+            previewEl.innerHTML = `🔄 <b>역순 출력 적용</b> (시험지 뒤집기 대응):<br>첫 인쇄 <b>[${firstStu}]</b> → … → 마지막 <b>[${lastStu}]</b>`;
+        } else {
+            previewEl.className = 'rp-order-preview is-forward';
+            previewEl.innerHTML = `➡️ <b>정순 출력 적용</b>:<br>첫 인쇄 <b>[${firstStu}]</b> → … → 마지막 <b>[${lastStu}]</b>`;
+        }
     }
 
     /**
@@ -195,6 +255,8 @@ const ReversePrintEngine = (function() {
      */
     function proceedSkipToPrint() {
         currentFlowSource = 'stage1_skip';
+        selectedProbeBox = null;
+        reverseStudentOrder = false;
         if (isDuplexExam()) {
             openDuplexModal();
         } else {
@@ -206,6 +268,10 @@ const ReversePrintEngine = (function() {
      * Stage 3 [본 인쇄 시작] 클릭 시 인터록
      */
     function proceedToFinalPrint() {
+        if (!selectedProbeBox) {
+            alert('빨간 도장이 찍힌 지시문 번호(1~4번)를 먼저 선택해주세요.');
+            return;
+        }
         currentFlowSource = 'stage3';
         if (isDuplexExam()) {
             openDuplexModal();
@@ -524,7 +590,7 @@ const ReversePrintEngine = (function() {
             const { PDFDocument } = window.PDFLib;
             const pdfDoc = await PDFDocument.create();
 
-            // 1페이지 생성
+            // 1페이지 (앞면) 생성
             const canvasP1 = await generateProbeSheetCanvas(1);
             const blobP1 = await new Promise(res => canvasP1.toBlob(res, 'image/png'));
             const bytesP1 = await blobP1.arrayBuffer();
@@ -532,6 +598,15 @@ const ReversePrintEngine = (function() {
 
             const page1 = pdfDoc.addPage([A4_PT_W, A4_PT_H]);
             page1.drawImage(imgP1, { x: 0, y: 0, width: A4_PT_W, height: A4_PT_H });
+
+            // 2페이지 (뒷면) 생성
+            const canvasP2 = await generateProbeSheetCanvas(2);
+            const blobP2 = await new Promise(res => canvasP2.toBlob(res, 'image/png'));
+            const bytesP2 = await blobP2.arrayBuffer();
+            const imgP2 = await pdfDoc.embedPng(bytesP2);
+
+            const page2 = pdfDoc.addPage([A4_PT_W, A4_PT_H]);
+            page2.drawImage(imgP2, { x: 0, y: 0, width: A4_PT_W, height: A4_PT_H });
 
             showLoading('테스트 시트 생성 중...', '스풀러로 전송하고 있습니다.', 90);
 
@@ -621,8 +696,10 @@ const ReversePrintEngine = (function() {
             return;
         }
 
+        const orderedStudents = reverseStudentOrder ? [...students].reverse() : students;
+
         isProcessing = true;
-        showLoading('투명 오버레이 PDF 생성 중...', `학생 ${students.length}명의 채점 오버레이를 렌더링하고 있습니다.`, 10);
+        showLoading('투명 오버레이 PDF 생성 중...', `학생 ${orderedStudents.length}명의 채점 오버레이를 렌더링하고 있습니다.`, 10);
 
         try {
             const { PDFDocument, degrees } = window.PDFLib;
@@ -633,10 +710,10 @@ const ReversePrintEngine = (function() {
                 ? window.templatePages
                 : [{ page_num: 1, width: 1200, height: 1700 }];
 
-            const totalStudents = students.length;
+            const totalStudents = orderedStudents.length;
 
             for (let sIdx = 0; sIdx < totalStudents; sIdx++) {
-                const student = students[sIdx];
+                const student = orderedStudents[sIdx];
                 const pct = Math.round(((sIdx + 1) / totalStudents) * 85);
                 showLoading('투명 오버레이 PDF 생성 중...', `[${sIdx + 1}/${totalStudents}] ${student.studentName} 채점 렌더링 중...`, pct);
 
@@ -985,6 +1062,8 @@ const ReversePrintEngine = (function() {
         goToStage1: goToStage1,
         goToStage2: goToStage2,
         goToStage3: goToStage3,
+        selectProbeBox: selectProbeBox,
+        toggleReverseOrder: toggleReverseOrder,
         handleTrayCheckChange: handleTrayCheckChange,
         executeTestSheetPrint: executeTestSheetPrint,
         executeStampPrint: executeStampPdf,

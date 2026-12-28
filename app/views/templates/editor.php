@@ -5666,7 +5666,7 @@ if (document.readyState === 'loading') {
                     if (currentSubGroupId !== r.id) {
                         currentSubGroupId = r.id;
                         const groupItems = rois.filter(rx => rx.type === 'sub_item' && rx.id === r.id);
-                        const groupTotalScore = groupItems.reduce((sum, item) => sum + (item.score || 0), 0);
+                        const groupTotalScore = Math.round(groupItems.reduce((sum, item) => sum + (item.score || 0), 0) * 10) / 10;
                         const groupHasPartial = groupItems.some(item => Boolean(item.has_partial_score));
                         const groupPages = [...new Set(groupItems.map(item => item.page))].sort((a, b) => a - b);
                         const groupPageLabel = groupPages.length > 1 ? `${groupPages[0]}~${groupPages[groupPages.length - 1]}쪽` : `${groupPages[0]}쪽`;
@@ -5687,9 +5687,10 @@ if (document.readyState === 'loading') {
                                     <span class="subgroup-badge">소문항 ${groupItems.length}개</span>
                                 </div>
                                 <div class="subgroup-header-right">
-                                    <div class="subgroup-score-badge" title="소문항 배점 합계">
-                                        총 <span class="score-num">${groupTotalScore}</span>점
-                                    </div>
+                                    ${groupHasPartial
+                                        ? `<div class="subgroup-score-badge" title="소문항 배점 합계">총 <span class="score-num">${groupTotalScore}</span>점</div>`
+                                        : `<div class="subgroup-score-badge" onclick="event.stopPropagation()" title="대문항 총 배점 (All or Nothing)">총 <input type="number" step="0.5" min="0" class="input-score" style="width:46px; height:22px; font-size:12px; padding:0 4px;" value="${groupTotalScore}" onchange="updateSubGroupTotalScore(${r.id}, this.value)"> 점</div>`
+                                    }
                                     <button type="button" class="btn-add-sub" title="소문항 추가" onclick="event.stopPropagation(); startAddAnsRoiMode(${lastSubIndex})">➕ 소문항</button>
                                     <button type="button" class="btn-delete" title="대문항 및 전체 소문항 삭제" onclick="event.stopPropagation(); deleteSubGroup(${r.id})">🗑️</button>
                                 </div>
@@ -5771,11 +5772,12 @@ if (document.readyState === 'loading') {
                             </div>
                             ${subTypeToggleHtml}
                             <div class="roi-row-right">
+                                ${groupHasPartial ? `
                                 <div class="score-wrap" onclick="event.stopPropagation()">
                                     <input type="number" step="0.5" class="input-score" value="${r.score}" 
                                            onchange="updateIndividualScore(${idx}, this.value)" 
                                            title="소문항 배점"> 점
-                                </div>
+                                </div>` : ''}
                                 <button type="button" class="btn-delete" title="소문항 삭제" onclick="event.stopPropagation(); deleteRoi(${idx})">🗑️</button>
                             </div>
                         </div>
@@ -6803,6 +6805,28 @@ function renderMatchingCropPreviews() {
 
 
 
+
+        function updateSubGroupTotalScore(parentId, val) {
+            const totalScore = Math.max(0, parseFloat(val) || 0);
+            const groupItems = rois.filter(r => r.id === parentId && r.type === 'sub_item');
+            if (groupItems.length === 0) return;
+
+            pushUndoState();
+            const count = groupItems.length;
+            const baseScore = Math.round((totalScore / count) * 10) / 10;
+            let runningSum = 0;
+
+            groupItems.forEach((item, idx) => {
+                if (idx === count - 1) {
+                    item.score = Math.max(0, Math.round((totalScore - runningSum) * 10) / 10);
+                } else {
+                    item.score = baseScore;
+                    runningSum += baseScore;
+                }
+            });
+
+            renderSidebar();
+        }
 
         function updateIndividualScore(idx, val) {
 

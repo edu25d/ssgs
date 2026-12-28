@@ -1114,6 +1114,14 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     const savedState = JSON.parse(sessionStorage.getItem(storageKey) || '{}');
     
     let rawRowsData = [];         
+
+    // ReversePrintEngine(reverse_print.js) 연동용 전역 바인딩
+    window.assignId = assignId;
+    window.studentNameLookup = studentNameLookup;
+    window.initialDbRows = initialDbRows;
+    window.templateRois = templateRois;
+    window.templatePages = templatePages;
+    window.rawRowsData = rawRowsData;
     let filteredData = [];        
     let displayRows = [];         
     

@@ -123,6 +123,82 @@ try {
         $updateStmt->execute($params);
     }
 
+    // 연결된 과제의 기존 채점 결과(exam_results) 배점 자동 동기화 -> 정오표/검수화면 즉시 반영
+    $roiMap = [];
+    foreach ($normalizedRoi as $r) {
+        $rawId = (string)($r['id'] ?? '');
+        $subId = isset($r['sub_id']) && $r['sub_id'] !== null && $r['sub_id'] !== '' ? (string)$r['sub_id'] : '';
+        $dispNum = (string)($r['display_num'] ?? ($subId !== '' ? "{$rawId}-{$subId}" : $rawId));
+        if ($dispNum !== '') $roiMap[$dispNum] = $r;
+        if ($subId !== '') $roiMap["{$rawId}_{$subId}"] = $r;
+        elseif ($rawId !== '') $roiMap[$rawId] = $r;
+    }
+
+    $assignStmt = $pdo->prepare("SELECT id FROM assignments WHERE template_id = :tid");
+    $assignStmt->execute(['tid' => $templateId]);
+    $assignIds = $assignStmt->fetchAll(PDO::FETCH_COLUMN);
+
+    if (!empty($assignIds) && !empty($roiMap)) {
+        $placeholders = implode(',', array_fill(0, count($assignIds), '?'));
+        $resStmt = $pdo->prepare("SELECT id, raw_results, is_reviewed FROM exam_results WHERE assignment_id IN ($placeholders)");
+        $resStmt->execute($assignIds);
+        $examRows = $resStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $upResStmt = $pdo->prepare("UPDATE exam_results SET raw_results = :raw, total_score = :total, is_reviewed = :rev WHERE id = :id");
+        foreach ($examRows as $resRow) {
+            $rawList = json_decode($resRow['raw_results'] ?? '[]', true);
+            if (!is_array($rawList) || empty($rawList)) continue;
+
+            $changed = false;
+            $allGraded = true;
+            $newTotalScore = 0.0;
+
+            foreach ($rawList as &$item) {
+                $rawId = (string)($item['item_id'] ?? $item['id'] ?? '');
+                $subId = isset($item['sub_id']) && $item['sub_id'] !== null && $item['sub_id'] !== '' ? (string)$item['sub_id'] : '';
+                $dispNum = (string)($item['display_num'] ?? ($subId !== '' ? "{$rawId}-{$subId}" : $rawId));
+
+                $tpl = $roiMap[$dispNum] ?? ($subId !== '' ? ($roiMap["{$rawId}_{$subId}"] ?? null) : ($roiMap[$rawId] ?? null));
+                if ($tpl) {
+                    $oldScore = (float)($item['score'] ?? 0);
+                    $newScore = (float)($tpl['score'] ?? 0);
+                    $currentStatus = isset($item['status']) ? (int)$item['status'] : -1;
+
+                    if (abs($oldScore - $newScore) > 0.001) {
+                        $item['score'] = $newScore;
+                        $changed = true;
+                        if ($currentStatus === 1) {
+                            $item['currentScore'] = $newScore;
+                        } elseif ($currentStatus === 2) {
+                            $item['status'] = -1;
+                            $item['currentScore'] = 0.0;
+                            $item['appeal'] = true;
+                            $item['appeal_reason'] = "배점 변경({$oldScore}점 ➔ {$newScore}점): 재검수 필요";
+                        }
+                    }
+                    if (($item['criteria'] ?? '') !== ($tpl['criteria'] ?? '')) {
+                        $item['criteria'] = $tpl['criteria'] ?? '';
+                        $changed = true;
+                    }
+                }
+
+                $st = isset($item['status']) ? (int)$item['status'] : -1;
+                if ($st === -1) $allGraded = false;
+                $newTotalScore += (float)($item['currentScore'] ?? 0);
+            }
+            unset($item);
+
+            if ($changed) {
+                $upResStmt->execute([
+                    'raw'   => json_encode($rawList, JSON_UNESCAPED_UNICODE),
+                    'total' => round($newTotalScore, 1),
+                    'rev'   => $allGraded ? (int)$resRow['is_reviewed'] : 0,
+                    'id'    => (int)$resRow['id']
+                ]);
+            }
+        }
+    }
+
     jsonSuccess(['template_id' => $templateId], '템플릿 설정이 성공적으로 저장되었습니다.');
 } catch (PDOException $e) {
     jsonError('DB 저장 중 오류: ' . $e->getMessage(), 500);

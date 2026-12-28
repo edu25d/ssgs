@@ -129,17 +129,51 @@
                 <div class="rp-step-item">
                     <div class="rp-step-num">3</div>
                     <div style="font-size: 14px; color: #1e293b;">
-                        배출된 종이에서 <strong>빨간 도장 [ ■ ]이 찍힌 지시문을 확인</strong>하고,<br>
-                        실제 학생 시험지를 그 지시문 방향대로 넣고 본 인쇄를 시작하세요.
+                        배출된 종이에서 <strong>빨간 도장 [ ■ ]이 찍힌 지시문 번호</strong>를 아래에서 선택하고,<br>
+                        실제 학생 시험지를 그 지시문 방향대로 급지함에 넣으세요.
                     </div>
                 </div>
+            </div>
+
+            <div class="rp-probe-select-box">
+                <div class="rp-probe-select-title">📍 빨간 도장이 찍힌 지시문 번호 선택 (학생 출력 순서 자동 설정)</div>
+                <div class="rp-probe-grid">
+                    <button type="button" id="rpProbeBtn1" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(1)">
+                        <span class="rp-probe-btn-title">1번 (앞면 · 정방향)</span>
+                        <span class="rp-probe-btn-sub">앞면 위 / 표준 급지 (정순)</span>
+                    </button>
+                    <button type="button" id="rpProbeBtn2" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(2)">
+                        <span class="rp-probe-btn-title">2번 (앞면 · 180° 회전)</span>
+                        <span class="rp-probe-btn-sub">앞면 위 / 180° 돌려 투입 (정순)</span>
+                    </button>
+                    <button type="button" id="rpProbeBtn3" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(3)">
+                        <span class="rp-probe-btn-title">3번 (뒷면 · 뒤집기)</span>
+                        <span class="rp-probe-btn-sub">앞면 아래로 뒤집어 투입 (역순)</span>
+                    </button>
+                    <button type="button" id="rpProbeBtn4" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(4)">
+                        <span class="rp-probe-btn-title">4번 (뒷면 · 뒤집기+180°)</span>
+                        <span class="rp-probe-btn-sub">앞면 아래 + 180° 회전 (역순)</span>
+                    </button>
+                </div>
+
+                <div id="rpOrderPreview" class="rp-order-preview">
+                    도장이 찍힌 번호(1~4번)를 선택하면 학생 인쇄 순서가 자동으로 맞춰집니다.
+                </div>
+                <label class="rp-order-override">
+                    <input type="checkbox" id="rpReverseOrderCheck" onchange="ReversePrintEngine.toggleReverseOrder(this.checked)">
+                    <span>하단 급지 등 프린터 특성에 따라 인쇄 순서 수동 반전 (마지막 학생부터)</span>
+                </label>
+            </div>
+
+            <div class="rp-driver-notice">
+                🖨️ <strong>인쇄 창 확인 안내:</strong> 브라우저 인쇄 창이 열리면 <b>[설정 더보기]</b>에서 <b>단면 인쇄 / 양면 인쇄</b> 설정이 실제 시험지 형태와 맞는지 꼭 확인한 뒤 인쇄를 눌러주세요.
             </div>
         </div>
         <div class="rp-modal-footer">
             <button type="button" class="btn-rp-ghost" onclick="ReversePrintEngine.goToStage2()">
                 이전 단계
             </button>
-            <button type="button" class="btn-rp-primary" style="background: #2563eb;" onclick="ReversePrintEngine.proceedToFinalPrint()">
+            <button type="button" id="btnRpProceedFinal" class="btn-rp-primary" style="background: #2563eb;" disabled onclick="ReversePrintEngine.proceedToFinalPrint()">
                 <span>🚀</span> 본 인쇄 (<span id="rpStudentCountStage3">0</span>장) 시작 ➔
             </button>
         </div>
@@ -158,16 +192,16 @@
         </div>
         <div class="rp-modal-body">
             <p style="font-size: 14.5px; color: #334155; margin-top: 0;">
-                복합기 드라이버는 제조사 기본값인 <strong>[긴변 넘김 (책자형)]</strong>으로 고정됩니다.<br>
-                선생님의 시험지 형태에 맞추어 뒷면(2쪽)을 소프트웨어가 자동으로 정렬합니다.
+                시험지 형태에 맞추어 뒷면(2쪽) PDF 회전 여부를 선택하세요.<br>
+                <strong>※ 실제 단면/양면 인쇄 여부는 브라우저 인쇄 창 설정을 따릅니다.</strong>
             </p>
 
             <div class="rp-duplex-grid">
                 <!-- 옵션 1: 책자형 -->
                 <div id="rpDuplexBook" class="rp-duplex-card selected" onclick="ReversePrintEngine.selectDuplexMode('book')">
                     <div class="rp-duplex-icon">📖</div>
-                    <div class="rp-duplex-title">책자형 (좌우 넘김)</div>
-                    <div class="rp-duplex-sub">일반적인 시험지/책처럼 옆으로 넘겨보는 시험지</div>
+                    <div class="rp-duplex-title">책자형 (좌우 넘김) · 단면 분리</div>
+                    <div class="rp-duplex-sub">옆으로 넘겨보는 양면 시험지, 또는 단면 2장으로 출력한 시험지</div>
                     <span class="rp-duplex-badge badge-book">뒷면 정방향 (0°)</span>
                 </div>
 
@@ -175,13 +209,13 @@
                 <div id="rpDuplexFlip" class="rp-duplex-card" onclick="ReversePrintEngine.selectDuplexMode('flip')">
                     <div class="rp-duplex-icon">🗓️</div>
                     <div class="rp-duplex-title">상철형 (위아래 넘김)</div>
-                    <div class="rp-duplex-sub">달력처럼 위로 넘겨보는 시험지 (스테이플러 상단 철)</div>
+                    <div class="rp-duplex-sub">달력처럼 위로 넘겨보는 양면 시험지 (긴변 넘김 기준 보정)</div>
                     <span class="rp-duplex-badge badge-flip">뒷면 180° 자동 회전</span>
                 </div>
             </div>
             
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; font-size: 13px; color: #64748b;">
-                💡 <strong>Single-Pass 원스톱 인쇄:</strong> '상철형'을 선택하시면 뒷면을 180도 미리 뒤집어 전송하므로, 중간에 종이를 꺼내 뒤집을 필요 없이 1회 급지로 30장 전체가 완벽하게 양면 인쇄됩니다.
+            <div class="rp-driver-notice" style="margin-top: 12px;">
+                🖨️ <strong>최종 실행 전 확인:</strong> 인쇄 창이 열리면 <b>[설정 더보기]</b>에서 양면 시험지는 <b>양면 인쇄(긴변 넘김)</b>, 단면 2장 시험지는 <b>단면 인쇄</b>로 되어 있는지 반드시 확인해 주세요.
             </div>
         </div>
         <div class="rp-modal-footer">
