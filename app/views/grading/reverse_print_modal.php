@@ -99,36 +99,38 @@
          ====================================================================== -->
     <div id="rpCardStage3" class="rp-modal-container rp-card-stage3 rp-hidden">
         <div class="rp-modal-header">
-            <h3 class="rp-modal-title" style="color: #1d4ed8;">
+            <h3 id="rpStage3Title" class="rp-modal-title" style="color: #1d4ed8;">
                 <span>📑</span> 출력된 테스트 시트를 다시 프린터에 넣어주세요
             </h3>
             <button type="button" class="rp-modal-close" onclick="ReversePrintEngine.closeModal()" title="닫기">&times;</button>
         </div>
         <div class="rp-modal-body">
             <div class="rp-instruction-steps">
-                <div class="rp-step-item">
-                    <div class="rp-step-num">1</div>
-                    <div style="font-size: 14px; color: #1e293b;">
-                        방금 출력된 종이를 그림처럼 손으로 잡고,<br>
-                        <strong>[그림이 눈에 보이도록]</strong> 트레이에 다시 넣으세요.
-                    </div>
-                </div>
-
-                <div class="rp-step-item" style="background: #fff1f2; border-color: #fecdd3;">
-                    <div class="rp-step-num" style="background: #ef4444;">2</div>
-                    <div style="flex: 1;">
-                        <div style="font-size: 14px; color: #991b1b; font-weight: 700; margin-bottom: 8px;">
-                            아래 [테스트 도장 인쇄] 버튼을 누르면 올바른 급지 방향 지시문에 빨간 박스가 인쇄됩니다.
+                <div id="rpStage3TestSteps">
+                    <div class="rp-step-item">
+                        <div class="rp-step-num">1</div>
+                        <div style="font-size: 14px; color: #1e293b;">
+                            방금 출력된 종이를 그림처럼 손으로 잡고,<br>
+                            <strong>[그림이 눈에 보이도록]</strong> 트레이에 다시 넣으세요.
                         </div>
-                        <button type="button" class="btn-rp-stamp" onclick="ReversePrintEngine.executeStampPrint()">
-                            <span>🔴</span> 테스트 도장 인쇄 실행
-                        </button>
+                    </div>
+
+                    <div class="rp-step-item" style="background: #fff1f2; border-color: #fecdd3; margin-top: 10px;">
+                        <div class="rp-step-num" style="background: #ef4444;">2</div>
+                        <div style="flex: 1;">
+                            <div style="font-size: 14px; color: #991b1b; font-weight: 700; margin-bottom: 8px;">
+                                아래 [테스트 도장 인쇄] 버튼을 누르면 올바른 급지 방향 지시문에 빨간 박스가 인쇄됩니다.
+                            </div>
+                            <button type="button" class="btn-rp-stamp" onclick="ReversePrintEngine.executeStampPrint()">
+                                <span>🔴</span> 테스트 도장 인쇄 실행
+                            </button>
+                        </div>
                     </div>
                 </div>
 
                 <div class="rp-step-item">
-                    <div class="rp-step-num">3</div>
-                    <div style="font-size: 14px; color: #1e293b;">
+                    <div id="rpStage3Step3Num" class="rp-step-num">3</div>
+                    <div id="rpStage3Step3Text" style="font-size: 14px; color: #1e293b;">
                         배출된 종이에서 <strong>빨간 도장 [ ■ ]이 찍힌 지시문 번호</strong>를 아래에서 선택하고,<br>
                         실제 학생 시험지를 그 지시문 방향대로 급지함에 넣으세요.
                     </div>
@@ -170,7 +172,7 @@
             </div>
         </div>
         <div class="rp-modal-footer">
-            <button type="button" class="btn-rp-ghost" onclick="ReversePrintEngine.goToStage2()">
+            <button type="button" id="btnRpStage3Back" class="btn-rp-ghost" onclick="ReversePrintEngine.goBackFromStage3()">
                 이전 단계
             </button>
             <button type="button" id="btnRpProceedFinal" class="btn-rp-primary" style="background: #2563eb;" disabled onclick="ReversePrintEngine.proceedToFinalPrint()">

@@ -178,7 +178,8 @@ const ReversePrintEngine = (function() {
         showCard('rpCardStage1');
     }
 
-    function goToStage3() {
+    function goToStage3(isSkipMode = false) {
+        currentFlowSource = isSkipMode ? 'stage1_skip' : 'stage3';
         selectedProbeBox = null;
         reverseStudentOrder = false;
         [1, 2, 3, 4].forEach(n => {
@@ -189,8 +190,38 @@ const ReversePrintEngine = (function() {
         if (chk) chk.checked = false;
         const btn = document.getElementById('btnRpProceedFinal');
         if (btn) btn.disabled = true;
+
+        const testSteps = document.getElementById('rpStage3TestSteps');
+        const titleEl = document.getElementById('rpStage3Title');
+        const step3Num = document.getElementById('rpStage3Step3Num');
+        const step3Text = document.getElementById('rpStage3Step3Text');
+
+        if (isSkipMode) {
+            if (testSteps) testSteps.classList.add('rp-hidden');
+            if (titleEl) titleEl.innerHTML = '<span>🧭</span> 프린터 급지 방향을 선택해주세요';
+            if (step3Num) step3Num.textContent = '1';
+            if (step3Text) {
+                step3Text.innerHTML = '테스트 인쇄를 건너뛰었습니다. <strong>알고 계신 프린터 급지 방향(1~4번)</strong>을 아래에서 선택한 뒤, 시험지를 넣고 본 인쇄를 시작하세요.';
+            }
+        } else {
+            if (testSteps) testSteps.classList.remove('rp-hidden');
+            if (titleEl) titleEl.innerHTML = '<span>📑</span> 출력된 테스트 시트를 다시 프린터에 넣어주세요';
+            if (step3Num) step3Num.textContent = '3';
+            if (step3Text) {
+                step3Text.innerHTML = '배출된 종이에서 <strong>빨간 도장 [ ■ ]이 찍힌 지시문 번호</strong>를 아래에서 선택하고,<br>실제 학생 시험지를 그 지시문 방향대로 급지함에 넣으세요.';
+            }
+        }
+
         updateOrderPreview();
         showCard('rpCardStage3');
+    }
+
+    function goBackFromStage3() {
+        if (currentFlowSource === 'stage1_skip') {
+            goToStage1();
+        } else {
+            goToStage2();
+        }
     }
 
     /**
@@ -254,17 +285,10 @@ const ReversePrintEngine = (function() {
     }
 
     /**
-     * Stage 1 [건너뛰기] 클릭 시 인터록
+     * Stage 1 [건너뛰기] 클릭 시: 테스트 인쇄는 생략하되 급지 방향(1~4번) 선택 단계로 이동
      */
     function proceedSkipToPrint() {
-        currentFlowSource = 'stage1_skip';
-        selectedProbeBox = null;
-        reverseStudentOrder = false;
-        if (isDuplexExam()) {
-            openDuplexModal();
-        } else {
-            startOverprintExecution();
-        }
+        goToStage3(true);
     }
 
     /**
@@ -272,10 +296,9 @@ const ReversePrintEngine = (function() {
      */
     function proceedToFinalPrint() {
         if (!selectedProbeBox) {
-            alert('빨간 도장이 찍힌 지시문 번호(1~4번)를 먼저 선택해주세요.');
+            alert('프린터 급지 방향(1~4번)을 먼저 선택해주세요.');
             return;
         }
-        currentFlowSource = 'stage3';
         if (isDuplexExam()) {
             openDuplexModal();
         } else {
@@ -300,11 +323,7 @@ const ReversePrintEngine = (function() {
     }
 
     function backFromDuplex() {
-        if (currentFlowSource === 'stage3') {
-            goToStage3();
-        } else {
-            goToStage1();
-        }
+        showCard('rpCardStage3');
     }
 
     /**
@@ -1090,6 +1109,7 @@ const ReversePrintEngine = (function() {
         goToStage1: goToStage1,
         goToStage2: goToStage2,
         goToStage3: goToStage3,
+        goBackFromStage3: goBackFromStage3,
         selectProbeBox: selectProbeBox,
         toggleReverseOrder: toggleReverseOrder,
         handleTrayCheckChange: handleTrayCheckChange,
