@@ -83,7 +83,10 @@ const ReversePrintEngine = (function() {
             });
         }
 
-        cachedStudents = Array.from(studentMap.values());
+        cachedStudents = Array.from(studentMap.values()).map(s => ({
+            ...s,
+            total_score: Math.round(s.total_score * 10) / 10
+        }));
         return cachedStudents;
     }
 
@@ -798,6 +801,9 @@ const ReversePrintEngine = (function() {
             });
         }
 
+        // 대문항(rawId) 단위로 그룹화하여 소문항 기호가 num_roi에 중복 겹치지 않도록 1회만 대표 렌더링
+        const pageGroups = new Map();
+
         window.templateRois.forEach((roi, idx) => {
             const roiPage = parseInt(roi.page || 1, 10);
             if (roiPage !== pageNum) return;
@@ -809,11 +815,48 @@ const ReversePrintEngine = (function() {
             const result = itemResultMap.get(dispNum) || itemResultMap.get(rawId) || null;
             if (!result) return;
 
-            // 채점 상태 코드 (1: 정답, 0: 오답, 2: 부분점수)
             let status = result.status;
             if (status === 'correct') status = 1;
             else if (status === 'incorrect') status = 0;
             else if (status === 'partial') status = 2;
+
+            if (status !== 1 && status !== 0 && status !== 2) return;
+
+            if (!pageGroups.has(rawId)) {
+                pageGroups.set(rawId, {
+                    repRoi: roi,
+                    items: []
+                });
+            }
+            pageGroups.get(rawId).items.push({ roi, result, status });
+        });
+
+        pageGroups.forEach(group => {
+            const roi = group.repRoi;
+            const items = group.items;
+            if (items.length === 0) return;
+
+            let groupStatus = items[0].status;
+            let groupAwarded = 0;
+
+            if (items.length > 1) {
+                const allCorrect = items.every(it => it.status === 1);
+                const allIncorrect = items.every(it => it.status === 0);
+                if (allCorrect) {
+                    groupStatus = 1;
+                } else if (allIncorrect) {
+                    groupStatus = 0;
+                } else {
+                    groupStatus = 2;
+                }
+            }
+
+            if (groupStatus === 2) {
+                groupAwarded = items.reduce((sum, it) => {
+                    return sum + parseFloat(it.result.score_awarded !== undefined ? it.result.score_awarded : (it.result.currentScore || 0));
+                }, 0);
+                groupAwarded = Math.round(groupAwarded * 10) / 10;
+            }
 
             // 문항 위치 좌표: num_roi 우선, 없으면 x, y
             let numX, numY, numW, numH;
@@ -829,50 +872,36 @@ const ReversePrintEngine = (function() {
                 numH = (roi.h || 40) * scaleY;
             }
 
-            // 답안 영역 좌표 (ans_roi)
-            let ansX = numX + numW + 10;
-            let ansY = numY;
-            let ansW = 100 * scaleX;
-            let ansH = numH;
-            if (roi.ans_roi && roi.ans_roi.w) {
-                ansX = roi.ans_roi.x * scaleX;
-                ansY = roi.ans_roi.y * scaleY;
-                ansW = roi.ans_roi.w * scaleX;
-                ansH = roi.ans_roi.h * scaleY;
-            }
-
             const centerX = numX + numW / 2;
             const centerY = numY + numH / 2;
             const radius = Math.max(numW, numH) * 0.72;
 
             // 1. 정답: 빨간 동그라미 O
-            if (status === 1) {
+            if (groupStatus === 1) {
                 ctx.save();
-                ctx.strokeStyle = '#dc2626'; // 빨간색
+                ctx.strokeStyle = '#dc2626';
                 ctx.lineWidth = 4;
                 ctx.beginPath();
                 ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.restore();
             }
-            // 2. 오답: 빨간 사선 빗금 /
-            else if (status === 0) {
+            // 2. 오답: 문항 번호 중심의 45°~50° 빨간 사선 빗금 /
+            else if (groupStatus === 0) {
                 ctx.save();
                 ctx.strokeStyle = '#dc2626';
                 ctx.lineWidth = 4.5;
+                ctx.lineCap = 'round';
                 ctx.beginPath();
-                // 문항 영역에서 답안 영역까지 시원하게 사선 빗금
-                const startX = numX - 10;
-                const startY = numY + numH + 12;
-                const endX = Math.max(ansX + ansW * 0.6, numX + numW + 30);
-                const endY = numY - 14;
-                ctx.moveTo(startX, startY);
-                ctx.lineTo(endX, endY);
+                const halfW = radius * 1.15;
+                const halfH = radius * 1.25;
+                ctx.moveTo(centerX - halfW, centerY + halfH);
+                ctx.lineTo(centerX + halfW, centerY - halfH);
                 ctx.stroke();
                 ctx.restore();
             }
             // 3. 부분점수: 빨간 세모 △ 및 부여점수 표기
-            else if (status === 2) {
+            else if (groupStatus === 2) {
                 ctx.save();
                 ctx.strokeStyle = '#dc2626';
                 ctx.lineWidth = 4;
@@ -883,12 +912,10 @@ const ReversePrintEngine = (function() {
                 ctx.closePath();
                 ctx.stroke();
 
-                // 부여 점수 표기 (예: +3.5)
-                const awarded = parseFloat(result.score_awarded || result.currentScore || 0);
                 ctx.fillStyle = '#dc2626';
                 ctx.font = 'bold 22px sans-serif';
                 ctx.textAlign = 'left';
-                ctx.fillText(`+${awarded}`, numX + numW + 8, centerY + 8);
+                ctx.fillText(`+${groupAwarded}`, numX + numW + 8, centerY + 8);
                 ctx.restore();
             }
         });
@@ -919,8 +946,9 @@ const ReversePrintEngine = (function() {
         ctx.font = 'bold 16px sans-serif';
         ctx.fillText('총 점', x + w / 2, y + 25);
 
+        const displayScore = Math.round((parseFloat(totalScore) || 0) * 10) / 10;
         ctx.font = 'bold 30px sans-serif';
-        ctx.fillText(`${totalScore} 점`, x + w / 2, y + 56);
+        ctx.fillText(`${displayScore} 점`, x + w / 2, y + 56);
 
         ctx.restore();
     }
