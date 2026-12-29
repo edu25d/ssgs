@@ -1,0 +1,21 @@
+{
+    "config": {
+        "sort-packages": true
+    },
+    "description": "\uc324\uae00\ub77c\uc2a4 \u2014 AI \uae30\ubc18 \uc2dc\ud5d8\uc9c0 \ucc44\uc810 \uc6f9\uc571 (\ub2f7\ud648 PHP/MySQL)",
+    "license": "proprietary",
+    "name": "edu25d/ssgs",
+    "require": {
+        "php": ">=8.1"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2",
+        "phpunit/phpunit": "^11"
+    },
+    "scripts": {
+        "analyse": "phpstan analyse",
+        "lint": "find app -name '*.php' -print0 | xargs -0 -n1 php -l",
+        "test": "phpunit"
+    },
+    "type": "project"
+}

@@ -1,0 +1,15 @@
+# PHPStan 설정 — 4단계 안전망
+# level 0부터 시작한다. 기존 코드 오류를 베이스라인으로 고정하려면
+# phpstan 실행 환경에서 `vendor/bin/phpstan analyse --generate-baseline` 후
+# 아래 includes에 phpstan-baseline.neon을 추가한다.
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 0
+    paths:
+        - app
+    excludePaths:
+        # 업로드 파일 저장소 (코드 아님)
+        - app/public/uploads
+    reportUnmatchedIgnoredErrors: false

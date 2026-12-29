@@ -57,3 +57,8 @@ app/views/grading/roi_inspector.php
 .playwright-mcp/
 
 dev/remote_backup/
+
+# 개발 도구 (배포 대상 아님)
+vendor/
+.phpunit.cache/
+.phpunit.result.cache
