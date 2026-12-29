@@ -1,0 +1,43 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^File begins with UTF\-8 BOM character\. This may cause problems when running the code in the web browser\.$#'
+			identifier: whitespace.bom
+			count: 1
+			path: app/includes/common/gemini_matching.php
+
+		-
+			message: '#^Regex pattern is invalid\: No ending delimiter ''/'' found in pattern\: /○표\|○\\s\*표\|V표\|v표\|체크\|동그라미\|u$#'
+			identifier: regexp.pattern
+			count: 1
+			path: app/includes/common/upstage.php
+
+		-
+			message: '#^Regex pattern is invalid\: Unknown modifier ''\\'' in pattern\: /\(\?\:단\\s\*어\(\?\:를\\s\*\)\?쓰\|낱\\s\*말\(\?\:을\\s\*\)\?쓰\|한\\s\*마디\(\?\:로\)\?\\s\*쓰\|짧은\\s\*답\|숫자를\\s\*쓰\|수를\\s\*쓰\|측정값을\\s\*쓰\|값을\\s\*쓰\|한\\s\*단어\|알맞은\\s\*말\(\?\:을\\s\*\)\?쓰\|\(\?\:\\\(\\s\*\\\)\)\?\\s\*\(\?\:안에\|에\)\\s\*쓰\|괄호\\s\*안\|괄호\\s\*속에\\s\*쓰\|\(\?\:○\[\\s\\x\{25CB\}\]\?\\s\*\|✕\[\\s\\x\{2717\}\]\?\\s\*\|X\[\\s\\x\{2717\}\]\?\\s\*\|x\[\\s\\x\{2717\}\]\?\\s\*\)\?\(\?\:표\|기\|답\|표시\|체크\|동그라미\|O\|X\)\|O\[\\s\\x\{25CB\}\]\?\\s\*/\\s\*✕\[\\s\\x\{2717\}\]\?\\s\*\|○\[\\s\\x\{25CB\}\]\?\\s\*/\\s\*✕\[\\s\\x\{2717\}\]\?\\s\*\|\[Oo\]\\s\*/\\s\*\[Xx\]\\s\*\|참\\s\*/\\s\*거짓\|옳은\\s\*/\\s\*그른\|맞으면\\s\*/\\s\*틀리면\|진위\|진짜\\s\*/\\s\*가짜\)/u$#'
+			identifier: regexp.pattern
+			count: 1
+			path: app/includes/common/upstage.php
+
+		-
+			message: '#^File begins with UTF\-8 BOM character\. This may cause problems when running the code in the web browser\.$#'
+			identifier: whitespace.bom
+			count: 1
+			path: app/includes/google/google_drive_helper.php
+
+		-
+			message: '#^File begins with UTF\-8 BOM character\. This may cause problems when running the code in the web browser\.$#'
+			identifier: whitespace.bom
+			count: 1
+			path: app/views/input/bulk.php
+
+		-
+			message: '#^File begins with UTF\-8 BOM character\. This may cause problems when running the code in the web browser\.$#'
+			identifier: whitespace.bom
+			count: 1
+			path: app/views/input/kiosk.php
+
+		-
+			message: '#^File begins with UTF\-8 BOM character\. This may cause problems when running the code in the web browser\.$#'
+			identifier: whitespace.bom
+			count: 1
+			path: app/views/templates/editor.php
