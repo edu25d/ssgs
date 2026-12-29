@@ -19,7 +19,6 @@ $errorMessage = '';
 
 // POST 처리: 단일 이미지 레거시 전송 및 AJAX 멀티파트 전송 통합 처리
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    requireNonDemo('평가지 등록');
     $isAjax = (!empty($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
            || (!empty($_POST['is_ajax']));
 

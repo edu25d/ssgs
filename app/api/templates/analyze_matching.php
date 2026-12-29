@@ -14,7 +14,6 @@ require_once APP_ROOT . '/includes/common/response.php';
 require_once APP_ROOT . '/includes/common/gemini_matching.php';
 
 $userId = requireTeacherAuth();
-requireNonDemo('AI 선잇기 분석');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     if (ob_get_length()) ob_clean();

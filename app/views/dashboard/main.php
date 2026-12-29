@@ -167,7 +167,7 @@ $baseUrl = getBaseUrl();
         <?php if (isDemoUser()): ?>
         <div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:12px 16px; border-radius:12px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:0.9rem;">
             <div>
-                <strong>👀 체험용 데모 모드 (읽기 전용)</strong> — 샘플 학급과 채점 검수 화면을 자유롭게 둘러보실 수 있습니다. (저장·삭제·AI 채점 실행은 제한됩니다)
+                <strong>👀 체험용 데모 모드 (일부 제한)</strong> — 샘플 학급과 채점 검수 화면, 템플릿 등록을 체험하실 수 있습니다. (삭제·학급 변경·AI 채점 실행은 제한됩니다)
             </div>
             <a href="/api/auth/logout.php" style="background:#1d4ed8; color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:700; font-size:0.84rem;">데모 종료</a>
         </div>
