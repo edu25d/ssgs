@@ -1882,8 +1882,8 @@ if ($assignId) {
                 sentCount += chunk.length;
             }
 
-            submitBtn.innerText = "전송 완료! 🎉";
-            alert(`총 ${targetStudents.length}명의 시험지가 1명도 빠짐없이 완벽하게 전송 및 접수되었습니다!`);
+            submitBtn.innerText = "전송 완료";
+            alert(`${targetStudents.length}명의 시험지를 전송했습니다.`);
             await clearIndexedDB();
             window.location.href = `/views/grading/review.php?assign_id=${assignId}`;
 

@@ -229,12 +229,6 @@ $prefillEmail = trim((string)($_GET['email'] ?? ''));
             <div class="header-wrap">
                 <span class="brand-icon">👓</span>
                 <h1>쌤글라스 베타 테스터 신청</h1>
-                <p class="subtitle">AI 기반 시험지 자동 인식·채점 통합 플랫폼을 먼저 경험해 보세요.</p>
-            </div>
-
-            <div class="info-banner">
-                <b>📌 승인 및 이용 안내</b><br>
-                신청 내용을 확인한 뒤 승인 처리가 완료되면, 입력하신 <b>구글 이메일</b>로 바로 로그인하여 전체 기능을 이용하실 수 있습니다.
             </div>
 
             <div id="errorBox" class="error-box"></div>
@@ -248,7 +242,6 @@ $prefillEmail = trim((string)($_GET['email'] ?? ''));
                 <div class="form-group">
                     <label for="emailInput">구글 이메일 (승인용) <span class="req-mark">*</span></label>
                     <input type="email" id="emailInput" name="email" value="<?= htmlspecialchars($prefillEmail, ENT_QUOTES, 'UTF-8') ?>" placeholder="예: teacher@sen.go.kr 또는 example@gmail.com" maxlength="150" required>
-                    <div class="field-help">실제 로그인하실 구글 계정 이메일을 정확히 입력해 주세요.</div>
                 </div>
 
                 <div class="form-row">
@@ -292,8 +285,7 @@ $prefillEmail = trim((string)($_GET['email'] ?? ''));
             <div class="success-icon">🎉</div>
             <h2>신청이 정상 접수되었습니다!</h2>
             <p>
-                검토 후 승인 처리가 완료되면 입력하신 구글 이메일(<b id="submittedEmail"></b>)로 바로 로그인하실 수 있습니다.<br>
-                기다리시는 동안 아래 <b>체험 모드(데모)</b>로 주요 화면을 먼저 살펴보실 수 있습니다.
+                승인 후 입력하신 구글 이메일(<b id="submittedEmail"></b>)로 로그인하실 수 있습니다.
             </p>
             <a href="/api/auth/demo_login.php" class="btn-demo">👀 로그인 없이 체험하기 (데모)</a>
             <a href="/views/auth/login.php" class="btn-back">로그인 화면으로 돌아가기</a>

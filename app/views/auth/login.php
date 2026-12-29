@@ -483,7 +483,7 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
     <div class="login-card">
         <span class="brand-icon">👓</span>
         <h1>쌤글라스</h1>
-        <div class="subtitle">AI 기반 지능형 학급 평가 통합 플랫폼</div>
+        <div class="subtitle">교사를 위한 시험지 자동 채점</div>
 
         <!-- 비인가/비공개 베타 로그인 실패 시 인라인 알림 카드 -->
         <?php if ($errorType === 'closed_beta'): ?>
@@ -519,7 +519,6 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
         <a href="/api/auth/demo_login.php" class="btn-demo-entry">
             👀 로그인 없이 체험하기 (데모)
         </a>
-        <p class="demo-caption">비공개 베타 기간 중 누구나 샘플 데이터로 주요 기능을 둘러볼 수 있습니다.</p>
         <div class="beta-apply-wrap">
             직접 사용해 보고 싶으신가요?
             <a href="<?= htmlspecialchars($betaApplyHref, ENT_QUOTES, 'UTF-8') ?>"
@@ -529,8 +528,7 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
 
         <!-- 공식 계정 안내 배지 -->
         <div class="edu-badge-box">
-            <b>🛡️ 개인정보 보호 공식 워크스페이스 전용</b>
-            학생 평가 자료 보안을 위해 시·도교육청 Google Workspace 공식 계정으로만 이용하실 수 있습니다.
+            <b>시·도교육청 Google Workspace 계정 전용</b>
             <div class="domain-tags">
                 <span class="tag">*.go.kr</span>
                 <span class="tag">*.o-e.go.kr</span>

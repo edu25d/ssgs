@@ -666,15 +666,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="container">
         <h2>📤 새 평가지 템플릿 등록</h2>
-        <div class="subtitle">PDF 파일(자동 분할) 또는 낱장 이미지들을 등록하여 다쪽 시험지를 생성합니다.</div>
         
         <div class="ai-banner">
             <span class="ai-banner-icon">✨</span>
             <div>
-                <div class="ai-banner-title">Upstage AI 문항 자동 완성 지원</div>
                 <div class="ai-banner-desc">
-                    PDF 시험지를 등록하시면 <strong>문항 번호와 정답 영역(ROI)을 AI가 1초 만에 자동 계산</strong>하여 캔버스에 배치해 드립니다.<br>
-                    *(한글 .hwp 문서는 한컴오피스에서 <strong>[파일] → [PDF로 저장하기]</strong> 후 등록하시면 시각적 오차 없이 완벽하게 인식됩니다.)*
+                    한글(.hwp) 문서는 <strong>[PDF로 저장]</strong> 후 등록하면 더 정확하게 인식됩니다.
                 </div>
             </div>
         </div>
@@ -716,7 +713,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     <div class="ai-toggle-box" id="aiToggleBox">
                         <div class="ai-toggle-label">
-                            <span>🤖 Upstage AI 문항 및 정답란(ROI) 자동 생성</span>
+                            <span>AI 문항·정답란 자동 인식</span>
                             <span class="ai-badge">추천</span>
                         </div>
                         <label class="switch">
@@ -742,10 +739,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <!-- [탭 2] 정답표 등록 콘텐츠 -->
             <div class="tab-content" id="tabContent-anskey">
                 <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 14px 18px; margin-bottom: 18px;">
-                    <div style="font-size: 0.95rem; font-weight: 800; color: #0369a1; margin-bottom: 4px;">📋 정답표 / 이원목적분류표 자동 연계 (선택 사항)</div>
                     <div style="font-size: 0.85rem; color: #64748b; line-height: 1.5;">
-                        시험지와 함께 정답표를 등록하시면, 각 문항의 <strong>정답, 배점, 루브릭(채점 기준)</strong>을 AI가 자동 채움해 드립니다.<br>
-                        *(선택 사항) 지금 등록하지 않아도 평가지 에디터 화면에서 언제든지 정답표를 불러올 수 있습니다.*
+                        정답표나 이원목적분류표를 올리면 정답·배점이 자동 입력됩니다. (선택)
                     </div>
                 </div>
 
@@ -783,7 +778,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             </div>
 
-            <button type="button" class="btn-submit" id="submitBtn" onclick="submitTemplate()">🚀 평가지 등록 및 ROI 지정 이동</button>
+            <button type="button" class="btn-submit" id="submitBtn" onclick="submitTemplate()">평가지 등록하고 문항 확인하기</button>
             <a href="/views/dashboard/main.php" class="btn-back">← 메인 대시보드로 돌아가기</a>
         </form>
     </div>
@@ -791,8 +786,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <!-- 로딩 모달 -->
     <div class="loading-overlay" id="loadingOverlay">
         <div class="spinner"></div>
-        <div class="loading-text" id="loadingTitle">PDF 페이지 고해상도 변환 중...</div>
-        <div class="loading-subtext" id="loadingDesc">선명한 문항 인식을 위해 고화질 캔버스로 렌더링하고 있습니다.</div>
+        <div class="loading-text" id="loadingTitle">PDF 변환 중...</div>
+        <div class="loading-subtext" id="loadingDesc"></div>
     </div>
 
     <script>

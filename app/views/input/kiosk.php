@@ -464,7 +464,7 @@ if (empty($students) && !empty($dbStudents)) {
             <span>🔒</span> 키오스크 종료 (관리자 인증)
         </h3>
         <p class="modal-desc" style="margin-bottom:14px;">
-            학생들의 임의 조작 방지를 위해 <b>학급 키오스크 비밀번호</b>를 입력해야 종료할 수 있습니다.
+            학급 키오스크 비밀번호를 입력해 주세요.
         </p>
         <input type="password" id="logoutPasswordInput" class="modal-input" placeholder="학급 키오스크 비밀번호 입력" style="letter-spacing: normal; font-size:1.05rem; text-align:left; margin-bottom:10px;" onkeydown="if(event.key==='Enter') execLogout()">
         <div id="logoutErrorMsg" style="display:none; color:#dc2626; font-size:0.84rem; font-weight:700; margin-bottom:12px;"></div>

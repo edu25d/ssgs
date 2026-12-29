@@ -736,7 +736,7 @@ unset($row);
                         <!-- [정상 제출 완료 과제] -->
                         <div class="exam-card border-done">
                             <div>
-                                <span class="badge badge-green">🎉 마감 완료</span>
+                                <span class="badge badge-green">채점 완료</span>
                                 <div class="exam-title"><?= e($item['title']) ?></div>
                                 <div class="exam-meta">
                                     <span>제출일시: <?= e($item['submitted_at']) ?></span>

@@ -116,7 +116,6 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <header class="header-bar">
             <div>
                 <h1 class="header-title">📋 평가지 템플릿 보관함</h1>
-                <small style="color: #64748b;">등록된 시험지 템플릿의 문항 정보와 정답/배점 ROI를 확인하고 수정합니다.</small>
             </div>
             <div style="display:flex; gap:8px;">
                 <a href="/views/dashboard/main.php" class="btn btn-secondary">← 대시보드</a>

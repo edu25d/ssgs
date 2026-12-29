@@ -1058,13 +1058,10 @@ if ($assignId) {
             <div class="dropzone-icon">📑</div>
             <h2 class="dropzone-title">학급별 스캔 PDF 파일을 이곳에 끌어다 놓으세요</h2>
             <p class="dropzone-desc">
-                복합기에서 학생 시험지를 <b>가나다 순</b>으로 스캔한 PDF 파일을 첨부하면 자동으로 학생별 1:1 슬롯에 배치됩니다.
-                중간에 결석자가 있거나 순서가 뒤바뀐 경우 <b>원클릭으로 밀어내기/순서 교환</b>이 가능합니다.
+                가나다 순으로 스캔한 PDF를 올리면 학생별로 자동 배치됩니다.
             </p>
             <div class="dropzone-badges">
-                <span class="dropzone-badge">🔒 제로-PII 안심: 학생 이름은 서버로 전송되지 않고 브라우저에서 안전하게 마스킹</span>
-                <span class="dropzone-badge">📄 1인당 <?= $totalPages ?>쪽 자동 분할</span>
-                <span class="dropzone-badge">🔍 손글씨 이름 돋보기 지원 (단순 클릭으로 즉시 확인)</span>
+                <span class="dropzone-badge">이름 영역은 전송 전 자동 가림 처리됩니다 · 1인당 <?= $totalPages ?>쪽 분할</span>
             </div>
             <button type="button" class="btn-choose-file">
                 📁 PC에서 PDF 파일 선택하기
@@ -1119,8 +1116,7 @@ if ($assignId) {
             </div>
 
             <div class="lightbox-footer-tips">
-                <span>🖱️ <b>드래그:</b> 시험지 자유 이동 (마우스를 뗐다 다시 잡아도 유지) | <b>휠 스크롤:</b> 확대/축소 | <b>Esc:</b> 닫기</span>
-                <span>🔒 개인정보 보호: 1쪽 인적사항은 채점 전송 시 단색으로 자동 가림 처리됩니다.</span>
+                <span>드래그: 이동 · 휠: 확대/축소 · Esc: 닫기</span>
             </div>
         </div>
     </div>
@@ -1129,7 +1125,7 @@ if ($assignId) {
     <div id="loading-overlay">
         <div class="loading-spinner"></div>
         <div class="loading-title" id="loading-title">PDF 시험지 분석 중...</div>
-        <div class="loading-subtitle" id="loading-subtitle">고해상도 페이지 렌더링을 진행하고 있습니다.</div>
+        <div class="loading-subtitle" id="loading-subtitle">페이지를 불러오는 중입니다...</div>
     </div>
 
     <!-- 5. 토스트 메시지 -->

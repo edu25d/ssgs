@@ -216,7 +216,7 @@ $baseUrl = getBaseUrl();
 
             <?php if (empty($classes)): ?>
                 <div id="emptyClassNotice" style="background: #f8fafc; padding: 30px; border-radius: 8px; text-align: center; border: 1px dashed #cbd5e1;">
-                    <p style="color: #64748b; font-size: 1.05rem; margin-bottom: 15px;">등록된 평가 학급이 없습니다.<br>학급을 생성하고 학생 명단을 간편하게 등록해 보세요.</p>
+                    <p style="color: #64748b; font-size: 1.05rem; margin-bottom: 15px;">등록된 학급이 없습니다.</p>
                     <button type="button" class="btn btn-primary" onclick="openAddModal()">지금 학급 만들기</button>
                 </div>
                 <div class="class-grid" id="classGridContainer" style="display:none;"></div>
@@ -649,8 +649,7 @@ $baseUrl = getBaseUrl();
             <!-- [탭 2] 나이스/엑셀 텍스트 일괄 등록/수정 -->
             <div id="rosterTabEdit" class="roster-tab-content">
                 <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 12px;">
-                    나이스(NEIS)나 엑셀에서 복사한 학생 명단을 아래에 그대로 붙여넣으세요 (Ctrl+V).<br>
-                    <small style="color:#0d6efd;">💡 기본 초기 PIN을 변경하면 이름만 있는 학생에게 일괄 적용되며, 동명이인은 번호나 기호를 붙여 구분해주세요.</small>
+                    나이스·엑셀 명단을 붙여넣으세요. 동명이인은 번호·기호로 구분해 주세요.
                 </p>
 
                 <div class="roster-editor-box">
@@ -816,7 +815,7 @@ $baseUrl = getBaseUrl();
                 </div>
             <?php else: ?>
                 <div style="background:#f8fafc; padding:25px; border-radius:10px; text-align:center; border:1px dashed #cbd5e1;">
-                    <p style="color:#64748b; margin-bottom:15px; line-height:1.5;">현재 구글 드라이브 계정이 연동되어 있지 않습니다.<br>연동 시 채점 결과가 학급별 스프레드시트로 자동 백업됩니다.</p>
+                    <p style="color:#64748b; margin-bottom:15px; line-height:1.5;">구글 드라이브를 연동하면 채점 결과가 학급별 시트에 저장됩니다.</p>
                     <a href="<?= $googleAuthUrl ?>" class="btn btn-primary">구글 계정 연동하기</a>
                 </div>
             <?php endif; ?>
@@ -841,7 +840,6 @@ $baseUrl = getBaseUrl();
             <div class="share-sheet-header">
                 <div>
                     <h3 id="shareModalExamTitle" style="margin:0; font-size:1.15rem; font-weight:800; color:#0f172a;">📱 학생 개별 제출 안내</h3>
-                    <p id="shareModalClassTitle" style="margin:4px 0 0 0; font-size:0.83rem; color:#64748b;">학생이 각자의 기기로 직접 접속하여 답안지를 제출합니다.</p>
                 </div>
                 <button type="button" onclick="closeModal('studentShareModal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#94a3b8; line-height:1;">&times;</button>
             </div>
@@ -870,7 +868,7 @@ $baseUrl = getBaseUrl();
             <div class="share-sheet-header">
                 <div>
                     <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#0f172a;">📱 교사 모바일 기기로 촬영하세요</h3>
-                    <p style="margin:4px 0 0 0; font-size:0.83rem; color:#64748b;">현재 PC에서 접속 중입니다. 스마트폰·태블릿으로 스캔하면 교사 일괄 촬영 화면으로 바로 연결됩니다.</p>
+                    <p style="margin:4px 0 0 0; font-size:0.83rem; color:#64748b;">스마트폰·태블릿으로 스캔하면 일괄 촬영 화면이 열립니다.</p>
                 </div>
                 <button type="button" onclick="closeModal('bulkPcGuideModal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#94a3b8; line-height:1;">&times;</button>
             </div>

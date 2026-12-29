@@ -767,7 +767,6 @@ try {
             <div id="uploadZone" class="upload-dropzone" onclick="document.getElementById('fileInput').click()">
                 <span class="upload-icon">📷</span>
                 <div class="upload-text">시험지 사진 찍기 / 파일 첨부</div>
-                <div class="upload-subtext">여기를 터치하여 카메라를 실행하거나 갤러리에서 선택하세요.</div>
             </div>
 
             <!-- 2. 사진 첨부 후 (미리보기 및 제출) -->
@@ -788,18 +787,17 @@ try {
                             </div>
 
                             <ul class="step-list">
-                                <li class="step-item" id="step1"><span>①</span> 📐 시험지 영역 자동 감지 및 원근 보정</li>
-                                <li class="step-item" id="step2"><span>②</span> 🚀 고화질 답안 최적화 및 서버 전송</li>
-                                <li class="step-item" id="step3"><span>③</span> 🤖 Gemini AI 손글씨 자동 판독</li>
-                                <li class="step-item" id="step4"><span>④</span> 📊 실시간 채점 집계 및 대시보드 반영</li>
+                                <li class="step-item" id="step1"><span>①</span> 시험지 보정</li>
+                                <li class="step-item" id="step2"><span>②</span> 답안 전송</li>
+                                <li class="step-item" id="step3"><span>③</span> 답안 판독</li>
+                                <li class="step-item" id="step4"><span>④</span> 채점 완료</li>
                             </ul>
                         </div>
 
                         <!-- 2. 최종 제출 완료 상태 (접수증) -->
                         <div id="inplaceDoneContent" style="display: none; width: 100%; max-width: 300px;">
-                            <div class="inplace-done-icon">🎉</div>
+                            <div class="inplace-done-icon">✅</div>
                             <h3 class="inplace-done-title">제출이 완료되었습니다!</h3>
-                            <p class="inplace-done-subtitle">시험지가 안전하게 접수되었습니다.</p>
                             
                             <div class="inplace-receipt-card">
                                 <div class="receipt-row">

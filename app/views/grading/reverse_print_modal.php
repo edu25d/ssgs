@@ -20,19 +20,16 @@
         <div class="rp-modal-body">
             <div class="rp-danger-banner">
                 <div class="rp-danger-alert-text">
-                    급지 방향이 틀리면 [<span id="rpStudentCountText" style="font-weight: 800;">0명 전원</span>]의 원본 시험지가 돌이킬 수 없게 영구 훼손됩니다!
-                </div>
-                <div style="font-size: 13.5px; color: #7f1d1d; margin-top: 4px;">
-                    (시험지에 빨간 펜 채점 자국이 반대로 찍히면 화학적으로 지울 수 없습니다)
+                    급지 방향이 틀리면 [<span id="rpStudentCountText" style="font-weight: 800;">0명 전원</span>]의 원본 시험지가 영구 훼손됩니다!
                 </div>
             </div>
 
             <p style="font-size: 15px; font-weight: 600; color: #0f172a; margin: 16px 0 6px 0;">
                 👉 시험지를 프린터에 넣기 전에<br>
-                <strong>10초 테스트</strong>로 복합기 급지 방향을 먼저 확인하시겠습니까?
+                <strong>10초 테스트</strong>로 급지 방향을 먼저 확인하시겠습니까?
             </p>
             <div class="rp-sub-instruction">
-                ※ 일반 백지/이면지 1장으로 테스트 도장을 찍어 급지 방향을 안전하게 캘리브레이션합니다.
+                ※ 백지/이면지로 급지 방향을 먼저 확인합니다.
             </div>
 
             <div id="rpStage1OddNotice" class="rp-odd-notice rp-hidden">
@@ -293,10 +290,10 @@
         <div class="rp-modal-body">
             <div class="rp-danger-banner" style="background: #fff5f5;">
                 <div style="font-weight: 700; color: #991b1b; margin-bottom: 6px;">
-                    시험지가 반대로 인쇄되었거나 심하게 오염/훼손되었을 때 사용하는 최후의 안전망입니다.
+                    시험지를 잘못 인쇄했을 때 백지에 다시 출력하는 기능입니다.
                 </div>
                 <div style="font-size: 13.5px; color: #7f1d1d;">
-                    프린터에 <strong>[새 A4 백지]</strong>를 넣고 출력하면, 학생의 손글씨 원본 스캔본과 빨간색 채점 결과가 통째로 1장의 완제품 컬러 시험지로 합성되어 새 종이에 출력됩니다.
+                    새 A4 백지를 넣으면 학생 답안과 채점 결과를 합쳐 출력합니다.
                 </div>
             </div>
 
@@ -323,10 +320,10 @@
     <div id="rpCardLoading" class="rp-modal-container rp-hidden" style="max-width: 440px; text-align: center; padding: 32px 24px;">
         <div style="font-size: 42px; margin-bottom: 12px;">⚙️</div>
         <h4 id="rpLoadingTitle" style="font-size: 17px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0;">
-            투명 오버레이 PDF 생성 중...
+            인쇄 파일 생성 중...
         </h4>
         <div id="rpLoadingDesc" style="font-size: 13.5px; color: #64748b; line-height: 1.5;">
-            학생들의 채점 기호와 점수를 정밀 좌표에 렌더링하고 있습니다.
+            잠시만 기다려주세요.
         </div>
         <div class="rp-progress-bar">
             <div id="rpProgressFill" class="rp-progress-fill"></div>

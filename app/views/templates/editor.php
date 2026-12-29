@@ -1184,8 +1184,8 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             <button type="button" class="btn-header-action btn-import-answer" onclick="openAnswerKeyModal()" title="이원목적분류표 또는 정답표를 불러와 정답·배점을 자동으로 채웁니다.">
                 📋 정답표 자동입력
             </button>
-            <button type="button" class="btn-header-action btn-ai-reextract" onclick="reExtractAi()" title="AI 분석을 통해 문항과 답안 영역을 자동 재인식합니다.">
-                ✨ AI 자동 완성 다시 받기
+            <button type="button" class="btn-header-action btn-ai-reextract" onclick="reExtractAi()" title="문항과 답안 영역을 다시 인식합니다.">
+                AI 영역 다시 인식
             </button>
             <button type="button" class="btn-header-action btn-mask-tool" id="btnMaskTool" onclick="handleMaskToolClick()" title="1쪽 인적사항 마스킹 영역 확인 및 조절">
                 🛡️ 개인정보 마스킹
@@ -1316,13 +1316,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
                 <textarea id="ansKeyModalTextarea" rows="7" placeholder="한글(HWP)이나 엑셀에서 정답표를 복사하여 여기에 붙여넣으세요.&#10;예시:&#10;1  ②  5&#10;2  ⑤  5&#10;7  아래 참조  5" style="width: 100%; border: 1.5px solid #334155; border-radius: 6px; padding: 10px; font-size: 13px; font-family: monospace; resize: vertical; box-sizing: border-box; background: #0f172a; color: #fff;"></textarea>
             </div>
 
-            <div style="margin-top: 14px; font-size: 11.5px; color: #93c5fd; line-height: 1.5; background: rgba(30, 58, 138, 0.25); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(59, 130, 246, 0.3);">
-                💡 정답표의 <strong>문항 번호, 정답, 배점, 채점 기준</strong>이 현재 시험지의 각 문항과 소문항에 자동으로 연결됩니다.
-            </div>
-
             <div class="modal-footer">
                 <button type="button" onclick="closeAnswerKeyModal()" style="background:#202c3f; color:#cbd5e1; border:1px solid #334155; padding:8px 16px; border-radius:6px; font-size:13px; font-weight:700; cursor:pointer;">취소</button>
-                <button type="button" id="btnSubmitAnsKey" onclick="submitAnswerKeyModal()" style="background:#0284c7; color:#fff; border:none; padding:8px 18px; border-radius:6px; font-size:13px; font-weight:700; cursor:pointer;">🚀 정답표 분석 및 적용</button>
+                <button type="button" id="btnSubmitAnsKey" onclick="submitAnswerKeyModal()" style="background:#0284c7; color:#fff; border:none; padding:8px 18px; border-radius:6px; font-size:13px; font-weight:700; cursor:pointer;">정답표 적용</button>
             </div>
         </div>
     </div>
@@ -7408,7 +7404,7 @@ function renderMatchingCropPreviews() {
                 }
             }
 
-            showToast("✨ Upstage AI가 시험지 문항과 영역을 정밀하게 다시 추출하고 있습니다...", 6000);
+            showToast("문항 영역을 다시 인식하고 있습니다...", 6000);
 
             try {
                 // 기존 사용자 입력 정답/배점/채점기준/선잇기 정보 백업 (display_num 및 id 기준 매핑)
@@ -7481,7 +7477,7 @@ function renderMatchingCropPreviews() {
                     draw();
                     renderSidebar();
                     renderPageTabs();
-                    showToast(`🎉 총 ${rois.length}개 문항의 AI 영역 재추출이 완료되었습니다! (기존 정답/배점 안전 보존)`, 4000);
+                    showToast(`${rois.length}개 문항 영역을 다시 인식했습니다.`, 4000);
                 } else {
                     alert("AI 자동 완성 실패: " + (data.error || "문항을 추출하지 못했습니다."));
                 }
@@ -7570,7 +7566,7 @@ function renderMatchingCropPreviews() {
 
             if (urlParams.get('ai') === '1' && rois.length > 0) {
 
-                showToast(`✨ Upstage AI가 총 ${rois.length}개 문항과 정답 영역을 자동 완성했습니다! 영역 크기를 조절하거나 정답을 입력하세요.`, 6000);
+                showToast(`${rois.length}개 문항이 자동 인식되었습니다.`, 6000);
 
             }
 
@@ -7826,7 +7822,7 @@ function renderMatchingCropPreviews() {
 
                     closeAnswerKeyModal();
 
-                    showToast(`✨ 총 ${data.data.parsed_count}개 문항의 정답과 배점이 100% 자동 적용되었습니다!`, 4500);
+                    showToast(`${data.data.parsed_count}개 문항의 정답과 배점을 적용했습니다.`, 4500);
 
                 } else {
 
