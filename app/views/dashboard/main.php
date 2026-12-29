@@ -812,8 +812,8 @@ $baseUrl = getBaseUrl();
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
                     <a href="/api/google/disconnect.php" class="btn btn-sm btn-outline-danger" onclick="return confirm('구글 드라이브 연결을 해제하시겠습니까?');">🔌 연동 해제</a>
                     <div style="display:flex; gap:8px;">
-                        <button type="button" class="btn btn-sm btn-outline" onclick="closeModal('driveSettingsModal'); openFolderModal();">⚙️ 작업 폴더 변경</button>
-                        <button type="button" class="btn btn-sm btn-primary" onclick="closeModal('driveSettingsModal')">닫기</button>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="closeModal('driveSettingsModal'); openFolderModal();">⚙️ 작업 폴더 변경</button>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="closeModal('driveSettingsModal')">닫기</button>
                     </div>
                 </div>
             <?php else: ?>

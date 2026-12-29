@@ -248,6 +248,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         :root {
             --primary: #b95a14;
             --primary-hover: #a04e10;
+            --primary-light: #fdeeda;
+            --primary-strong: #8f470d;
             --success: #27682b;
             --danger: #c0392b;
             --gray-100: #f7efe0;
@@ -291,8 +293,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         /* AI 안내 배너 및 토글 */
         .ai-banner {
-            background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
-            border: 1.5px solid #bfdbfe;
+            background: linear-gradient(135deg, var(--primary-light) 0%, var(--gray-100) 100%);
+            border: 1.5px solid var(--gray-300);
             border-radius: 10px;
             padding: 14px 18px;
             margin-bottom: 22px;
@@ -301,9 +303,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             gap: 12px;
         }
         .ai-banner-icon { font-size: 1.5rem; flex-shrink: 0; }
-        .ai-banner-title { font-size: 0.95rem; font-weight: 800; color: #1e3a8a; margin-bottom: 4px; }
-        .ai-banner-desc { font-size: 0.85rem; color: #3b82f6; line-height: 1.5; }
-        .ai-banner-desc strong { color: #1d4ed8; }
+        .ai-banner-title { font-size: 0.95rem; font-weight: 800; color: var(--primary-strong); margin-bottom: 4px; }
+        .ai-banner-desc { font-size: 0.85rem; color: var(--primary-strong); line-height: 1.5; }
+        .ai-banner-desc strong { color: var(--primary-hover); }
         
         .ai-toggle-box {
             display: flex;
@@ -324,7 +326,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             gap: 8px;
         }
         .ai-badge {
-            background: #3b82f6;
+            background: var(--primary);
             color: white;
             padding: 2px 8px;
             border-radius: 12px;
@@ -357,7 +359,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             transition: .3s;
             border-radius: 50%;
         }
-        input:checked + .slider { background-color: #0d6efd; }
+        input:checked + .slider { background-color: var(--primary); }
         input:checked + .slider:before { transform: translateX(20px); }
         
         /* 드롭존 영역 */
@@ -372,7 +374,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         .dropzone:hover, .dropzone.dragover {
             border-color: var(--primary);
-            background: #eff6ff;
+            background: var(--primary-light);
         }
         .dropzone-icon { font-size: 2.8rem; margin-bottom: 8px; display: block; }
         .dropzone-text { font-size: 1.05rem; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
@@ -527,27 +529,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            padding: 12px 16px;
+            gap: 6px;
+            padding: 12px 10px;
+            white-space: nowrap;
             background: #f8fafc;
             border: 1.5px solid #cbd5e1;
             border-radius: 8px;
-            font-size: 0.95rem;
+            font-size: 0.92rem;
             font-weight: 700;
             color: #475569;
             cursor: pointer;
             transition: all 0.2s ease;
         }
         .upload-tab-btn:hover {
-            background: #eff6ff;
-            border-color: #93c5fd;
+            background: var(--primary-light);
+            border-color: var(--gray-300);
             color: var(--primary);
         }
         .upload-tab-btn.active {
             background: var(--primary);
             border-color: var(--primary);
             color: white;
-            box-shadow: 0 3px 10px rgba(13,110,253,0.25);
+            box-shadow: 0 3px 10px rgba(185,90,20,0.25);
         }
         .upload-tab-btn.active .tab-badge {
             background: rgba(255,255,255,0.28);
@@ -555,7 +558,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         .tab-badge {
             font-size: 0.78rem;
-            padding: 2px 8px;
+            padding: 2px 6px;
+            white-space: nowrap;
+            flex-shrink: 0;
             border-radius: 12px;
             font-weight: 700;
             background: #e2e8f0;
@@ -596,9 +601,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         .ans-subtab-btn:hover { background: #e2e8f0; }
         .ans-subtab-btn.active {
-            background: #0284c7;
+            background: var(--primary);
             color: white;
-            border-color: #0284c7;
+            border-color: var(--primary);
         }
         .ans-subtab-content { display: none; }
         .ans-subtab-content.active { display: block; }
@@ -659,6 +664,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         @keyframes spin { to { transform: rotate(360deg); } }
         .loading-text { font-size: 1.15rem; font-weight: 800; }
+        @media (max-width: 600px) {
+            .container { padding: 24px 16px; }
+            .upload-tabs { flex-direction: column; }
+        }
         .loading-subtext { font-size: 0.88rem; color: #cbd5e1; margin-top: 6px; }
     </style>
 </head>

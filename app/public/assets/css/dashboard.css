@@ -506,6 +506,12 @@ body {
     align-items: center;
     cursor: pointer;
     box-sizing: border-box;
+    min-width: 0; /* 공통 .multi-select-btn의 min-width:180px가 칸(170px)을 넘어 평가 시작 버튼과 겹치는 것 방지 */
+}
+.assign-inline-multi-box .multi-select-btn #selectLabel {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .btn-assign-inline {
     background: #1e293b;
@@ -519,6 +525,7 @@ body {
     cursor: pointer;
     transition: background 0.15s;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 .btn-assign-inline:hover {
     background: #0f172a;
@@ -1088,6 +1095,11 @@ table.dashboard-table th {
     color: #475569;
     position: sticky;
     top: 0;
+}
+.student-manage-table th:first-child,
+.roster-preview-table th:first-child {
+    white-space: nowrap;
+    min-width: 56px;
 }
 .student-manage-table tr:hover {
     background: #f8fafc;
