@@ -179,6 +179,12 @@ $baseUrl = getBaseUrl();
                 👩‍🏫 <?= e($user['name'] ?? '선생님') ?> 선생님의 대시보드
             </h1>
             <div class="header-actions">
+                <?php if (($_SESSION['user_role'] ?? '') === 'internal'): ?>
+                    <a href="/views/auth/beta_admin.php" class="header-drive-btn" title="베타 테스터 신청 관리">
+                        <span>📋</span> 베타 관리
+                    </a>
+                    <span class="header-sep">·</span>
+                <?php endif; ?>
                 <?php if (!isDemoUser()): ?>
                     <?php if ($isGoogleConnected): ?>
                         <button type="button" class="header-drive-btn" onclick="openModal('driveSettingsModal')" title="구글 드라이브 작업 폴더 설정">

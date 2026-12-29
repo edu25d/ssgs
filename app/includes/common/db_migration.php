@@ -17,7 +17,7 @@ if (!function_exists('ensureMultiPageSchema')) {
         }
 
         // 세션 캐싱으로 불필요한 반복 쿼리 방지 (Zero-Overhead)
-        if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['schema_v4_checked'])) {
+        if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['schema_v5_checked'])) {
             $checked = true;
             return;
         }
@@ -50,9 +50,13 @@ if (!function_exists('ensureMultiPageSchema')) {
         // Phase 3: 제로-지식 학생 프라이버시 스키마 자가 치유
         ensurePhase3PrivacySchema($pdo);
 
+        // Phase 4: 비공개 베타 신청 테이블 자가 치유
+        ensureBetaApplicationsSchema($pdo);
+
         if (session_status() === PHP_SESSION_ACTIVE) {
             $_SESSION['multipage_schema_checked'] = true;
             $_SESSION['schema_v4_checked'] = true;
+            $_SESSION['schema_v5_checked'] = true;
         }
         $checked = true;
     }
@@ -205,6 +209,39 @@ if (!function_exists('ensurePhase3PrivacySchema')) {
             $pdo->query("SELECT locked_until FROM students LIMIT 1");
         } catch (Exception $e) {
             $pdo->exec("ALTER TABLE `students` ADD COLUMN `locked_until` DATETIME DEFAULT NULL AFTER `login_fail_count`");
+        }
+    }
+}
+
+if (!function_exists('ensureBetaApplicationsSchema')) {
+    /**
+     * Phase 4: 비공개 베타 테스터 신청 내역 테이블 자가 치유
+     */
+    function ensureBetaApplicationsSchema(PDO $pdo): void {
+        try {
+            $pdo->query("SELECT id FROM beta_applications LIMIT 1");
+        } catch (Exception $e) {
+            try {
+                $pdo->exec("
+                    CREATE TABLE IF NOT EXISTS `beta_applications` (
+                        `id` INT AUTO_INCREMENT PRIMARY KEY,
+                        `name` VARCHAR(80) NOT NULL,
+                        `email` VARCHAR(150) NOT NULL,
+                        `school_level` VARCHAR(30) NOT NULL,
+                        `subject` VARCHAR(60) NOT NULL,
+                        `contact` VARCHAR(100) NULL,
+                        `message` TEXT NULL,
+                        `status` VARCHAR(20) NOT NULL DEFAULT 'pending',
+                        `reviewed_by` INT NULL,
+                        `reviewed_at` DATETIME NULL,
+                        `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        INDEX `idx_beta_email` (`email`),
+                        INDEX `idx_beta_status` (`status`)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                ");
+            } catch (Exception $createEx) {
+                @error_log("[DB Migration] beta_applications CREATE failed: " . $createEx->getMessage());
+            }
         }
     }
 }

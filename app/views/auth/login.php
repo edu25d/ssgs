@@ -54,6 +54,8 @@ if ($isPopup) {
 }
 $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($googleParams);
 $betaApplyUrl  = trim((string)env('BETA_APPLY_URL', ''));
+$betaApplyHref = $betaApplyUrl !== '' ? $betaApplyUrl : '/views/auth/beta_apply.php';
+$betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
 ?>
 <!DOCTYPE html>
 <html lang="ko">
@@ -445,8 +447,8 @@ $betaApplyUrl  = trim((string)env('BETA_APPLY_URL', ''));
             </a>
             <div class="beta-apply-wrap" style="margin-top:12px;">
                 직접 사용해 보고 싶으신가요?
-                <a href="<?= $betaApplyUrl !== '' ? htmlspecialchars($betaApplyUrl, ENT_QUOTES, 'UTF-8') : '#beta-apply' ?>"
-                   <?= $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : 'onclick="handleBetaApplyClick(event)"' ?>
+                <a href="<?= htmlspecialchars($betaApplyUrl !== '' ? $betaApplyUrl : ('/views/auth/beta_apply.php' . (!empty($errorEmail) ? '?email=' . urlencode($errorEmail) : '')), ENT_QUOTES, 'UTF-8') ?>"
+                   <?= $betaApplyTarget ?>
                    class="beta-apply-link">베타 테스터 신청하기</a>
             </div>
             <button type="button" class="btn-modal-close" onclick="closeAuthModal()">닫기</button>
@@ -520,8 +522,8 @@ $betaApplyUrl  = trim((string)env('BETA_APPLY_URL', ''));
         <p class="demo-caption">비공개 베타 기간 중 누구나 샘플 데이터로 주요 기능을 둘러볼 수 있습니다.</p>
         <div class="beta-apply-wrap">
             직접 사용해 보고 싶으신가요?
-            <a href="<?= $betaApplyUrl !== '' ? htmlspecialchars($betaApplyUrl, ENT_QUOTES, 'UTF-8') : '#beta-apply' ?>"
-               <?= $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : 'onclick="handleBetaApplyClick(event)"' ?>
+            <a href="<?= htmlspecialchars($betaApplyHref, ENT_QUOTES, 'UTF-8') ?>"
+               <?= $betaApplyTarget ?>
                class="beta-apply-link">베타 테스터 신청하기</a>
         </div>
 
@@ -572,11 +574,6 @@ $betaApplyUrl  = trim((string)env('BETA_APPLY_URL', ''));
             if (modal) {
                 modal.style.display = 'none';
             }
-        }
-
-        function handleBetaApplyClick(e) {
-            e.preventDefault();
-            alert('베타 테스터 신청 링크가 아직 연결되지 않았습니다.\n관리자(.env의 BETA_APPLY_URL) 설정 후 바로 신청 페이지로 연결됩니다.');
         }
 
         document.addEventListener('keydown', function(e) {
