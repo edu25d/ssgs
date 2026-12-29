@@ -16,6 +16,16 @@ if (!isset($_GET['code'])) {
 
 $code = $_GET['code'];
 
+// OAuth state(CSRF) 검증: 시작 지점에서 세션에 저장한 난수와 대조한다.
+// state 형식은 'popup.<난수>' 또는 '<난수>'이며, 검증 실패 시 토큰 교환 전에 중단한다.
+$expectedState = $_SESSION['oauth_state'] ?? '';
+$receivedState = (string)($_GET['state'] ?? '');
+unset($_SESSION['oauth_state']);
+if ($expectedState === '' || !hash_equals($expectedState, $receivedState)) {
+    echo "<script>alert('인증 요청이 만료되었거나 올바르지 않습니다. 다시 로그인해주세요.'); window.location.href='/views/auth/login.php';</script>";
+    exit;
+}
+
 $clientId     = env('GOOGLE_CLIENT_ID', '');
 $clientSecret = env('GOOGLE_CLIENT_SECRET', '');
 $redirectUri  = env('GOOGLE_REDIRECT_URI', getBaseUrl() . '/google_callback.php');
@@ -99,7 +109,7 @@ if ($closedBetaOnly) {
         exit;
     }
 } else {
-    $isDevMode = (bool)env('DEV_MODE', false);
+    $isDevMode = envBool('DEV_MODE', false);
     if (!$isDevMode && !$isEnvInternal && !$isDbInternal && !$isOfficialEdu) {
         $_SESSION['login_error'] = [
             'type'  => 'unauthorized_domain',
@@ -164,7 +174,8 @@ try {
             }
         }
 
-        // 로그인 세션 발급
+        // 로그인 세션 발급 (세션 고정 방지)
+        session_regenerate_id(true);
         $_SESSION['user_id']      = $userId;
         $_SESSION['teacher_name'] = $userRow['name'] ?? $rawName;
         $_SESSION['username']     = $userRow['username'] ?? '';

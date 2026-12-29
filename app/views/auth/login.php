@@ -49,9 +49,11 @@ $googleParams = [
     'access_type'   => 'offline',
     'prompt'        => 'select_account'
 ];
-if ($isPopup) {
-    $googleParams['state'] = $isPopup;
-}
+// OAuth state(CSRF) 난수 발급: 콜백에서 세션 값과 대조한다.
+// popup 표시는 접두사로 유지해 기존 팝업 완료 동작을 깨지 않는다.
+$oauthState = ($isPopup ? 'popup.' : '') . bin2hex(random_bytes(16));
+$_SESSION['oauth_state'] = $oauthState;
+$googleParams['state'] = $oauthState;
 $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($googleParams);
 $betaApplyUrl  = trim((string)env('BETA_APPLY_URL', ''));
 $betaApplyHref = $betaApplyUrl !== '' ? $betaApplyUrl : '/views/auth/beta_apply.php';

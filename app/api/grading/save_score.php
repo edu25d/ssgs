@@ -8,6 +8,7 @@ require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
 
+$userId = requireTeacherAuth();
 requireNonDemo('점수 수정');
 
 $input = getJsonInput();
@@ -23,12 +24,20 @@ if (!$resultId || $itemId === '') {
 try {
     $pdo->beginTransaction();
 
-    $stmt = $pdo->prepare("SELECT raw_results, total_score FROM exam_results WHERE id = :id");
-    $stmt->execute(['id' => $resultId]);
+    $stmt = $pdo->prepare("
+        SELECT e.raw_results, e.total_score
+        FROM exam_results e
+        JOIN assignments a ON e.assignment_id = a.id
+        JOIN templates t ON a.template_id = t.id
+        LEFT JOIN classes c ON a.class_id = c.id
+        WHERE e.id = :id AND (t.user_id = :t_uid OR c.user_id = :c_uid)
+    ");
+    $stmt->execute(['id' => $resultId, 't_uid' => $userId, 'c_uid' => $userId]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$row) {
-        throw new Exception("결과를 찾을 수 없습니다.");
+        $pdo->rollBack();
+        jsonError('결과를 찾을 수 없거나 수정 권한이 없습니다.', 403);
     }
 
     $rawResults = json_decode($row['raw_results'], true) ?: [];

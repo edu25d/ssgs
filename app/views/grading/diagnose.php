@@ -60,16 +60,6 @@ if ($action === 'list_models') {
     exit;
 }
 
-if ($action === 'clear_log') {
-    header('Content-Type: application/json; charset=utf-8');
-    $logFile = APP_ROOT . '/gemini_debug.log';
-    if (file_exists($logFile)) {
-        @file_put_contents($logFile, '');
-    }
-    echo json_encode(['success' => true, 'message' => '디버그 로그가 초기화되었습니다.']);
-    exit;
-}
-
 if ($action === 'test_gemini') {
     header('Content-Type: application/json; charset=utf-8');
     $resultId = (int)($_POST['result_id'] ?? $_GET['result_id'] ?? 0);
@@ -280,16 +270,6 @@ $maskedKey = $apiKey ? (substr($apiKey, 0, 7) . '...' . substr($apiKey, -4) . ' 
 $gdSupport = extension_loaded('gd');
 $jpegSupport = function_exists('imagecreatefromjpeg');
 $curlSupport = function_exists('curl_init');
-$logFile = APP_ROOT . '/gemini_debug.log';
-$logExists = file_exists($logFile);
-$logLines = [];
-if ($logExists) {
-    $rawLog = @file_get_contents($logFile);
-    if ($rawLog) {
-        $allLines = explode("\n", trim($rawLog));
-        $logLines = array_slice($allLines, -40); // 최근 40줄
-    }
-}
 ?>
 <!DOCTYPE html>
 <html lang="ko">
@@ -691,21 +671,13 @@ if ($logExists) {
 
     <?php endif; ?>
 
-    <!-- 3. 서버 최근 로그 (gemini_debug.log) 실시간 뷰어 -->
+    <!-- 3. 서버 로그 안내 (웹 공개 로그 파일은 보안상 제거됨) -->
     <div class="card">
         <div class="card-title">
-            <span style="color: #4ade80;">📜 3단계: 서버 디버그 로그 뷰어 (`gemini_debug.log`)</span>
-            <div>
-                <button class="btn-top" onclick="location.reload()" style="padding:4px 10px; font-size:0.8rem;">🔄 새로고침</button>
-                <button class="btn-top" onclick="clearDebugLog()" style="padding:4px 10px; font-size:0.8rem; background:#dc2626;">🗑️ 로그 비우기</button>
-            </div>
+            <span style="color: #4ade80;">📜 3단계: 서버 로그</span>
         </div>
-        <div class="log-terminal" id="logTerminal">
-            <?php if (empty($logLines)): ?>
-[기록된 디버그 로그가 없습니다. (정상 작동 중이거나 로그가 비어 있음)]
-            <?php else: ?>
-<?= htmlspecialchars(implode("\n", $logLines)) ?>
-            <?php endif; ?>
+        <div class="log-terminal">
+[디버그 로그는 웹에서 접근 가능한 파일에 기록하지 않습니다. 서버 error_log를 확인하세요.]
         </div>
     </div>
 
@@ -847,19 +819,6 @@ function applyDiagnosisResultToDb(resultId) {
         }
     })
     .catch(err => alert("네트워크 오류: " + err.message));
-}
-
-// [디버그 로그 비우기]
-function clearDebugLog() {
-    if (!confirm("서버의 디버그 로그(gemini_debug.log)를 모두 비우시겠습니까?")) return;
-
-    fetch('?action=clear_log', { method: 'POST' })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                document.getElementById('logTerminal').innerText = '[로그가 초기화되었습니다.]';
-            }
-        });
 }
 
 // [Google 모델 목록 실시간 조회]

@@ -103,6 +103,9 @@ $googleParams = [
     'access_type'   => 'offline',
     'prompt'        => $needConsent ? 'consent select_account' : 'select_account'
 ];
+// OAuth state(CSRF) 난수 발급: 콜백에서 세션 값과 대조한다.
+$_SESSION['oauth_state'] = bin2hex(random_bytes(16));
+$googleParams['state'] = $_SESSION['oauth_state'];
 $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($googleParams);
 
 $baseUrl = getBaseUrl();

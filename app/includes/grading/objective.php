@@ -212,7 +212,7 @@ function gradeObjectiveItems(array $items): array {
     }
 
     if (empty($crops)) {
-        @file_put_contents(APP_ROOT . '/gemini_debug.log', date('Y-m-d H:i:s') . " [Empty Crops] items count: " . count($items) . "\n", FILE_APPEND);
+        error_log('[ssgs] Empty Crops items count: ' . count($items));
         return ['items' => [], 'debug' => ['error' => '유효한 크롭 이미지가 없습니다.']];
     }
 
@@ -427,7 +427,7 @@ function gradeObjectiveItems(array $items): array {
         if ($curlErr) {
             $lastErrorMsg = "cURL 오류 ({$attemptInfo}): " . $curlErr;
             $attemptLogs[] = "[{$attemptInfo}] cURL Error: {$curlErr}";
-            @file_put_contents(APP_ROOT . '/gemini_debug.log', date('Y-m-d H:i:s') . " [cURL Error] {$lastErrorMsg}\n", FILE_APPEND);
+            error_log("[ssgs] cURL Error {$lastErrorMsg}");
             continue;
         }
 
@@ -437,7 +437,7 @@ function gradeObjectiveItems(array $items): array {
         } else {
             $lastErrorMsg = "HTTP {$httpCode} ({$attemptInfo}): " . $response;
             $attemptLogs[] = "[{$attemptInfo}] HTTP {$httpCode}: " . substr($response, 0, 500);
-            @file_put_contents(APP_ROOT . '/gemini_debug.log', date('Y-m-d H:i:s') . " [Gemini Fail] {$lastErrorMsg}\n", FILE_APPEND);
+            error_log("[ssgs] Gemini Fail {$lastErrorMsg}");
         }
     }
 
@@ -455,7 +455,8 @@ function gradeObjectiveItems(array $items): array {
 
     $apiResult = json_decode($response, true);
     $rawTextResponse = $apiResult['candidates'][0]['content']['parts'][0]['text'] ?? '{}';
-    @file_put_contents(APP_ROOT . '/gemini_debug.log', date('Y-m-d H:i:s') . " [Gemini Success ({$usedModelInfo})] " . $rawTextResponse . "\n", FILE_APPEND);
+    // AI 응답 원문은 기록하지 않는다 (학생 답안 포함 가능). 모델과 길이만 남긴다.
+    error_log("[ssgs] Gemini Success ({$usedModelInfo}) bytes=" . strlen($rawTextResponse));
 
     // 마크다운 코드 블록(```json ... ```) 또는 앞뒤 불필요 문자열 제거 후 안전 파싱
     $cleanJson = trim($rawTextResponse);

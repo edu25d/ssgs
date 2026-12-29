@@ -33,14 +33,14 @@ if (!$studentId && empty($studentHash)) {
 
 if ($studentId) {
     $stmt = $pdo->prepare("
-        SELECT id, student_hash, pin, is_initial_pin, class_id
+        SELECT id, student_hash, pin, is_initial_pin, class_id, locked_until, login_fail_count
         FROM students 
         WHERE class_id = :cid AND id = :sid AND is_active = 1
     ");
     $stmt->execute(['cid' => $classId, 'sid' => $studentId]);
 } else {
     $stmt = $pdo->prepare("
-        SELECT id, student_hash, pin, is_initial_pin, class_id
+        SELECT id, student_hash, pin, is_initial_pin, class_id, locked_until, login_fail_count
         FROM students 
         WHERE class_id = :cid AND student_hash = :hash AND is_active = 1
     ");
@@ -74,6 +74,8 @@ if ($student['pin'] !== $pin) {
 // PIN 성공 시 실패 횟수 초기화
 $pdo->prepare("UPDATE students SET login_fail_count = 0, locked_until = NULL WHERE id = ?")
     ->execute([(int)$student['id']]);
+
+session_regenerate_id(true);
 
 // 학생 세션 등록 (메모리 실명은 전달된 값 사용, DB 미저장)
 $_SESSION['student_id']           = (int)$student['id'];

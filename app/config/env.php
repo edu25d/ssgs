@@ -45,3 +45,17 @@ if (!function_exists('env')) {
         return $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key) ?: $default;
     }
 }
+
+/**
+ * 환경 변수 불리언 획득 헬퍼.
+ * (bool)env()는 문자열 'false'도 true가 되므로 사용하지 않는다.
+ */
+if (!function_exists('envBool')) {
+    function envBool(string $key, bool $default = false): bool {
+        $value = env($key, null);
+        if ($value === null) {
+            return $default;
+        }
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+}
