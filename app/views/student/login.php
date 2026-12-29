@@ -38,13 +38,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $studentHash = makeStudentHash($classSalt, $student_name);
 
         // student_hash 기반 조회 (구버전 name 폴백 제거)
-        $stmt = $pdo->prepare("SELECT id, student_hash, pin, is_initial_pin FROM students WHERE class_id = ? AND student_hash = ? AND is_active = 1");
+        $stmt = $pdo->prepare("SELECT id, student_hash, pin, is_initial_pin, login_fail_count, locked_until FROM students WHERE class_id = ? AND student_hash = ? AND is_active = 1");
         $stmt->execute([$class_id, $studentHash]);
         $student = $stmt->fetch(PDO::FETCH_ASSOC);
         
         if ($student) {
             // 잠금 상태 확인
-            if ($student['locked_until'] && strtotime($student['locked_until']) > time()) {
+            if (!empty($student['locked_until']) && strtotime($student['locked_until']) > time()) {
                 $error_message = "계정이 잠겨있습니다. 잠금 해제 후 다시 시도해주세요.";
             } elseif ($student['pin'] === $input_pin) {
                 // PIN 성공 시 실패 횟수 초기화
@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             } else {
                 // PIN 불일치: 실패 횟수 증가 + 임계치(5회) 초과 시 잠금
-                $newFailCount = (int)$student['login_fail_count'] + 1;
+                $newFailCount = (int)($student['login_fail_count'] ?? 0) + 1;
                 $pdo->prepare("UPDATE students SET login_fail_count = ? WHERE id = ?")
                     ->execute([$newFailCount, (int)$student['id']]);
                 if ($newFailCount >= 5) {
