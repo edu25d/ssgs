@@ -69,7 +69,7 @@ if ($assignId) {
                 curl_setopt_array($ch, [
                     CURLOPT_RETURNTRANSFER => true,
                     CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $token],
-                    CURLOPT_TIMEOUT        => 4,
+                    CURLOPT_TIMEOUT        => 8,
                     CURLOPT_SSL_VERIFYPEER => false
                 ]);
                 $response = curl_exec($ch);
@@ -85,8 +85,15 @@ if ($assignId) {
                         $sHash = makeStudentHash($classSalt, $sName);
                         $studentNameLookup[$sHash] = $sName;
                     }
+                    if (!empty($studentNameLookup)) {
+                        $_SESSION['sheet_student_names'][$classId] = $studentNameLookup;
+                    }
                 }
             }
+        }
+        // 구글 시트 일시 조회 실패/타임아웃 시 세션 캐시 폴백
+        if (empty($studentNameLookup) && !empty($_SESSION['sheet_student_names'][$classId])) {
+            $studentNameLookup = $_SESSION['sheet_student_names'][$classId];
         }
         
         // 3. 학생 데이터 조립
@@ -94,7 +101,7 @@ if ($assignId) {
         $seq = 1;
         foreach ($studentsList as $stu) {
             $sHash = $stu['student_hash'] ?? '';
-            $sName = $studentNameLookup[$sHash] ?? ('학생 ' . $stu['id']);
+            $sName = $studentNameLookup[$sHash] ?? ('학생 ' . $seq);
             $tempStudents[] = [
                 'student_id'   => (int)$stu['id'],
                 'student_hash' => $sHash,
@@ -392,9 +399,9 @@ if ($assignId) {
         .workspace-header-bar {
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: flex-end;
             margin-bottom: 16px;
-            padding: 12px 18px;
+            padding: 10px 16px;
             background: #ffffff;
             border-radius: 14px;
             border: 1px solid var(--slate-200);
@@ -556,10 +563,11 @@ if ($assignId) {
             flex: 1;
         }
 
-        /* 이름란 크롭 썸네일 (돋보기 진입점 - 2배 확대 레이아웃) */
+        /* 이름란 크롭 썸네일 (돋보기 진입점 - 세로 높이 확대) */
         .name-crop-box {
             width: 100%;
-            height: 128px;
+            height: 176px;
+            padding: 6px;
             background: #f8fafc;
             border: 1.5px solid var(--slate-300);
             border-radius: 8px;
@@ -996,7 +1004,7 @@ if ($assignId) {
             }
             .name-crop-box {
                 width: 100%;
-                height: 112px;
+                height: 144px;
             }
         }
     </style>
@@ -1066,9 +1074,6 @@ if ($assignId) {
         <!-- 3열 고밀도 학생 매칭 워크스페이스 -->
         <section id="workspace-section">
             <div class="workspace-header-bar">
-                <div class="workspace-guide-text">
-                    💡 <b>초고속 매칭 검수 팁:</b> 이름 칸 썸네일을 <b>클릭</b>하면 고화질 돋보기가 열립니다. 마우스를 드래그하여 시험지 전체를 찾아볼 수 있으며, <b>`Esc` 키</b>나 <b>배경 클릭</b>으로 즉시 닫힙니다.
-                </div>
                 <div class="workspace-tools">
                     <?php if ((int)$totalPages % 2 === 1): ?>
                     <label class="duplex-toggle-label" title="<?= (int)$totalPages ?>쪽 시험지 양면 스캔 시 매 <?= (int)$totalPages + 1 ?>번째 빈 뒷면을 고정 제외합니다">
