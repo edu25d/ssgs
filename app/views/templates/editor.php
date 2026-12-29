@@ -596,6 +596,8 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             display: flex;
             align-items: center;
             gap: 5px;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
         .target-score-group input {
             width: 50px;
@@ -1009,6 +1011,8 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             border-radius: 5px; font-size: 11px; line-height: 1.4;
             color: #ddd6fe; display: flex; gap: 5px;
         }
+        .criteria-icon { flex-shrink: 0; }
+        .criteria-text { min-width: 0; overflow-wrap: anywhere; }
 
         /* 하단 저장 버튼 */
         .btn-save {

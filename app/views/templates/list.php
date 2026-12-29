@@ -46,7 +46,7 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
             position: relative;
             width: 100%;
             height: 180px;
-            background: #f1f5f9;
+            background: var(--gray-100);
             overflow: hidden;
             border-bottom: 1px solid var(--gray-200);
         }
@@ -70,7 +70,7 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
             margin: 0 0 8px 0;
             font-size: 1.15rem;
             font-weight: 800;
-            color: #1e293b;
+            color: var(--text);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -80,12 +80,12 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
             justify-content: space-between;
             align-items: center;
             font-size: 0.85rem;
-            color: #64748b;
+            color: var(--text-muted);
             margin-bottom: 12px;
         }
         .template-roi-summary {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
+            background: var(--gray-50);
+            border: 1px solid var(--border);
             border-radius: var(--radius-sm);
             padding: 10px 12px;
             font-size: 0.88rem;
@@ -125,7 +125,7 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         <!-- 템플릿 카드 그리드 -->
         <?php if (empty($templates)): ?>
-            <div style="background: #ffffff; border: 1px dashed var(--gray-300); border-radius: var(--radius-md); padding: 60px 20px; text-align: center; color: #64748b;">
+            <div style="background: #ffffff; border: 1px dashed var(--gray-300); border-radius: var(--radius-md); padding: 60px 20px; text-align: center; color: var(--text-muted);">
                 <p style="font-size: 1.15rem; margin-bottom: 16px;">등록된 평가지 템플릿이 없습니다.</p>
                 <a href="/views/templates/upload.php" class="btn btn-primary">+ 지금 새 템플릿 등록하기</a>
             </div>
@@ -162,7 +162,7 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                             <div class="template-meta-row">
                                 <span>등록일: <?= e(substr($t['created_at'], 0, 10)) ?></span>
-                                <span style="font-weight:bold; color:#0d6efd;">ID: #<?= $tId ?></span>
+                                <span style="font-weight:bold; color:var(--primary-strong);">ID: #<?= $tId ?></span>
                             </div>
 
                             <!-- ROI 문항 통계 요약 -->
@@ -175,7 +175,7 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                         <strong style="color:#198754;">총 배점: <?= $totalScore ?>점</strong>
                                     </div>
                                     <div>
-                                        <span class="roi-stat-badge" style="background:#e7f1ff; color:#0d6efd;">객관식 <?= $objCount ?></span>
+                                        <span class="roi-stat-badge" style="background:var(--primary-light); color:var(--primary-strong);">객관식 <?= $objCount ?></span>
                                         <span class="roi-stat-badge" style="background:#d1e7dd; color:#198754;">주관식 <?= $subjCount ?></span>
                                     </div>
                                 <?php endif; ?>

@@ -517,7 +517,7 @@ body {
     text-overflow: ellipsis;
 }
 .btn-assign-inline {
-    background: var(--text);
+    background: var(--primary);
     color: #ffffff;
     border: none;
     border-radius: 8px;
@@ -531,7 +531,7 @@ body {
     flex-shrink: 0;
 }
 .btn-assign-inline:hover {
-    background: var(--gray-900);
+    background: var(--primary-hover);
 }
 
 /* 4. 데스크톱 전용 모던 정제 테이블 (V3) */
@@ -607,12 +607,12 @@ body {
     align-items: center;
     gap: 5px;
     font-size: 0.75rem;
-    color: #6b21a8;
+    color: var(--primary-strong);
     font-weight: 600;
     cursor: pointer;
 }
 .toggle-answer-subtle input {
-    accent-color: #9333ea;
+    accent-color: var(--primary);
     cursor: pointer;
 }
 .progress-status-box {
@@ -670,8 +670,9 @@ body {
     align-items: center;
     gap: 5px;
     padding: 6px 13px;
-    background: #059669;
-    color: #ffffff;
+    background: #ffffff;
+    border: 1px solid #059669;
+    color: #047857;
     font-size: 0.78rem;
     font-weight: 700;
     border-radius: 7px;
@@ -680,7 +681,7 @@ body {
     transition: background 0.15s;
 }
 .btn-collect-scan:hover {
-    background: #047857;
+    background: #ecfdf5;
 }
 .btn-collect-share {
     display: inline-flex;
