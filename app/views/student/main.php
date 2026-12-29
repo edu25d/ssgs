@@ -159,23 +159,23 @@ unset($row);
     <title><?= e($studentName) ?> 학생의 공부방 - 쌤글라스</title>
     <style>
         :root {
-            --primary: #3b82f6;
-            --primary-hover: #2563eb;
-            --primary-light: #eff6ff;
-            --success: #10b981;
-            --success-light: #ecfdf5;
-            --warning: #f59e0b;
-            --warning-light: #fffbeb;
-            --danger: #ef4444;
-            --danger-light: #fef2f2;
+            --primary: #b95a14;
+            --primary-hover: #a04e10;
+            --primary-light: #fdeeda;
+            --success: #27682b;
+            --success-light: #e4f2e2;
+            --warning: #8f470d;
+            --warning-light: #fdeeda;
+            --danger: #c0392b;
+            --danger-light: #fbeae7;
             --purple: #8b5cf6;
             --purple-light: #f5f3ff;
-            --gray-50: #f8fafc;
-            --gray-100: #f1f5f9;
-            --gray-200: #e2e8f0;
-            --gray-600: #64748b;
-            --gray-800: #1e293b;
-            --radius-md: 14px;
+            --gray-50: #fdf8ef;
+            --gray-100: #f7efe0;
+            --gray-200: #f0e2c8;
+            --gray-600: #7a6e5a;
+            --gray-800: #33302a;
+            --radius-md: 18px;
             --radius-sm: 8px;
             --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
             --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);

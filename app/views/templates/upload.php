@@ -246,15 +246,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </script>
     <style>
         :root {
-            --primary: #0d6efd;
-            --primary-hover: #0b5ed7;
-            --success: #198754;
-            --danger: #dc3545;
-            --gray-100: #f8f9fa;
-            --gray-200: #e9ecef;
-            --gray-300: #dee2e6;
-            --gray-600: #6c757d;
-            --gray-800: #212529;
+            --primary: #b95a14;
+            --primary-hover: #a04e10;
+            --success: #27682b;
+            --danger: #c0392b;
+            --gray-100: #f7efe0;
+            --gray-200: #f0e2c8;
+            --gray-300: #e8d9bd;
+            --gray-600: #7a6e5a;
+            --gray-800: #33302a;
             --radius: 10px;
         }
         * { box-sizing: border-box; }

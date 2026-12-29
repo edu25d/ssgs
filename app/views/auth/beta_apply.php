@@ -17,13 +17,13 @@ $prefillEmail = trim((string)($_GET['email'] ?? ''));
     <title>베타 테스터 신청 - 쌤글라스</title>
     <style>
         :root {
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --gray-50: #f8fafc;
-            --gray-100: #f1f5f9;
-            --gray-200: #e2e8f0;
-            --gray-600: #64748b;
-            --gray-800: #1e293b;
+            --primary: #b95a14;
+            --primary-hover: #a04e10;
+            --gray-50: #fdf8ef;
+            --gray-100: #f7efe0;
+            --gray-200: #f0e2c8;
+            --gray-600: #7a6e5a;
+            --gray-800: #33302a;
         }
         * { box-sizing: border-box; }
         body {

@@ -137,24 +137,24 @@ if ($assignId) {
 
     <style>
         :root {
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --primary-light: #eff6ff;
-            --success: #10b981;
-            --success-light: #ecfdf5;
-            --warning: #f59e0b;
-            --warning-light: #fffbeb;
-            --danger: #ef4444;
-            --danger-light: #fef2f2;
-            --slate-900: #0f172a;
-            --slate-800: #1e293b;
-            --slate-700: #334155;
-            --slate-600: #475569;
-            --slate-400: #94a3b8;
-            --slate-300: #cbd5e1;
-            --slate-200: #e2e8f0;
-            --slate-100: #f1f5f9;
-            --slate-50:  #f8fafc;
+            --primary: #b95a14;
+            --primary-hover: #a04e10;
+            --primary-light: #fdeeda;
+            --success: #27682b;
+            --success-light: #e4f2e2;
+            --warning: #8f470d;
+            --warning-light: #fdeeda;
+            --danger: #c0392b;
+            --danger-light: #fbeae7;
+            --slate-900: #26231e;
+            --slate-800: #33302a;
+            --slate-700: #4a4438;
+            --slate-600: #6b6050;
+            --slate-400: #a89a83;
+            --slate-300: #e8d9bd;
+            --slate-200: #f0e2c8;
+            --slate-100: #f7efe0;
+            --slate-50:  #fdf8ef;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }

@@ -1,32 +1,43 @@
 /* public/assets/css/dashboard.css - 교사 대시보드 모던 & 반응형 디자인 시스템 */
 
 :root {
-    --primary: #2563eb;
-    --primary-hover: #1d4ed8;
-    --primary-light: #eff6ff;
-    --success: #10b981;
-    --success-hover: #059669;
-    --success-light: #ecfdf5;
-    --warning: #f59e0b;
-    --warning-hover: #d97706;
-    --warning-light: #fffbeb;
-    --danger: #ef4444;
-    --danger-hover: #dc2626;
-    --danger-light: #fef2f2;
+    /* B안 토큰 층 (2026-12-30): 배치 무변경, 색·버튼 위계만 교체.
+       주황 원안 #e07b24는 흰 글자 대비 2.99:1로 미달이라 #b95a14(4.63:1)로 조정 */
+    --bg: #fdf8ef;
+    --surface: #fffdf7;
+    --text: #33302a;
+    --text-muted: #7a6e5a;
+    --border: #f0e2c8;
+    --border-strong: #e8d9bd;
+    --primary-strong: #8f470d;
+    --danger-border: #e8b4ac;
+    --radius-btn: 999px;
+    --primary: #b95a14;
+    --primary-hover: #a04e10;
+    --primary-light: #fdeeda;
+    --success: #27682b;
+    --success-hover: #1f5622;
+    --success-light: #e4f2e2;
+    --warning: #8f470d;
+    --warning-hover: #7a3c0a;
+    --warning-light: #fdeeda;
+    --danger: #c0392b;
+    --danger-hover: #a93226;
+    --danger-light: #fbeae7;
     --purple: #8b5cf6;
     --purple-hover: #7c3aed;
     --purple-light: #f5f3ff;
-    --gray-50: #f8fafc;
-    --gray-100: #f1f5f9;
-    --gray-200: #e2e8f0;
-    --gray-300: #cbd5e1;
-    --gray-600: #64748b;
-    --gray-800: #1e293b;
-    --gray-900: #0f172a;
-    --card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+    --gray-50: #fdf8ef;
+    --gray-100: #f7efe0;
+    --gray-200: #f0e2c8;
+    --gray-300: #e8d9bd;
+    --gray-600: #7a6e5a;
+    --gray-800: #33302a;
+    --gray-900: #26231e;
+    --card-shadow: 0 3px 10px rgba(180, 130, 60, 0.08);
     --card-hover-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.08);
     --radius-sm: 8px;
-    --radius-md: 14px;
+    --radius-md: 18px;
     --radius-lg: 18px;
 }
 
@@ -34,8 +45,8 @@
 
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-    background-color: #f4f6f9;
-    color: var(--gray-800);
+    background-color: var(--bg);
+    color: var(--text);
     margin: 0;
     padding: 0;
     line-height: 1.5;
@@ -54,7 +65,7 @@ body {
     align-items: center;
     margin-bottom: 24px;
     padding: 16px 20px;
-    background: #ffffff;
+    background: var(--surface);
     border-radius: var(--radius-md);
     box-shadow: var(--card-shadow);
 }
@@ -118,7 +129,7 @@ body {
 
 /* 대시보드 카드 섹션 */
 .dashboard-card {
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--gray-300);
     border-radius: var(--radius-md);
     padding: 24px;
@@ -152,7 +163,7 @@ body {
     padding: 9px 16px;
     font-size: 0.95rem;
     font-weight: 600;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-btn);
     border: 1px solid transparent;
     cursor: pointer;
     text-decoration: none;
@@ -165,21 +176,22 @@ body {
     font-size: 0.85rem;
     min-height: 32px;
 }
+/* 버튼 위계: 주 행동(.btn-primary) 하나만 채움. 보조·완료·경고는 외곽선, 파괴는 글자+연한 외곽선 */
 .btn-primary { background: var(--primary); color: #fff; }
 .btn-primary:hover { background: var(--primary-hover); }
-.btn-secondary { background: var(--gray-600); color: #fff; }
-.btn-secondary:hover { background: #5a6268; }
-.btn-success { background: var(--success); color: #fff; }
-.btn-success:hover { background: #157347; }
-.btn-warning { background: var(--warning); color: #000; }
-.btn-warning:hover { background: #ffca2c; }
-.btn-danger { background: var(--danger); color: #fff; }
-.btn-danger:hover { background: #bb2d3b; }
-.btn-outline { background: #fff; border-color: var(--primary); color: var(--primary); }
+.btn-secondary { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
+.btn-secondary:hover { background: var(--primary-light); }
+.btn-success { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
+.btn-success:hover { background: var(--success-light); }
+.btn-warning { background: var(--surface); border-color: var(--border-strong); color: var(--warning); }
+.btn-warning:hover { background: var(--warning-light); }
+.btn-danger { background: var(--surface); border-color: var(--danger-border); color: var(--danger); }
+.btn-danger:hover { background: var(--danger-light); }
+.btn-outline { background: var(--surface); border-color: var(--primary); color: var(--primary); }
 .btn-outline:hover { background: var(--primary-light); }
-.btn-outline-primary { background: #fff; border-color: var(--primary); color: var(--primary); }
+.btn-outline-primary { background: var(--surface); border-color: var(--primary); color: var(--primary); }
 .btn-outline-primary:hover { background: var(--primary); color: #fff; }
-.btn-outline-danger { background: #fff; border-color: var(--danger); color: var(--danger); }
+.btn-outline-danger { background: var(--surface); border-color: var(--danger); color: var(--danger); }
 .btn-outline-danger:hover { background: var(--danger); color: #fff; }
 
 /* 1. 구글 드라이브 연동 상태 영역 */

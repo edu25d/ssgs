@@ -119,15 +119,15 @@ if ($assignId) {
     <title><?= htmlspecialchars($examTitle) ?> - OMR 일괄 연속 촬영기</title>
     <style>
         :root {
-            --primary: #2563eb;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
-            --slate-900: #0f172a;
-            --slate-800: #1e293b;
-            --slate-700: #334155;
-            --slate-400: #94a3b8;
-            --slate-200: #e2e8f0;
+            --primary: #b95a14;
+            --success: #27682b;
+            --warning: #8f470d;
+            --danger: #c0392b;
+            --slate-900: #26231e;
+            --slate-800: #33302a;
+            --slate-700: #4a4438;
+            --slate-400: #a89a83;
+            --slate-200: #f0e2c8;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
         body { 
