@@ -9,6 +9,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('학급 정보 수정');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: /views/dashboard/main.php");

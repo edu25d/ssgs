@@ -18,6 +18,7 @@ require_once APP_ROOT . '/includes/common/upstage.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('교사 일괄 촬영');
 
 $assignId = (int)($_GET['assign_id'] ?? 0);
 $studentsArray = [];

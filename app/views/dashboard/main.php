@@ -299,7 +299,7 @@ $baseUrl = getBaseUrl();
             </div>
 
             <!-- 새 평가 배정 폼 (콤팩트 인라인 바: 약 550px) -->
-            <form action="/api/templates/assign.php" method="POST" class="assign-form-compact-bar">
+            <form action="/api/templates/assign.php" method="POST" class="assign-form-compact-bar" onsubmit="return handleAssignSubmit(event)">
                 <div class="assign-inline-row">
                     <span class="assign-inline-label">새 평가 배정:</span>
                     
@@ -437,7 +437,7 @@ $baseUrl = getBaseUrl();
                                             </div>
                                         <?php else: ?>
                                             <div class="collection-btn-group">
-                                                <a href="/views/input/pdf.php?assign_id=<?= $aId ?>" class="btn-collect-pdf" title="학급별 스캔 PDF 일괄 등록">
+                                                <a href="/views/input/pdf.php?assign_id=<?= $aId ?>" class="btn-collect-pdf" onclick="return handleDemoRestrictedLink(event, 'PDF 일괄 등록')" title="학급별 스캔 PDF 일괄 등록">
                                                     <span>📄</span> PDF 일괄 등록
                                                 </a>
                                                 <a href="/views/input/bulk.php?assign_id=<?= $aId ?>" class="btn-collect-scan" onclick="return handleBulkCaptureClick(event, <?= $aId ?>)" title="교사 카메라 일괄 촬영">
@@ -561,7 +561,7 @@ $baseUrl = getBaseUrl();
                                 <div class="card-actions-zone">
                                     <div class="track-grid" style="grid-template-columns: repeat(3, 1fr);">
                                         <!-- Track 0: 학급 스캔 PDF 일괄 등록 -->
-                                        <a href="/views/input/pdf.php?assign_id=<?= $aId ?>" class="track-btn track-pdf">
+                                        <a href="/views/input/pdf.php?assign_id=<?= $aId ?>" class="track-btn track-pdf" onclick="return handleDemoRestrictedLink(event, 'PDF 일괄 등록')">
                                             <span class="track-icon">📄</span>
                                             <span class="track-title">PDF 일괄</span>
                                             <span class="track-sub">스캔 파일 업로드</span>
@@ -890,6 +890,8 @@ $baseUrl = getBaseUrl();
     </div>
 
     <script>
+        const IS_DEMO_MODE = <?= isDemoUser() ? 'true' : 'false' ?>;
+
         function isMobileOrTabletDevice() {
             const ua = navigator.userAgent || '';
             if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
@@ -902,6 +904,10 @@ $baseUrl = getBaseUrl();
         }
 
         function handleBulkCaptureClick(event, assignId) {
+            if (typeof blockDemoAction === 'function' && blockDemoAction('교사 일괄 촬영')) {
+                event.preventDefault();
+                return false;
+            }
             if (isMobileOrTabletDevice()) {
                 return true;
             }

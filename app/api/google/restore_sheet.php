@@ -10,6 +10,7 @@ require_once APP_ROOT . '/includes/common/privacy_helper.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('평가 데이터 복원');
 
 $assignmentId = (int)($_REQUEST['assign_id'] ?? 0);
 if (!$assignmentId) {

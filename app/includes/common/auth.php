@@ -44,11 +44,11 @@ function isDemoUser(): bool {
  */
 function requireNonDemo(string $actionLabel = '수정 및 AI 실행'): void {
     if (isDemoUser()) {
-        $msg = "체험용 데모 모드에서는 {$actionLabel}이(가) 제한됩니다. (읽기 전용)";
+        $msg = "데모 버전에서는 {$actionLabel} 기능이 작동하지 않습니다.";
         if (isApiRequest()) {
             jsonError($msg, 403, ['demo_readonly' => true]);
         }
-        echo "<script>alert(" . json_encode($msg, JSON_UNESCAPED_UNICODE) . "); history.back();</script>";
+        echo "<script>alert(" . json_encode($msg, JSON_UNESCAPED_UNICODE) . "); if (window.history.length > 1) { history.back(); } else { window.location.href = '/views/dashboard/main.php'; }</script>";
         exit;
     }
 }

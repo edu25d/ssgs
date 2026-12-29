@@ -12,6 +12,7 @@ require_once APP_ROOT . '/includes/grading/objective.php';
 
 // 교사 권한 확인
 $userId = requireTeacherAuth();
+requireNonDemo('AI 정밀 진단');
 
 // ==========================================
 // [AJAX Action Handler]

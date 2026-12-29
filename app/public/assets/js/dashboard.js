@@ -3,6 +3,33 @@
  * 교사 메인 대시보드 클라이언트 스크립트 (반응형 & 스마트 학생 명단 등록기 포함)
  */
 
+// --- [데모 모드 가드] ---
+function isDemoMode() {
+    return typeof IS_DEMO_MODE !== 'undefined' && IS_DEMO_MODE === true;
+}
+
+function blockDemoAction(featureName) {
+    if (!isDemoMode()) return false;
+    alert(`데모 버전에서는 [${featureName}] 기능이 작동하지 않습니다.`);
+    return true;
+}
+
+function handleDemoRestrictedLink(event, featureName) {
+    if (blockDemoAction(featureName)) {
+        if (event) event.preventDefault();
+        return false;
+    }
+    return true;
+}
+
+function handleAssignSubmit(event) {
+    if (blockDemoAction('새 평가 배정')) {
+        if (event) event.preventDefault();
+        return false;
+    }
+    return true;
+}
+
 // --- [토스트 및 클립보드 복사] ---
 function showToast(message) {
     const toast = document.getElementById('toast');
@@ -198,6 +225,7 @@ function closeKioskModal() {
 }
 
 function saveKioskClassPassword() {
+    if (blockDemoAction('키오스크 비밀번호 설정')) return;
     if (!currentKioskClassId) return;
 
     var pwInput = document.getElementById('kioskClassPasswordInput');
@@ -242,6 +270,7 @@ function saveKioskClassPassword() {
 }
 
 function deleteKioskAccount(accountId, classId, teacherUsername) {
+    if (blockDemoAction('키오스크 ID 삭제')) return;
     if (!confirm('\uC774 \uD0A4\uC624\uC2A4\uD06C \uACC4\uC815\uC744 \uC0AD\uC81C\uD558\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?')) return;
 
     var formData = new URLSearchParams();
@@ -277,6 +306,7 @@ function deleteKioskAccount(accountId, classId, teacherUsername) {
 }
 
 function createKioskAccount(classId) {
+    if (blockDemoAction('키오스크 ID 발급')) return;
     if (!currentHasKioskPassword) {
         highlightKioskPasswordInput('\u26A0\uFE0F \uD0A4\uC624\uC2A4\uD06C ID\uB97C \uBC1C\uAE09\uD558\uB824\uBA74 \uBA3C\uC800 \uC811\uC18D \uBE44\uBC00\uBC88\uD638\uB97C \uC124\uC815\uD574 \uC8FC\uC138\uC694.');
         return;
@@ -322,6 +352,7 @@ function openModal(id) {
 let isCreatingClass = false;
 
 function openAddModal() {
+    if (blockDemoAction('새 학급 추가')) return;
     const input = document.getElementById('classNamesInput');
     if (input) input.value = '';
     const modal = document.getElementById('addClassModal');
@@ -453,6 +484,7 @@ async function handleCreateClassSubmit(e) {
 }
 
 function openSingleEditModal(classId, className) {
+    if (blockDemoAction('학급 수정/삭제')) return;
     document.getElementById('editClassId').value = classId;
     document.getElementById('editClassName').value = className;
     document.getElementById('editClassModal').style.display = 'flex';
@@ -612,6 +644,7 @@ function hideTaskLoadingOverlay() {
 }
 
 function closeAssignment(assignId) {
+    if (blockDemoAction('결과 마감')) return;
     const msg = "정말로 이 평가를 마감하시겠습니까?\n\n마감 시 모든 채점 결과가 구글 시트로 백업되며, 서버에 저장된 채점 데이터와 이미지 원본은 보안을 위해 완전 파기됩니다.";
     if (!confirm(msg)) return;
 
@@ -644,6 +677,7 @@ function closeAssignment(assignId) {
 }
 
 function restoreData(assignId) {
+    if (blockDemoAction('평가 데이터 복원')) return;
     if (!confirm("구글 드라이브와 시트에서 데이터를 복원하시겠습니까?")) return;
 
     showTaskLoadingOverlay("평가 데이터 복원", [
@@ -849,6 +883,7 @@ function loadStudentRoster(classId) {
 }
 
 function resetStudentPin(studentId, studentName) {
+    if (blockDemoAction('학생 PIN 초기화')) return;
     const newPin = prompt(`[${studentName}] 학생의 새 4자리 비밀번호(PIN)를 입력하세요.\n(초기화 후 학생이 로그인할 때 이 번호를 입력하고 다시 본인 비밀번호를 설정하게 됩니다)`, '0000');
     if (newPin === null) return;
 
@@ -962,6 +997,7 @@ function parseRosterText() {
 }
 
 function saveStudentRoster() {
+    if (blockDemoAction('학생 명단 저장')) return;
     if (!currentRosterClassId || parsedStudentList.length === 0) {
         alert('저장할 학생 명단이 없습니다.');
         return;
@@ -1028,6 +1064,10 @@ function onTemplateSelectChange(templateId) {
 
 // [신규] 교사 메인 대시보드에서 학생 모범답안 공개 여부 원클릭 비동기 토글
 function toggleDashboardAnswer(assignId, checkboxEl) {
+    if (blockDemoAction('모범답안 공개 설정 변경')) {
+        checkboxEl.checked = !checkboxEl.checked;
+        return;
+    }
     const isChecked = checkboxEl.checked;
     const parentLabel = checkboxEl.closest('label');
     

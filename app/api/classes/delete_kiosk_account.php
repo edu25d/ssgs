@@ -8,6 +8,7 @@ require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/auth.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('키오스크 ID 삭제');
 
 $accountId = (int)($_POST['account_id'] ?? 0);
 if (!$accountId) {

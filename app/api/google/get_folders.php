@@ -9,6 +9,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('구글 드라이브 폴더 조회');
 
 $token = getValidAccessToken($pdo, $userId);
 if (!$token) {

@@ -1068,7 +1068,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                     <button type="button" class="dropdown-item" onclick="syncWithTemplate()">🔄 템플릿 배점/정답 재동기화</button>
                     <button type="button" class="dropdown-item" onclick="syncGoogleSheet()">📊 구글 시트로 최종 성적 반영</button>
                     <div class="dropdown-divider"></div>
-                    <a href="/views/grading/diagnose.php?assign_id=<?= $assignId ?>" class="dropdown-item" target="_blank">🔬 AI 정밀 진단 (엔지니어용)</a>
+                    <a href="/views/grading/diagnose.php?assign_id=<?= $assignId ?>" class="dropdown-item" target="_blank" onclick="if (IS_DEMO_MODE) { event.preventDefault(); alert('데모 버전에서는 [AI 정밀 진단] 기능이 작동하지 않습니다.'); return false; }">🔬 AI 정밀 진단 (엔지니어용)</a>
                 </div>
             </div>
         </div>
@@ -1103,6 +1103,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     </div>
 
 <script>
+    const IS_DEMO_MODE = <?= isDemoUser() ? 'true' : 'false' ?>;
     const assignId = <?= $assignId ?>;
     const studentNameLookup = <?= json_encode($studentNameLookup ?? [], JSON_UNESCAPED_UNICODE) ?>;
     const initialDbRows = <?= json_encode($initialRows, JSON_UNESCAPED_UNICODE) ?>;
@@ -1402,6 +1403,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     });
 
     function syncGoogleSheet() {
+        if (IS_DEMO_MODE) {
+            alert('데모 버전에서는 [구글 시트 동기화] 기능이 작동하지 않습니다.');
+            return;
+        }
         if (!confirm('현재까지의 검수 및 채점 결과를 교사 구글 시트에 최종 반영하시겠습니까?')) {
             return;
         }
@@ -1432,6 +1437,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     }
 
     function regradePending() {
+        if (IS_DEMO_MODE) {
+            alert('데모 버전에서는 [AI 재채점] 기능이 작동하지 않습니다.');
+            return;
+        }
         const btn = document.getElementById('btnPendingBadge');
         if (btn) {
             btn.disabled = true;
@@ -1464,6 +1473,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     }
 
     function syncWithTemplate() {
+        if (IS_DEMO_MODE) {
+            alert('데모 버전에서는 [템플릿 배점/정답 재동기화] 기능이 작동하지 않습니다.');
+            return;
+        }
         if (!confirm("템플릿 에디터에서 수정한 최신 정답/배점을 전체 학생 결과에 반영하시겠습니까?\n\n- 선생님이 수기 검수한 점수는 안전하게 유지됩니다.\n- 배점이 변경된 부분점수 문항은 '재검수 필요' 상태로 전환됩니다.")) {
             return;
         }
@@ -2564,7 +2577,13 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     }
 
     function toggleAnswerVisibility() {
-        const isChecked = document.getElementById('chkShowAnswer').checked;
+        const chk = document.getElementById('chkShowAnswer');
+        if (IS_DEMO_MODE) {
+            alert('데모 버전에서는 [모범답안 공개 설정 변경] 기능이 작동하지 않습니다.');
+            if (chk) chk.checked = !chk.checked;
+            return;
+        }
+        const isChecked = chk.checked;
         fetch('/api/grading/toggle_answer_visibility.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

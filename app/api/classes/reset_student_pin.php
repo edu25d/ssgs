@@ -5,6 +5,7 @@
  */
 
 require_once dirname(__DIR__, 2) . '/config/db.php';
+require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
 
 $data = getJsonInput();
@@ -24,6 +25,7 @@ try {
         if ($teacherId <= 0) {
             jsonError('교사 권한 로그인이 필요합니다.', 401);
         }
+        requireNonDemo('학생 PIN 초기화');
 
         // 해당 교사 소유 학급의 학생인지 확인
         $checkStmt = $pdo->prepare("

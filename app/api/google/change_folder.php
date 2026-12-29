@@ -9,6 +9,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('구글 드라이브 폴더 변경');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: /views/dashboard/main.php");

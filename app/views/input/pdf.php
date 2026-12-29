@@ -18,6 +18,7 @@ require_once APP_ROOT . '/includes/common/upstage.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('PDF 일괄 등록');
 
 $assignId = (int)($_GET['assign_id'] ?? 0);
 $studentsArray = [];

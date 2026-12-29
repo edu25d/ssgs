@@ -8,6 +8,7 @@ require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/auth.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('구글 드라이브 연동 해제');
 
 try {
     $stmt = $pdo->prepare("

@@ -41,6 +41,9 @@ try {
     $assign = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$assign || empty($assign['sheet_id'])) {
+        if (isDemoUser()) {
+            requireNonDemo('구글 시트 열기');
+        }
         die("연동된 구글 시트 정보를 찾을 수 없습니다.");
     }
 

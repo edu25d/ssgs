@@ -200,6 +200,8 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <div id="toast"></div>
 
     <script>
+        const IS_DEMO_MODE = <?= isDemoUser() ? 'true' : 'false' ?>;
+
         function showToast(message) {
             const toast = document.getElementById('toast');
             if (!toast) return;
@@ -209,6 +211,10 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
 
         function deleteTemplate(id, title) {
+            if (IS_DEMO_MODE) {
+                alert('데모 버전에서는 [템플릿 삭제] 기능이 작동하지 않습니다.');
+                return;
+            }
             if (!confirm(`[${title}] 템플릿을 정말로 삭제하시겠습니까?\n이미 평가에 배정된 템플릿은 삭제할 수 없습니다.`)) {
                 return;
             }
