@@ -671,7 +671,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <span class="ai-banner-icon">✨</span>
             <div>
                 <div class="ai-banner-desc">
-                    한글(.hwp) 문서는 <strong>[PDF로 저장]</strong> 후 등록하면 더 정확하게 인식됩니다.
+                    한글(.hwp) 문서는 <strong>[PDF로 저장]</strong> 후 등록해주세요.
                 </div>
             </div>
         </div>

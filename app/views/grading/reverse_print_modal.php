@@ -20,7 +20,7 @@
         <div class="rp-modal-body">
             <div class="rp-danger-banner">
                 <div class="rp-danger-alert-text">
-                    급지 방향이 틀리면 [<span id="rpStudentCountText" style="font-weight: 800;">0명 전원</span>]의 원본 시험지가 영구 훼손됩니다!
+                    급지 방향이 틀리면 [<span id="rpStudentCountText" style="font-weight: 800;">0명 전원</span>]의 원본 시험지가 훼손됩니다!
                 </div>
             </div>
 

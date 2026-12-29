@@ -868,7 +868,7 @@ $baseUrl = getBaseUrl();
             <div class="share-sheet-header">
                 <div>
                     <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#0f172a;">📱 교사 모바일 기기로 촬영하세요</h3>
-                    <p style="margin:4px 0 0 0; font-size:0.83rem; color:#64748b;">스마트폰·태블릿으로 스캔하면 일괄 촬영 화면이 열립니다.</p>
+                    <p style="margin:4px 0 0 0; font-size:0.83rem; color:#64748b;">현재 PC에서 접속 중입니다. 스마트폰·태블릿으로 스캔하면 교사 일괄 촬영 화면으로 바로 연결됩니다.</p>
                 </div>
                 <button type="button" onclick="closeModal('bulkPcGuideModal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#94a3b8; line-height:1;">&times;</button>
             </div>
