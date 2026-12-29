@@ -430,6 +430,35 @@ if ($assignId) {
             background: var(--slate-100);
             border-color: var(--slate-400);
         }
+        .duplex-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: 1px solid var(--slate-300);
+            background: #fff;
+            color: var(--slate-700);
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s;
+        }
+        .duplex-toggle-label:hover {
+            background: var(--slate-100);
+            border-color: var(--slate-400);
+        }
+        .duplex-toggle-label:has(input:checked) {
+            background: #eff6ff;
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .duplex-toggle-label input {
+            accent-color: var(--primary);
+            cursor: pointer;
+            margin: 0;
+        }
 
         /* 3열 고밀도 그리드 */
         .students-grid {
@@ -519,17 +548,18 @@ if ($assignId) {
 
         /* 카드 바디 */
         .card-body {
-            padding: 10px 14px;
+            padding: 12px 14px;
             display: flex;
-            align-items: center;
-            gap: 12px;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
             flex: 1;
         }
 
-        /* 이름란 크롭 썸네일 (돋보기 진입점) */
+        /* 이름란 크롭 썸네일 (돋보기 진입점 - 2배 확대 레이아웃) */
         .name-crop-box {
-            width: 140px;
-            height: 64px;
+            width: 100%;
+            height: 128px;
             background: #f8fafc;
             border: 1.5px solid var(--slate-300);
             border-radius: 8px;
@@ -578,13 +608,13 @@ if ($assignId) {
             display: flex;
             align-items: center;
             gap: 6px;
-            flex: 1;
+            width: 100%;
             overflow-x: auto;
             padding-bottom: 2px;
         }
         .page-thumb-item {
-            width: 48px;
-            height: 64px;
+            width: 44px;
+            height: 58px;
             background: #fff;
             border: 1px solid var(--slate-300);
             border-radius: 4px;
@@ -965,8 +995,8 @@ if ($assignId) {
                 border-radius: 10px;
             }
             .name-crop-box {
-                width: 105px;
-                height: 56px;
+                width: 100%;
+                height: 112px;
             }
         }
     </style>
@@ -976,7 +1006,7 @@ if ($assignId) {
     <!-- 1. 상단 HUD -->
     <header id="top-hud">
         <div class="hud-left">
-            <a href="/_tmp_server_main.php" class="btn-hud-back">⬅ 대시보드</a>
+            <a href="/views/dashboard/main.php" class="btn-hud-back">⬅ 대시보드</a>
             <div class="hud-title-box">
                 <div class="hud-exam-title"><?= htmlspecialchars($examTitle) ?></div>
                 <div class="hud-exam-subtitle">
@@ -996,8 +1026,8 @@ if ($assignId) {
             <div class="stat-chip stat-absent" title="결석/응시 제외 학생">
                 🚫 결석 <b id="stat-absent-count">0</b>명
             </div>
-            <div class="stat-chip stat-pages" title="스캔 PDF 총 페이지 수">
-                📄 스캔 <b id="stat-scanned-pages">0</b>쪽
+            <div class="stat-chip stat-pages" title="스캔 PDF 총 페이지 및 백지 제외 유효 페이지">
+                📄 스캔 <b id="stat-scanned-pages">0</b>쪽 <span id="stat-valid-pages-wrap" style="font-weight:600; color:var(--slate-500);"></span>
             </div>
         </div>
 
@@ -1040,6 +1070,12 @@ if ($assignId) {
                     💡 <b>초고속 매칭 검수 팁:</b> 이름 칸 썸네일을 <b>클릭</b>하면 고화질 돋보기가 열립니다. 마우스를 드래그하여 시험지 전체를 찾아볼 수 있으며, <b>`Esc` 키</b>나 <b>배경 클릭</b>으로 즉시 닫힙니다.
                 </div>
                 <div class="workspace-tools">
+                    <?php if ((int)$totalPages % 2 === 1): ?>
+                    <label class="duplex-toggle-label" title="<?= (int)$totalPages ?>쪽 시험지 양면 스캔 시 매 <?= (int)$totalPages + 1 ?>번째 빈 뒷면을 고정 제외합니다">
+                        <input type="checkbox" id="duplex-skip-toggle" onchange="toggleDuplexSkipMode(this.checked);">
+                        <span>🖨️ 양면 스캔 빈 뒷면(<?= (int)$totalPages + 1 ?>쪽째) 고정 제외</span>
+                    </label>
+                    <?php endif; ?>
                     <button type="button" class="btn-tool-sm" onclick="autoDetectBlankPages();">
                         🧹 백지 자동 점검
                     </button>
@@ -1065,7 +1101,7 @@ if ($assignId) {
                 </div>
                 <div class="lightbox-toolbar">
                     <button type="button" class="btn-lightbox-tool" onclick="lightboxFitNameRoi();" title="이름 기재란 영역으로 즉시 초점 이동">🎯 이름란 맞춤</button>
-                    <button type="button" class="btn-lightbox-tool" onclick="lightboxResetView();" title="전체 시험지 100% 배율로 초기화">↩️ 원본 보기</button>
+                    <button type="button" class="btn-lightbox-tool" onclick="lightboxResetView();" title="확인창 크기에 한 쪽 전체 맞춤">↩️ 한 쪽 맞춤</button>
                     <button type="button" class="btn-lightbox-tool" onclick="lightboxRotatePage();" title="90도 회전">🔄 회전</button>
                     <span class="zoom-level-badge" id="lightbox-zoom-badge">100%</span>
                     <button type="button" class="btn-lightbox-close" onclick="closeLightbox();" title="닫기 (Esc 키)">✕ 닫기</button>
@@ -1110,6 +1146,8 @@ if ($assignId) {
 
     // 스캔된 원본 PDF 페이지 풀 (배열: { pageIndex, canvas, isBlankCandidate, rotation })
     let scannedPages = [];
+    // 홀수 쪽 시험지 양면 스캔 시 매 (totalPages + 1)번째 빈 뒷면 고정 제외 여부
+    let duplexSkipMode = false;
     
     // 돋보기(Lightbox) 활성 상태
     let activeLightbox = {
@@ -1225,16 +1263,42 @@ if ($assignId) {
             document.getElementById('workspace-section').style.display = 'block';
             document.getElementById('btn-reupload-pdf').style.display = 'inline-flex';
 
+            // 홀수 쪽 시험지 양면 스캔 패턴 자동 감지:
+            // 총 쪽수가 (totalPages + 1)의 배수이고, 매 (totalPages + 1)번째 페이지 중 절반 이상이 백지 후보일 때 자동 활성화
+            duplexSkipMode = false;
+            const duplexToggleEl = document.getElementById('duplex-skip-toggle');
+            if (totalPages % 2 === 1 && scannedPages.length >= (totalPages + 1) && scannedPages.length % (totalPages + 1) === 0) {
+                const cycle = totalPages + 1;
+                const cyclePages = scannedPages.filter(p => p.pageNum % cycle === 0);
+                const blankCycleCount = cyclePages.filter(p => p.isBlankCandidate).length;
+                if (cyclePages.length > 0 && (blankCycleCount / cyclePages.length) >= 0.5) {
+                    duplexSkipMode = true;
+                }
+            }
+            if (duplexToggleEl) {
+                duplexToggleEl.checked = duplexSkipMode;
+            }
+
             // 초기 가나다순 1:1 슬롯 자동 매핑 실행
             mapScannedPagesToStudents();
             renderStudentsGrid();
 
-            // 분량 비교 안내
+            // 백지 제외 후 유효 쪽수 기준 분량 비교 안내
+            const validPages = getValidScannedPages();
+            const excludedBlankCount = scannedPages.length - validPages.length;
             const expectedPages = students.length * totalPages;
-            if (scannedPages.length !== expectedPages) {
-                showToast(`ℹ️ 안내: 학급 인원(${students.length}명) 기준 예상은 ${expectedPages}쪽이나, 스캔된 PDF는 ${scannedPages.length}쪽입니다. 결석자 또는 스캔 누락 여부를 확인해주세요.`, 5000);
+            const blankSummary = excludedBlankCount > 0
+                ? `스캔 ${scannedPages.length}쪽 중 빈 페이지 ${excludedBlankCount}쪽 제외 → 유효 ${validPages.length}쪽`
+                : `스캔 ${scannedPages.length}쪽`;
+
+            if (validPages.length !== expectedPages) {
+                const diffPages = expectedPages - validPages.length;
+                const diffHint = (diffPages > 0 && diffPages % totalPages === 0)
+                    ? ` (예상 ${expectedPages}쪽, 결석 약 ${diffPages / totalPages}명 확인)`
+                    : ` (학급 ${students.length}명 기준 예상 ${expectedPages}쪽)`;
+                showToast(`ℹ️ 안내: ${blankSummary}${diffHint}. 결석자 또는 스캔 누락 여부를 확인해주세요.`, 5500);
             } else {
-                showToast(`✓ PDF 총 ${scannedPages.length}쪽이 학생 명단(가나다순)에 정확히 1:1 자동 매핑되었습니다!`);
+                showToast(`✓ ${blankSummary} — 학생 명단(${students.length}명)에 정확히 1:1 매칭되었습니다!`);
             }
 
         } catch (err) {
@@ -1274,15 +1338,37 @@ if ($assignId) {
         return whiteRatio > 0.993; // 99.3% 이상 백색이면 백지 후보로 판정
     }
 
+    function getValidScannedPages() {
+        if (duplexSkipMode && totalPages % 2 === 1) {
+            const cycle = totalPages + 1;
+            return scannedPages.filter(p => (p.pageNum % cycle) !== 0);
+        }
+        return scannedPages.filter(p => !p.isBlankCandidate);
+    }
+
+    function toggleDuplexSkipMode(checked) {
+        duplexSkipMode = !!checked;
+        recalculateRippleShift();
+        renderStudentsGrid();
+        const validCount = getValidScannedPages().length;
+        const excludedCount = scannedPages.length - validCount;
+        if (duplexSkipMode) {
+            showToast(`🖨️ 양면 스캔 모드: 매 ${totalPages + 1}번째 빈 뒷면(${excludedCount}쪽)을 고정 제외하여 유효 ${validCount}쪽으로 재매칭했습니다.`);
+        } else {
+            showToast(`🧹 자동 백지 감지 모드로 전환되었습니다 (유효 ${validCount}쪽).`);
+        }
+    }
+
     function autoDetectBlankPages() {
-        let blankCount = 0;
-        scannedPages.forEach(p => {
-            if (p.isBlankCandidate) blankCount++;
-        });
-        if (blankCount === 0) {
+        const blankCount = scannedPages.filter(p => p.isBlankCandidate).length;
+        const validCount = getValidScannedPages().length;
+        const excludedCount = scannedPages.length - validCount;
+        if (duplexSkipMode) {
+            showToast(`🖨️ 현재 양면 스캔 고정 제외 모드 적용 중입니다. (매 ${totalPages + 1}번째 쪽 ${excludedCount}쪽 제외, 백지 후보 ${blankCount}쪽)`);
+        } else if (blankCount === 0) {
             showToast('✓ 백지 의심 페이지가 발견되지 않았습니다.');
         } else {
-            showToast(`📄 백지 의심 페이지가 총 ${blankCount}쪽 감지되어 있습니다.`);
+            showToast(`📄 백지 의심 페이지 ${blankCount}쪽이 자동 제외되어 유효 ${validCount}쪽이 매칭 중입니다.`);
         }
     }
 
@@ -1290,8 +1376,7 @@ if ($assignId) {
     // [5단계] 가나다순 1:1 슬롯 매핑 & 리플 시프트
     // ==========================================
     function mapScannedPagesToStudents() {
-        // 백지 후보는 기본적으로 유효 스캔 목록에서 건너뜀 (단, 필요 시 토글)
-        const validPages = scannedPages.filter(p => !p.isBlankCandidate);
+        const validPages = getValidScannedPages();
 
         let pageCursor = 0;
         students.forEach((stu) => {
@@ -1351,7 +1436,7 @@ if ($assignId) {
 
     function recalculateRippleShift() {
         // 유효 스캔 페이지 목록 순서대로, 결석이 아닌 학생들에게만 순차 재할당
-        const validPages = scannedPages.filter(p => !p.isBlankCandidate);
+        const validPages = getValidScannedPages();
         let pageCursor = 0;
 
         students.forEach((stu) => {
@@ -1444,7 +1529,7 @@ if ($assignId) {
             if (s.pages && s.pages[0]) {
                 const nameCropDataUrl = extractNameRoiCrop(s.pages[0].canvas);
                 nameCropHtml = `
-                    <div class="name-crop-box" onclick="openLightbox(${idx}, 0)" title="클릭하여 고화질 돋보기 열기">
+                    <div class="name-crop-box" onclick="openLightbox(${idx}, 0, true)" title="클릭하여 고화질 돋보기 열기">
                         <img src="${nameCropDataUrl}" alt="${s.name} 이름란">
                         <span class="name-crop-hover-pill">🔍 돋보기</span>
                     </div>
@@ -1575,7 +1660,7 @@ if ($assignId) {
     const lightboxViewport = document.getElementById('lightbox-viewport');
     const lightboxCanvas   = document.getElementById('lightbox-canvas');
 
-    function openLightbox(studentIdx, pageIdx = 0) {
+    function openLightbox(studentIdx, pageIdx = 0, focusNameRoi = false) {
         const student = students[studentIdx];
         if (!student || !student.pages || student.pages.length === 0) return;
 
@@ -1597,7 +1682,11 @@ if ($assignId) {
                 btn.innerText = `${idx + 1}쪽${idx === 0 ? ' (이름란)' : ''}`;
                 btn.onclick = () => {
                     activeLightbox.pageIdx = idx;
+                    tabsBox.querySelectorAll('.lightbox-tab-btn').forEach((b, bIdx) => {
+                        b.classList.toggle('active', bIdx === idx);
+                    });
                     renderLightboxCurrentPage();
+                    lightboxFitPage();
                 };
                 tabsBox.appendChild(btn);
             });
@@ -1606,10 +1695,14 @@ if ($assignId) {
         lightboxModal.classList.add('is-open');
         renderLightboxCurrentPage();
 
-        // 1쪽이면 자동으로 이름 기재란 영역으로 즉시 초점 이동 (사용자 편의)
-        if (pageIdx === 0) {
-            setTimeout(lightboxFitNameRoi, 50);
-        }
+        // 이름란 썸네일 클릭 시 이름란 초점, 쪽 썸네일 클릭 시 확인창에 한 쪽 전체 맞춤
+        requestAnimationFrame(() => {
+            if (focusNameRoi && pageIdx === 0) {
+                lightboxFitNameRoi();
+            } else {
+                lightboxFitPage();
+            }
+        });
     }
 
     function closeLightbox() {
@@ -1649,6 +1742,24 @@ if ($assignId) {
         document.getElementById('lightbox-zoom-badge').innerText = `${Math.round(activeLightbox.scale * 100)}%`;
     }
 
+    // 확인창 뷰포트 크기에 맞춰 한 쪽 전체가 들어오도록 배율/위치 자동 조정
+    function lightboxFitPage() {
+        const cW = lightboxCanvas.width;
+        const cH = lightboxCanvas.height;
+        const vW = lightboxViewport.clientWidth;
+        const vH = lightboxViewport.clientHeight;
+        if (!cW || !cH || !vW || !vH) return;
+
+        const padding = 28;
+        const availW = Math.max(100, vW - padding);
+        const availH = Math.max(100, vH - padding);
+
+        activeLightbox.scale = Math.min(availW / cW, availH / cH, 2.0);
+        activeLightbox.panX = 0;
+        activeLightbox.panY = 0;
+        applyLightboxTransform();
+    }
+
     // 이름 기재란 영역으로 즉시 포커스 이동
     function lightboxFitNameRoi() {
         const student = students[activeLightbox.studentIdx];
@@ -1663,28 +1774,24 @@ if ($assignId) {
         const roiCenterX = (roi.x + (roi.w / 2)) * (pageObj.canvas.width / tplW);
         const roiCenterY = (roi.y + (roi.h / 2)) * (pageObj.canvas.height / tplH);
 
-        // 뷰포트 중앙과 ROI 중심 일치 계산
-        const vW = lightboxViewport.clientWidth;
-        const vH = lightboxViewport.clientHeight;
+        // 뷰포트 중앙(flex-centered canvas center)과 ROI 중심 일치 계산
         const cW = pageObj.canvas.width;
         const cH = pageObj.canvas.height;
 
-        activeLightbox.panX = (vW / 2) - ((cW / 2) + (roiCenterX - (cW / 2))) * activeLightbox.scale;
-        activeLightbox.panY = (vH / 2) - ((cH / 2) + (roiCenterY - (cH / 2))) * activeLightbox.scale;
+        activeLightbox.panX = -(roiCenterX - (cW / 2)) * activeLightbox.scale;
+        activeLightbox.panY = -(roiCenterY - (cH / 2)) * activeLightbox.scale;
 
         applyLightboxTransform();
     }
 
     function lightboxResetView() {
-        activeLightbox.scale = 1.0;
-        activeLightbox.panX = 0;
-        activeLightbox.panY = 0;
-        applyLightboxTransform();
+        lightboxFitPage();
     }
 
     function lightboxRotatePage() {
         rotatePage(activeLightbox.studentIdx, activeLightbox.pageIdx);
         renderLightboxCurrentPage();
+        lightboxFitPage();
     }
 
     // 마우스 다회 드래그(Grab & Drag) & 마우스 휠 줌 이벤트
@@ -1712,8 +1819,8 @@ if ($assignId) {
 
     lightboxViewport.addEventListener('wheel', (e) => {
         e.preventDefault();
-        const zoomDelta = e.deltaY < 0 ? 0.2 : -0.2;
-        let newScale = Math.min(4.0, Math.max(0.6, activeLightbox.scale + zoomDelta));
+        const zoomDelta = e.deltaY < 0 ? 0.15 : -0.15;
+        let newScale = Math.min(4.0, Math.max(0.2, activeLightbox.scale + zoomDelta));
         activeLightbox.scale = newScale;
         applyLightboxTransform();
     }, { passive: false });
@@ -1730,6 +1837,12 @@ if ($assignId) {
         document.getElementById('stat-matched-count').innerText = matchedCount;
         document.getElementById('stat-absent-count').innerText = absentCount;
         document.getElementById('stat-scanned-pages').innerText = scannedPages.length;
+        const validWrap = document.getElementById('stat-valid-pages-wrap');
+        if (validWrap) {
+            const validCount = getValidScannedPages().length;
+            const excludedCount = scannedPages.length - validCount;
+            validWrap.innerText = excludedCount > 0 ? `(유효 ${validCount}쪽)` : '';
+        }
 
         const submitBtn = document.getElementById('btn-final-submit');
         submitBtn.disabled = (matchedCount === 0);
