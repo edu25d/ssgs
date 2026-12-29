@@ -53,6 +53,7 @@ if ($isPopup) {
     $googleParams['state'] = $isPopup;
 }
 $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($googleParams);
+$betaApplyUrl  = trim((string)env('BETA_APPLY_URL', ''));
 ?>
 <!DOCTYPE html>
 <html lang="ko">
@@ -198,6 +199,21 @@ $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_qu
             margin: 8px 0 0;
             font-size: 0.8rem;
             color: var(--gray-600);
+        }
+        .beta-apply-wrap {
+            margin-top: 10px;
+            font-size: 0.84rem;
+            color: var(--gray-600);
+        }
+        .beta-apply-link {
+            color: var(--primary);
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            cursor: pointer;
+        }
+        .beta-apply-link:hover {
+            color: var(--primary-hover);
         }
 
         /* 교육청 공식 계정 안내 배지 */
@@ -411,22 +427,28 @@ $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_qu
 </head>
 <body>
 
-    <!-- 클로즈 베타 / 비인가 계정 차단 시 팝업 모달 -->
+    <!-- 비공개 베타 / 비인가 계정 차단 시 팝업 모달 -->
     <?php if ($errorType === 'closed_beta'): ?>
     <div class="auth-modal-overlay" id="authErrorModal" onclick="if(event.target === this) closeAuthModal();">
         <div class="auth-modal">
             <div class="modal-icon">🔒</div>
-            <h2 class="modal-title">현재 클로즈 베타 테스트 중입니다</h2>
+            <h2 class="modal-title">현재 비공개 베타 테스트 중입니다</h2>
             <?php if (!empty($errorEmail)): ?>
             <div class="modal-email-box">시도하신 계정: <?= htmlspecialchars($errorEmail, ENT_QUOTES, 'UTF-8') ?></div>
             <?php endif; ?>
             <p class="modal-desc">
-                현재는 사전 지정된 <b>내부 테스트 멤버</b>만 구글 계정 로그인 및 회원가입이 가능합니다.<br>
-                <b>체험용 데모 모드</b>를 통해 로그인 없이 실제 화면과 채점 검수 기능을 바로 살펴보실 수 있습니다.
+                현재는 <b>사전 승인된 계정</b>으로만 정식 이용이 가능합니다.<br>
+                로그인 없이 <b>체험 모드(데모)</b>로 실제 화면과 채점 검수 기능을 바로 살펴보실 수 있습니다.
             </p>
             <a href="/api/auth/demo_login.php" class="btn-modal-primary">
                 👀 로그인 없이 체험하기 (데모)
             </a>
+            <div class="beta-apply-wrap" style="margin-top:12px;">
+                직접 사용해 보고 싶으신가요?
+                <a href="<?= $betaApplyUrl !== '' ? htmlspecialchars($betaApplyUrl, ENT_QUOTES, 'UTF-8') : '#beta-apply' ?>"
+                   <?= $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : 'onclick="handleBetaApplyClick(event)"' ?>
+                   class="beta-apply-link">베타 테스터 신청하기</a>
+            </div>
             <button type="button" class="btn-modal-close" onclick="closeAuthModal()">닫기</button>
         </div>
     </div>
@@ -461,13 +483,13 @@ $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_qu
         <h1>쌤글라스</h1>
         <div class="subtitle">AI 기반 지능형 학급 평가 통합 플랫폼</div>
 
-        <!-- 비인가/클로즈 베타 로그인 실패 시 인라인 알림 카드 -->
+        <!-- 비인가/비공개 베타 로그인 실패 시 인라인 알림 카드 -->
         <?php if ($errorType === 'closed_beta'): ?>
         <div class="alert-card-danger" style="background:#fffbeb; border-color:#fde68a; color:#92400e;">
             <span class="alert-icon">🔒</span>
             <div>
-                <strong style="color:#78350f;">현재 클로즈 베타 단계입니다</strong>
-                <p style="color:#92400e;">지정된 내부 테스트 계정(<?= htmlspecialchars($errorEmail, ENT_QUOTES, 'UTF-8') ?> 미등록)만 로그인할 수 있습니다. 아래 <b>체험용 데모</b>로 로그인 없이 살펴보세요!</p>
+                <strong style="color:#78350f;">현재 비공개 베타 테스트 중입니다</strong>
+                <p style="color:#92400e;">사전 승인된 계정(<?= htmlspecialchars($errorEmail, ENT_QUOTES, 'UTF-8') ?> 미등록)만 정식 이용이 가능합니다. 체험 모드(데모)로 둘러보시거나 베타 테스터를 신청해 주세요.</p>
             </div>
         </div>
         <?php elseif ($errorType === 'unauthorized_domain'): ?>
@@ -495,7 +517,13 @@ $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_qu
         <a href="/api/auth/demo_login.php" class="btn-demo-entry">
             👀 로그인 없이 체험하기 (데모)
         </a>
-        <p class="demo-caption">클로즈 베타 기간 중 누구나 샘플 데이터로 주요 기능을 둘러볼 수 있습니다.</p>
+        <p class="demo-caption">비공개 베타 기간 중 누구나 샘플 데이터로 주요 기능을 둘러볼 수 있습니다.</p>
+        <div class="beta-apply-wrap">
+            직접 사용해 보고 싶으신가요?
+            <a href="<?= $betaApplyUrl !== '' ? htmlspecialchars($betaApplyUrl, ENT_QUOTES, 'UTF-8') : '#beta-apply' ?>"
+               <?= $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : 'onclick="handleBetaApplyClick(event)"' ?>
+               class="beta-apply-link">베타 테스터 신청하기</a>
+        </div>
 
         <!-- 공식 계정 안내 배지 -->
         <div class="edu-badge-box">
@@ -544,6 +572,11 @@ $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_qu
             if (modal) {
                 modal.style.display = 'none';
             }
+        }
+
+        function handleBetaApplyClick(e) {
+            e.preventDefault();
+            alert('베타 테스터 신청 링크가 아직 연결되지 않았습니다.\n관리자(.env의 BETA_APPLY_URL) 설정 후 바로 신청 페이지로 연결됩니다.');
         }
 
         document.addEventListener('keydown', function(e) {
