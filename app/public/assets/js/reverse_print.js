@@ -329,16 +329,25 @@ const ReversePrintEngine = (function() {
         const hintEl = document.getElementById('rpDuplexDynamicHint');
         if (!hintEl) return;
 
+        const pageCount = (Array.isArray(window.templatePages) && window.templatePages.length > 0)
+            ? window.templatePages.length
+            : 2;
+        const oddNote = (pageCount % 2 === 1)
+            ? ` (홀수 ${pageCount}쪽 시험지는 뒷면 밀림 방지를 위해 학생마다 빈 면 1쪽을 자동 추가합니다.)`
+            : '';
+
         if (duplexMode === 'single') {
             if (reverseStudentOrder) {
-                hintEl.innerHTML = '📄 <strong>단면 2장 + 뒤집기(역순) 적용:</strong> 종이 묶음을 뒤집어 넣으셨으므로 <b>[마지막 학생 2쪽 → 1쪽]</b> 순서로 PDF를 조립합니다. 인쇄 창에서 반드시 <b>[단면 인쇄]</b>를 선택하세요!';
+                hintEl.innerHTML = `📄 <strong>단면 ${pageCount}장 + 뒤집기(역순) 적용:</strong> 종이 묶음을 뒤집어 넣으셨으므로 <b>[마지막 학생 ${pageCount}쪽 → … → 1쪽]</b> 순서로 PDF를 조립합니다. 인쇄 창에서 반드시 <b>[단면 인쇄]</b>를 선택하세요!`;
             } else {
-                hintEl.innerHTML = '📄 <strong>단면 2장(정순) 적용:</strong> <b>[1번 학생 1쪽 → 2쪽]</b> 순서로 PDF를 조립합니다. 인쇄 창에서 반드시 <b>[단면 인쇄]</b>를 선택하세요!';
+                hintEl.innerHTML = `📄 <strong>단면 ${pageCount}장(정순) 적용:</strong> <b>[1번 학생 1쪽 → … → ${pageCount}쪽]</b> 순서로 PDF를 조립합니다. 인쇄 창에서 반드시 <b>[단면 인쇄]</b>를 선택하세요!`;
             }
         } else if (duplexMode === 'flip') {
-            hintEl.innerHTML = '🗓️ <strong>양면 상철형 적용:</strong> 2쪽을 180° 미리 회전해 조립합니다. 인쇄 창 <b>[설정 더보기]</b>에서 <b>[양면 인쇄 - 긴변 넘김]</b>을 선택하세요!';
+            const orderTxt = reverseStudentOrder ? '뒤집기(역순)로 뒷장부터 거꾸로 조립' : '정순으로 조립';
+            hintEl.innerHTML = `🗓️ <strong>양면 상철형 적용:</strong> 짝수 쪽(2쪽 등)을 180° 미리 회전해 ${orderTxt}합니다.${oddNote} 인쇄 창 <b>[설정 더보기]</b>에서 <b>[양면 인쇄 - 긴변 넘김]</b>을 선택하세요!`;
         } else {
-            hintEl.innerHTML = '📖 <strong>양면 책자형 적용:</strong> 1쪽→2쪽 정방향으로 조립합니다. 인쇄 창 <b>[설정 더보기]</b>에서 <b>[양면 인쇄 - 긴변 넘김]</b>을 선택하세요!';
+            const orderTxt = reverseStudentOrder ? '뒤집기(역순)로 뒷장부터 거꾸로 조립' : '1쪽→2쪽 정방향으로 조립';
+            hintEl.innerHTML = `📖 <strong>양면 책자형 적용:</strong> ${orderTxt}합니다.${oddNote} 인쇄 창 <b>[설정 더보기]</b>에서 <b>[양면 인쇄 - 긴변 넘김]</b>을 선택하세요!`;
         }
     }
 
@@ -752,10 +761,17 @@ const ReversePrintEngine = (function() {
                 ? window.templatePages
                 : [{ page_num: 1, width: 1200, height: 1700 }];
 
-            // 단면 2장 분리 + 역순(3·4번 뒤집기)일 때는 학생 내부 페이지 순서도 2쪽 -> 1쪽으로 역순 조립
-            const orderedPagesMeta = (duplexMode === 'single' && reverseStudentOrder)
-                ? [...pagesMeta].reverse()
-                : pagesMeta;
+            // 양면 모드에서 홀수 쪽(3쪽, 5쪽 등)일 때 다음 학생 1쪽이 마지막 장 뒷면에 찍히지 않도록 빈 면 패딩 추가
+            const workingPages = [...pagesMeta];
+            if (duplexMode !== 'single' && workingPages.length % 2 === 1) {
+                workingPages.push({ page_num: null, isBlankPadding: true });
+            }
+
+            // 역순(3·4번 뒤집기)일 때는 단면/양면 모두 학생 내부 페이지 순서를 역순 조립
+            // (예: 단면 3쪽 -> [3, 2, 1], 양면 3쪽 -> [빈면, 3, 2, 1])
+            const orderedPagesMeta = reverseStudentOrder
+                ? [...workingPages].reverse()
+                : workingPages;
 
             const totalStudents = orderedStudents.length;
 
@@ -767,6 +783,10 @@ const ReversePrintEngine = (function() {
                 // 학생의 각 페이지 렌더링
                 for (let pIdx = 0; pIdx < orderedPagesMeta.length; pIdx++) {
                     const pMeta = orderedPagesMeta[pIdx];
+                    if (pMeta.isBlankPadding) {
+                        pdfDoc.addPage([A4_PT_W, A4_PT_H]);
+                        continue;
+                    }
                     const pageNum = pMeta.page_num || (pIdx + 1);
 
                     // 투명 캔버스 생성
