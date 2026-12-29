@@ -411,7 +411,7 @@ $baseUrl = getBaseUrl();
                                                 <div class="progress-text-row">
                                                     <b><span id="submitted-count-<?= $aId ?>"><?= $submittedCount ?></span> / <?= $totalStudents ?>명 (<?= $percent ?>%)</b>
                                                     <span style="color:<?= $a['pending_review_count'] > 0 ? '#dc2626' : '#64748b' ?>; font-size:0.75rem;">
-                                                        주관식 대기: <b id="pending-count-<?= $aId ?>"><?= (int)$a['pending_review_count'] ?></b>명
+                                                        주관식 대기: <b id="pending-count-<?= $aId ?>"><?= (int)$a['pending_review_count'] ?>명</b>
                                                     </span>
                                                 </div>
                                                 <div class="progress-bar-track">

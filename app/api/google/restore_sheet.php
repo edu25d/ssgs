@@ -283,18 +283,32 @@ try {
             }
         }
 
+        // 미검수/미판독 문항이 남아있는 경우에만 is_reviewed = 0, 이미 모두 채점 완료되었으면 1로 복원
+        $hasPendingItem = false;
+        if (is_array($reconstructedResults)) {
+            foreach ($reconstructedResults as $resItem) {
+                $st = $resItem['status'] ?? null;
+                if (!empty($resItem['needs_review']) || !empty($resItem['is_pending']) || $st === 'pending') {
+                    $hasPendingItem = true;
+                    break;
+                }
+            }
+        }
+        $restoredIsReviewed = $hasPendingItem ? 0 : 1;
+
         // 이전 결과 삭제 후 재삽입
         $delStmt = $pdo->prepare("DELETE FROM exam_results WHERE assignment_id = :assign_id AND student_id = :student_id");
         $delStmt->execute(['assign_id' => $assignmentId, 'student_id' => $studentId]);
 
         $insStmt = $pdo->prepare("
             INSERT INTO exam_results (assignment_id, student_id, total_score, is_reviewed, raw_results, submitted_at) 
-            VALUES (:assign_id, :student_id, :total_score, 0, :raw_results, NOW())
+            VALUES (:assign_id, :student_id, :total_score, :is_reviewed, :raw_results, NOW())
         ");
         $insStmt->execute([
             'assign_id'   => $assignmentId,
             'student_id'  => $studentId,
             'total_score' => $student['total_score'],
+            'is_reviewed' => $restoredIsReviewed,
             'raw_results' => json_encode($reconstructedResults, JSON_UNESCAPED_UNICODE)
         ]);
     }
