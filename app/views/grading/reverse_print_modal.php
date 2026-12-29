@@ -142,42 +142,44 @@
             </div>
 
             <div class="rp-probe-select-box">
-                <div class="rp-probe-select-title">📍 빨간 도장이 찍힌 지시문 번호 선택 (학생 출력 순서 자동 설정)</div>
-                <div class="rp-probe-grid">
-                    <button type="button" id="rpProbeBtn1" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(1)">
-                        <span class="rp-probe-btn-title">1번 (앞면 · 정방향)</span>
-                        <span class="rp-probe-btn-sub">앞면 위 / 표준 급지 (정순)</span>
-                    </button>
-                    <button type="button" id="rpProbeBtn2" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(2)">
-                        <span class="rp-probe-btn-title">2번 (앞면 · 180° 회전)</span>
-                        <span class="rp-probe-btn-sub">앞면 위 / 180° 돌려 투입 (정순)</span>
-                    </button>
-                    <button type="button" id="rpProbeBtn3" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(3)">
-                        <span class="rp-probe-btn-title">3번 (뒷면 · 뒤집기)</span>
-                        <span class="rp-probe-btn-sub">앞면 아래로 뒤집어 투입 (역순)</span>
-                    </button>
-                    <button type="button" id="rpProbeBtn4" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(4)">
-                        <span class="rp-probe-btn-title">4번 (뒷면 · 뒤집기+180°)</span>
-                        <span class="rp-probe-btn-sub">앞면 아래 + 180° 회전 (역순)</span>
-                    </button>
+                <div id="rpProbeSelectSingleBox">
+                    <div class="rp-probe-select-title">📍 빨간 도장이 찍힌 지시문 번호 선택 (학생 출력 순서 자동 설정)</div>
+                    <div class="rp-probe-grid">
+                        <button type="button" id="rpProbeBtn1" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(1)">
+                            <span class="rp-probe-btn-title">1번 (앞면 · 정방향)</span>
+                            <span class="rp-probe-btn-sub">앞면 위 / 표준 급지 (정순)</span>
+                        </button>
+                        <button type="button" id="rpProbeBtn2" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(2)">
+                            <span class="rp-probe-btn-title">2번 (앞면 · 180° 회전)</span>
+                            <span class="rp-probe-btn-sub">앞면 위 / 180° 돌려 투입 (정순)</span>
+                        </button>
+                        <button type="button" id="rpProbeBtn3" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(3)">
+                            <span class="rp-probe-btn-title">3번 (뒷면 · 뒤집기)</span>
+                            <span class="rp-probe-btn-sub">앞면 아래로 뒤집어 투입 (역순)</span>
+                        </button>
+                        <button type="button" id="rpProbeBtn4" class="rp-probe-btn" onclick="ReversePrintEngine.selectProbeBox(4)">
+                            <span class="rp-probe-btn-title">4번 (뒷면 · 뒤집기+180°)</span>
+                            <span class="rp-probe-btn-sub">앞면 아래 + 180° 회전 (역순)</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div id="rpOddDuplexOrderBox" class="rp-odd-duplex-box rp-hidden">
-                    <div class="rp-probe-select-title" style="margin-top: 10px; color: #9a3412;">
-                        🧩 홀수 쪽 양면 도장 순서 확인 (2장 테스트 결과)
+                <div id="rpOddDuplexOrderBox" class="rp-odd-duplex-box rp-hidden" style="margin-top: 0; padding-top: 0; border-top: none;">
+                    <div class="rp-probe-select-title" style="color: #9a3412;">
+                        🧩 홀수 쪽 2장 양면 테스트 결과 선택 (1번·3번·5번 도장 숫자 확인)
                     </div>
                     <div class="rp-odd-duplex-grid">
-                        <button type="button" id="rpOddModeNormal" class="rp-probe-btn selected" onclick="ReversePrintEngine.selectOddDuplexOrder('normal')">
+                        <button type="button" id="rpOddModeNormal" class="rp-probe-btn" onclick="ReversePrintEngine.selectOddDuplexOrder('normal')">
                             <span class="rp-probe-btn-title">정상 (1 → 2 → 3)</span>
-                            <span class="rp-probe-btn-sub">1면에 ■1, 2면에 ◆2, 3면에 ★3</span>
+                            <span class="rp-probe-btn-sub">1번에 [1], 3번에 [2], 5번에 [3]</span>
                         </button>
                         <button type="button" id="rpOddModeSwapSkip" class="rp-probe-btn" onclick="ReversePrintEngine.selectOddDuplexOrder('swap_skip')">
-                            <span class="rp-probe-btn-title">1↔2 반전 + 3쪽 정상 (2, 1, 3)</span>
-                            <span class="rp-probe-btn-sub">1면에 ◆2, 2면에 ■1, 3면에 ★3</span>
+                            <span class="rp-probe-btn-title">1·2면 반전 + 5번 정상 (2, 1, 3)</span>
+                            <span class="rp-probe-btn-sub">1번에 [2], 3번에 [1], 5번에 [3]</span>
                         </button>
                         <button type="button" id="rpOddModeSwapForce" class="rp-probe-btn" onclick="ReversePrintEngine.selectOddDuplexOrder('swap_force')">
-                            <span class="rp-probe-btn-title">1↔2 반전 + 3쪽 뒷면 찍힘</span>
-                            <span class="rp-probe-btn-sub">1면에 ◆2, 2면에 ■1, 4면(뒤)에 ★3</span>
+                            <span class="rp-probe-btn-title">1·2면 반전 + 5번 뒷면 찍힘</span>
+                            <span class="rp-probe-btn-sub">1번에 [2], 3번에 [1], 5번 뒷면에 [3]</span>
                         </button>
                     </div>
                 </div>

@@ -17,6 +17,7 @@ const ReversePrintEngine = (function() {
     let selectedProbeBox = null; // 1 | 2 | 3 | 4
     let reverseStudentOrder = false; // 3, 4번(뒷면 뒤집기) 시 역순 인쇄
     let oddDuplexOrder = 'normal'; // 'normal' | 'swap_skip' (2,1,3,빈면) | 'swap_force' (2,1,미세점,3)
+    let oddDuplexSelected = false;
     let cachedStudents = [];
     let isProcessing = false;
 
@@ -227,13 +228,14 @@ const ReversePrintEngine = (function() {
         selectedProbeBox = null;
         reverseStudentOrder = false;
         oddDuplexOrder = 'normal';
+        oddDuplexSelected = false;
         [1, 2, 3, 4].forEach(n => {
             const b = document.getElementById(`rpProbeBtn${n}`);
             if (b) b.classList.remove('selected');
         });
         ['rpOddModeNormal', 'rpOddModeSwapSkip', 'rpOddModeSwapForce'].forEach(id => {
             const b = document.getElementById(id);
-            if (b) b.classList.toggle('selected', id === 'rpOddModeNormal');
+            if (b) b.classList.remove('selected');
         });
         const chk = document.getElementById('rpReverseOrderCheck');
         if (chk) chk.checked = false;
@@ -241,7 +243,9 @@ const ReversePrintEngine = (function() {
         if (btn) btn.disabled = true;
 
         const isOdd = isOddMultiPageExam();
+        const singleBox = document.getElementById('rpProbeSelectSingleBox');
         const oddBox = document.getElementById('rpOddDuplexOrderBox');
+        if (singleBox) singleBox.classList.toggle('rp-hidden', isOdd);
         if (oddBox) oddBox.classList.toggle('rp-hidden', !isOdd);
 
         const testSteps = document.getElementById('rpStage3TestSteps');
@@ -256,7 +260,9 @@ const ReversePrintEngine = (function() {
             if (titleEl) titleEl.innerHTML = '<span>🧭</span> 프린터 급지 방향을 선택해주세요';
             if (step3Num) step3Num.textContent = '1';
             if (step3Text) {
-                step3Text.innerHTML = '테스트 인쇄를 건너뛰었습니다. <strong>알고 계신 프린터 급지 방향(1~4번)</strong>을 아래에서 선택한 뒤, 시험지를 넣고 본 인쇄를 시작하세요.';
+                step3Text.innerHTML = isOdd
+                    ? '테스트 인쇄를 건너뛰었습니다. 알고 계신 <strong>홀수 쪽 양면 출력 순서</strong>를 아래에서 선택한 뒤, 시험지를 넣고 본 인쇄를 시작하세요.'
+                    : '테스트 인쇄를 건너뛰었습니다. <strong>알고 계신 프린터 급지 방향(1~4번)</strong>을 아래에서 선택한 뒤, 시험지를 넣고 본 인쇄를 시작하세요.';
             }
         } else {
             if (testSteps) testSteps.classList.remove('rp-hidden');
@@ -270,12 +276,14 @@ const ReversePrintEngine = (function() {
             }
             if (step2Text) {
                 step2Text.innerHTML = isOdd
-                    ? '아래 [테스트 도장 인쇄] 버튼을 누르면 1쪽(■1), 2쪽(◆2), 3쪽(★3) 및 빈 면(4쪽) 도장이 양면 인쇄됩니다.'
+                    ? '아래 [테스트 도장 인쇄] 버튼을 누르면 네모 안에 흰 글씨로 <b>[1], [2], [3]</b> 도장이 양면 인쇄됩니다.'
                     : '아래 [테스트 도장 인쇄] 버튼을 누르면 올바른 급지 방향 지시문에 빨간 박스가 인쇄됩니다.';
             }
             if (step3Num) step3Num.textContent = '3';
             if (step3Text) {
-                step3Text.innerHTML = '배출된 종이에서 <strong>빨간 도장 [ ■ ]이 찍힌 지시문 번호</strong>를 아래에서 선택하고,<br>실제 학생 시험지를 그 지시문 방향대로 급지함에 넣으세요.';
+                step3Text.innerHTML = isOdd
+                    ? '배출된 2장의 <strong>1번·3번·5번 네모에 찍힌 숫자(1, 2, 3)</strong>를 확인하고 아래에서 결과를 선택하세요.'
+                    : '배출된 종이에서 <strong>빨간 도장 [ ■ ]이 찍힌 지시문 번호</strong>를 아래에서 선택하고,<br>실제 학생 시험지를 그 지시문 방향대로 급지함에 넣으세요.';
             }
         }
 
@@ -315,6 +323,7 @@ const ReversePrintEngine = (function() {
     }
 
     function selectOddDuplexOrder(mode) {
+        oddDuplexSelected = true;
         oddDuplexOrder = mode || 'normal';
         const map = {
             normal: 'rpOddModeNormal',
@@ -325,6 +334,8 @@ const ReversePrintEngine = (function() {
             const b = document.getElementById(id);
             if (b) b.classList.toggle('selected', k === oddDuplexOrder);
         });
+        const btn = document.getElementById('btnRpProceedFinal');
+        if (btn) btn.disabled = false;
         updateOrderPreview();
     }
 
@@ -332,9 +343,12 @@ const ReversePrintEngine = (function() {
         const previewEl = document.getElementById('rpOrderPreview');
         if (!previewEl) return;
 
-        if (!selectedProbeBox && !reverseStudentOrder && oddDuplexOrder === 'normal') {
+        const isOdd = isOddMultiPageExam();
+        if ((isOdd && !oddDuplexSelected && !reverseStudentOrder) || (!isOdd && !selectedProbeBox && !reverseStudentOrder)) {
             previewEl.className = 'rp-order-preview';
-            previewEl.textContent = '도장이 찍힌 번호(1~4번)를 선택하면 학생 인쇄 순서가 자동으로 맞춰집니다.';
+            previewEl.textContent = isOdd
+                ? '1번·3번·5번 위치에 찍힌 숫자(1, 2, 3) 결과를 선택하면 출력 순서가 자동으로 맞춰집니다.'
+                : '도장이 찍힌 번호(1~4번)를 선택하면 학생 인쇄 순서가 자동으로 맞춰집니다.';
             return;
         }
 
@@ -385,7 +399,12 @@ const ReversePrintEngine = (function() {
      * Stage 3 [본 인쇄 시작] 클릭 시 인터록
      */
     function proceedToFinalPrint() {
-        if (!selectedProbeBox) {
+        if (isOddMultiPageExam()) {
+            if (!oddDuplexSelected) {
+                alert('홀수 쪽 양면 테스트 결과를 먼저 선택해주세요.');
+                return;
+            }
+        } else if (!selectedProbeBox) {
             alert('프린터 급지 방향(1~4번)을 먼저 선택해주세요.');
             return;
         }
@@ -600,21 +619,21 @@ const ReversePrintEngine = (function() {
                 y: 110,
                 w: CANVAS_W - 120,
                 h: 160,
-                num: '3P',
-                text: '★3. 홀수 쪽 시험지 2장째(3쪽) 도장 확인 위치',
-                sub: '(이 장의 뒷면은 빈 페이지입니다. 여기에 ★3 도장이 찍히면 3쪽 정상)',
+                num: '5',
+                text: '5. 홀수 쪽 시험지 2장째(3쪽) 도장 확인 위치',
+                sub: '(이 장의 뒷면은 빈 페이지입니다. 여기에 [3] 도장이 찍히면 5번 정상)',
                 isTargetTop: true
             });
 
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 34px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('2장째 앞면 (3쪽) 테스트 시트', CANVAS_W / 2, CANVAS_H / 2 - 20);
+            ctx.fillText('2장째 앞면 (5번 위치) 테스트 시트', CANVAS_W / 2, CANVAS_H / 2 - 20);
 
             ctx.fillStyle = '#64748b';
             ctx.font = 'bold 24px sans-serif';
-            ctx.fillText('1장째(1·2면) 아래에 순서대로 겹쳐서 넣어주세요.', CANVAS_W / 2, CANVAS_H / 2 + 35);
-            ctx.fillText('뒷면(4면)은 빈 페이지로 출력됩니다.', CANVAS_W / 2, CANVAS_H / 2 + 78);
+            ctx.fillText('1장째(1~4번) 아래에 순서대로 겹쳐서 넣어주세요.', CANVAS_W / 2, CANVAS_H / 2 + 35);
+            ctx.fillText('뒷면은 빈 페이지로 출력됩니다.', CANVAS_W / 2, CANVAS_H / 2 + 78);
         }
 
         return c;
@@ -821,31 +840,32 @@ const ReversePrintEngine = (function() {
     }
 
     /**
-     * 테스트 도장 페이지 1장 추가 헬퍼
+     * 테스트 도장 페이지 1장 추가 헬퍼 (네모 안에 흰색 숫자를 넣어 흑백 인쇄 대응 & 겹침 방지)
      */
-    async function addStampPageToPdf(pdfDoc, fillColor, strokeColor, badgeText) {
+    async function addStampPageToPdf(pdfDoc, fillColor, strokeColor, innerText) {
         const c = document.createElement('canvas');
         c.width = CANVAS_W;
         c.height = CANVAS_H;
         const ctx = c.getContext('2d');
 
-        // 1번 체크박스 위치 정확 착탄:
+        // 1번/3번/5번 체크박스 위치 정확 착탄:
         // x: 60 + 30 = 90px, y: 110 + (160 - 54)/2 = 163px, w: 54, h: 54
         const targetX = 90;
         const targetY = 163;
         const size = 54;
 
         ctx.fillStyle = fillColor;
-        ctx.fillRect(targetX + 6, targetY + 6, size - 12, size - 12);
+        ctx.fillRect(targetX + 3, targetY + 3, size - 6, size - 6);
         ctx.strokeStyle = strokeColor;
         ctx.lineWidth = 4;
         ctx.strokeRect(targetX, targetY, size, size);
 
-        if (badgeText) {
-            ctx.fillStyle = strokeColor;
-            ctx.font = 'bold 28px sans-serif';
-            ctx.textAlign = 'left';
-            ctx.fillText(badgeText, targetX + size + 16, targetY + 38);
+        if (innerText) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 34px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(innerText, targetX + size / 2, targetY + size / 2 + 2);
         }
 
         const blobPng = await new Promise(res => c.toBlob(res, 'image/png'));
@@ -858,8 +878,8 @@ const ReversePrintEngine = (function() {
 
     /**
      * Stage 3: 테스트 도장 인쇄 실행
-     * - 일반(1쪽/짝수쪽): 최상단 고정 좌표에 빨간 체크박스 [ ■ ] 1회 인쇄
-     * - 홀수쪽(3쪽 이상): 1쪽(■1), 2쪽(◆2), 3쪽(★3), 4쪽(빈 면) 2장 구성으로 인쇄
+     * - 일반(1쪽/짝수쪽): 최상단 고정 좌표에 빨간 네모 [1] 1회 인쇄
+     * - 홀수쪽(3쪽 이상): [1], [2], [3], 빈 면(4쪽) 2장 구성으로 인쇄
      */
     async function executeStampPdf() {
         if (!window.PDFLib) {
@@ -872,13 +892,13 @@ const ReversePrintEngine = (function() {
             const pdfDoc = await PDFDocument.create();
 
             if (isOddMultiPageExam()) {
-                await addStampPageToPdf(pdfDoc, '#dc2626', '#991b1b', '■ 1쪽 도장');
-                await addStampPageToPdf(pdfDoc, '#2563eb', '#1e40af', '◆ 2쪽 도장');
-                await addStampPageToPdf(pdfDoc, '#16a34a', '#166534', '★ 3쪽 도장');
+                await addStampPageToPdf(pdfDoc, '#dc2626', '#991b1b', '1');
+                await addStampPageToPdf(pdfDoc, '#2563eb', '#1e40af', '2');
+                await addStampPageToPdf(pdfDoc, '#16a34a', '#166534', '3');
                 // 마지막 4쪽은 빈 페이지
                 pdfDoc.addPage([A4_PT_W, A4_PT_H]);
             } else {
-                await addStampPageToPdf(pdfDoc, '#dc2626', '#991b1b', '');
+                await addStampPageToPdf(pdfDoc, '#dc2626', '#991b1b', '1');
             }
 
             const pdfBytes = await pdfDoc.save();
