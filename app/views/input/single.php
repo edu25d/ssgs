@@ -63,16 +63,16 @@ try {
     <title><?= e($examName) ?> - 시험지 제출</title>
     <style>
         :root {
-            --primary: #0d6efd;
-            --primary-hover: #0b5ed7;
-            --success: #198754;
-            --gray-100: #f8fafc;
-            --gray-200: #e2e8f0;
-            --gray-300: #cbd5e1;
-            --gray-600: #64748b;
-            --gray-800: #1e293b;
+            --primary: #b95a14;
+            --primary-hover: #a04e10;
+            --success: #27682b;
+            --gray-100: #f7efe0;
+            --gray-200: #f0e2c8;
+            --gray-300: #e8d9bd;
+            --gray-600: #7a6e5a;
+            --gray-800: #33302a;
             --radius-sm: 8px;
-            --radius-md: 14px;
+            --radius-md: 18px;
             --radius-lg: 20px;
             --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
         }

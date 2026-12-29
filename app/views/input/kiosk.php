@@ -115,13 +115,13 @@ if (empty($students) && !empty($dbStudents)) {
     <title><?= e($className) ?> 키오스크 입력기 - 쌤글라스</title>
     <style>
         :root {
-            --primary: #0d6efd;
-            --success: #10b981;
-            --gray-100: #f8fafc;
-            --gray-200: #e2e8f0;
-            --gray-600: #64748b;
-            --gray-800: #1e293b;
-            --radius-md: 14px;
+            --primary: #b95a14;
+            --success: #27682b;
+            --gray-100: #f7efe0;
+            --gray-200: #f0e2c8;
+            --gray-600: #7a6e5a;
+            --gray-800: #33302a;
+            --radius-md: 18px;
         }
         * { box-sizing: border-box; user-select: none; }
         body {

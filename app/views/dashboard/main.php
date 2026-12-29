@@ -133,7 +133,7 @@ $baseUrl = getBaseUrl();
             align-items: center;
             gap: 5px;
             padding: 6px 13px;
-            background: #2563eb;
+            background: var(--primary);
             color: #ffffff;
             font-size: 0.78rem;
             font-weight: 700;
@@ -143,12 +143,12 @@ $baseUrl = getBaseUrl();
             transition: background 0.15s;
         }
         .btn-collect-pdf:hover {
-            background: #1d4ed8;
+            background: var(--primary-hover);
         }
         .track-pdf {
-            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%) !important;
             color: #ffffff !important;
-            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25) !important;
+            box-shadow: 0 3px 10px rgba(185, 90, 20, 0.25) !important;
         }
         @keyframes kioskShake {
             0%, 100% { transform: translateX(0); }
@@ -168,11 +168,11 @@ $baseUrl = getBaseUrl();
 
     <div class="dashboard-container">
         <?php if (isDemoUser()): ?>
-        <div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:12px 16px; border-radius:12px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:0.9rem;">
+        <div style="background:var(--primary-light); border:1px solid var(--primary-border); color:var(--primary-strong); padding:12px 16px; border-radius:12px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:0.9rem;">
             <div>
                 <strong>👀 체험용 데모 모드 (일부 제한)</strong> — 샘플 학급과 채점 검수 화면, 템플릿 등록을 체험하실 수 있습니다. (삭제·학급 변경·AI 채점 실행은 제한됩니다)
             </div>
-            <a href="/api/auth/logout.php" style="background:#1d4ed8; color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:700; font-size:0.84rem;">데모 종료</a>
+            <a href="/api/auth/logout.php" style="background:var(--primary-hover); color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:700; font-size:0.84rem;">데모 종료</a>
         </div>
         <?php endif; ?>
 
@@ -218,8 +218,8 @@ $baseUrl = getBaseUrl();
             </div>
 
             <?php if (empty($classes)): ?>
-                <div id="emptyClassNotice" style="background: #f8fafc; padding: 30px; border-radius: 8px; text-align: center; border: 1px dashed #cbd5e1;">
-                    <p style="color: #64748b; font-size: 1.05rem; margin-bottom: 15px;">등록된 학급이 없습니다.</p>
+                <div id="emptyClassNotice" style="background: var(--gray-50); padding: 30px; border-radius: 8px; text-align: center; border: 1px dashed var(--border-strong);">
+                    <p style="color: var(--text-muted); font-size: 1.05rem; margin-bottom: 15px;">등록된 학급이 없습니다.</p>
                     <button type="button" class="btn btn-primary" onclick="openAddModal()">지금 학급 만들기</button>
                 </div>
                 <div class="class-grid" id="classGridContainer" style="display:none;"></div>
@@ -340,7 +340,7 @@ $baseUrl = getBaseUrl();
 
                 <!-- 평가지 선택 시 나타나는 ROI/정답 점검 링크 -->
                 <div id="selectedTemplateEditWrapper" style="display:none; text-align:left; margin-top:4px; padding-left:90px;">
-                    <a id="btnEditSelectedTemplate" href="#" target="_blank" style="font-size:0.8rem; color:#2563eb; text-decoration:none; font-weight:700;" title="선택한 평가지의 ROI 및 정답을 점검/수정합니다">
+                    <a id="btnEditSelectedTemplate" href="#" target="_blank" style="font-size:0.8rem; color:var(--primary); text-decoration:none; font-weight:700;" title="선택한 평가지의 ROI 및 정답을 점검/수정합니다">
                         ✏️ 선택된 평가지 ROI/정답 수정 ▶
                     </a>
                 </div>
@@ -359,7 +359,7 @@ $baseUrl = getBaseUrl();
                     </thead>
                     <tbody id="statusTableBody">
                         <?php if (empty($assignments)): ?>
-                            <tr><td colspan="4" style="padding:40px; color:#64748b; text-align:center;">현재 진행 중이거나 배정된 평가가 없습니다.</td></tr>
+                            <tr><td colspan="4" style="padding:40px; color:var(--text-muted); text-align:center;">현재 진행 중이거나 배정된 평가가 없습니다.</td></tr>
                         <?php else: ?>
                             <?php foreach ($assignments as $a): 
                                 $aId = (int)$a['id'];
@@ -406,14 +406,14 @@ $baseUrl = getBaseUrl();
                                         <?php elseif ($a['status'] === 'waiting'): ?>
                                             <div class="progress-status-box">
                                                 <div class="progress-text-row">
-                                                    <span style="color:#64748b;">제출 대기 중</span>
+                                                    <span style="color:var(--text-muted);">제출 대기 중</span>
                                                 </div>
                                             </div>
                                         <?php else: ?>
                                             <div class="progress-status-box">
                                                 <div class="progress-text-row">
                                                     <b><span id="submitted-count-<?= $aId ?>"><?= $submittedCount ?></span> / <?= $totalStudents ?>명 (<?= $percent ?>%)</b>
-                                                    <span style="color:<?= $a['pending_review_count'] > 0 ? '#dc2626' : '#64748b' ?>; font-size:0.75rem;">
+                                                    <span style="color:<?= $a['pending_review_count'] > 0 ? '#dc2626' : 'var(--text-muted)' ?>; font-size:0.75rem;">
                                                         주관식 대기: <b id="pending-count-<?= $aId ?>"><?= (int)$a['pending_review_count'] ?>명</b>
                                                     </span>
                                                 </div>
@@ -434,7 +434,7 @@ $baseUrl = getBaseUrl();
                                                 <a href="<?= e($sheetTabUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn-sheet-tab-link" title="해당 학급 구글 스프레드시트의 이 평가 탭으로 바로 이동합니다">
                                                     <span>📊</span> 결과 시트 ↗
                                                 </a>
-                                                <a href="/views/grading/print_slips.php?assign_id=<?= $aId ?>" target="_blank" class="btn-sheet-tab-link" style="background:#f8fafc; color:#0f172a; border-color:#cbd5e1;" title="학생 배부용 정오표 일괄 출력">
+                                                <a href="/views/grading/print_slips.php?assign_id=<?= $aId ?>" target="_blank" class="btn-sheet-tab-link" style="background:var(--gray-50); color:var(--gray-900); border-color:var(--border-strong);" title="학생 배부용 정오표 일괄 출력">
                                                     <span>🖨️</span> 정오표 출력
                                                 </a>
                                             </div>
@@ -475,7 +475,7 @@ $baseUrl = getBaseUrl();
             <!-- [신규] 모바일 전용 3-in-1 통합 시험 상태 카드 뷰 -->
             <div class="mobile-exam-cards">
                 <?php if (empty($assignments)): ?>
-                    <div style="background:#f8fafc; padding:30px; border-radius:12px; text-align:center; border:1px dashed #cbd5e1; color:#64748b; font-size:0.95rem;">
+                    <div style="background:var(--gray-50); padding:30px; border-radius:12px; text-align:center; border:1px dashed var(--border-strong); color:var(--text-muted); font-size:0.95rem;">
                         현재 진행 중이거나 배정된 평가가 없습니다.
                     </div>
                 <?php else: ?>
@@ -536,7 +536,7 @@ $baseUrl = getBaseUrl();
                                         <a href="<?= e($sheetTabUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn-sheet-tab-link" style="display:flex; justify-content:center; flex:1; text-decoration:none; padding:8px 10px; border-radius:8px; font-size:0.85rem;">
                                             <span>📊</span> 결과 시트 ↗
                                         </a>
-                                        <a href="/views/grading/print_slips.php?assign_id=<?= $aId ?>" target="_blank" class="btn-sheet-tab-link" style="display:flex; justify-content:center; flex:1; text-decoration:none; padding:8px 10px; border-radius:8px; font-size:0.85rem; background:#f8fafc; color:#0f172a; border-color:#cbd5e1;">
+                                        <a href="/views/grading/print_slips.php?assign_id=<?= $aId ?>" target="_blank" class="btn-sheet-tab-link" style="display:flex; justify-content:center; flex:1; text-decoration:none; padding:8px 10px; border-radius:8px; font-size:0.85rem; background:var(--gray-50); color:var(--gray-900); border-color:var(--border-strong);">
                                             <span>🖨️</span> 정오표 출력
                                         </a>
                                     </div>
@@ -550,11 +550,11 @@ $baseUrl = getBaseUrl();
                                     <div class="mini-progress-bar">
                                         <div class="mini-progress-fill" style="width: <?= max(4, $progressPct) ?>%;"></div>
                                     </div>
-                                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:#64748b; margin-top:5px;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:var(--text-muted); margin-top:5px;">
                                         <span class="pending-tag <?= $pendingCount > 0 ? 'has-pending' : '' ?>">
                                             주관식 채점 대기: <b class="pending-count-<?= $aId ?>"><?= $pendingCount ?>명</b>
                                         </span>
-                                        <span style="font-size:0.72rem; color:#94a3b8;">실시간 자동 갱신</span>
+                                        <span style="font-size:0.72rem; color:var(--text-muted);">실시간 자동 갱신</span>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -608,7 +608,7 @@ $baseUrl = getBaseUrl();
         <div class="modal-content modal-lg">
             <div style="display:flex; justify-content:space-between; align-items:center;">
                 <h3 id="rosterModalTitle" style="margin:0;">👥 학생 명단 간편 관리</h3>
-                <button type="button" onclick="closeModal('studentRosterModal')" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#64748b;">&times;</button>
+                <button type="button" onclick="closeModal('studentRosterModal')" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--text-muted);">&times;</button>
             </div>
 
             <!-- 2단 탭 메뉴 -->
@@ -623,10 +623,10 @@ $baseUrl = getBaseUrl();
 
             <!-- [탭 1] 등록된 학생 목록 및 개별 PIN 초기화 -->
             <div id="rosterTabList" class="roster-tab-content active">
-                <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 12px;">
+                <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">
                     학급에 등록된 학생 목록입니다. 학생이 비밀번호를 잊어버린 경우 우측의 <b>[🔑 PIN 초기화]</b>를 눌러 새 비밀번호를 지정해 줄 수 있습니다.
                 </p>
-                <div style="max-height: 320px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px;">
+                <div style="max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px;">
                     <table class="student-manage-table">
                         <thead>
                             <tr>
@@ -637,7 +637,7 @@ $baseUrl = getBaseUrl();
                             </tr>
                         </thead>
                         <tbody id="studentManageTbody">
-                            <tr><td colspan="4" style="text-align:center; padding:30px; color:#94a3b8;">학생 목록을 불러오는 중...</td></tr>
+                            <tr><td colspan="4" style="text-align:center; padding:30px; color:var(--text-muted);">학생 목록을 불러오는 중...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -651,7 +651,7 @@ $baseUrl = getBaseUrl();
 
             <!-- [탭 2] 나이스/엑셀 텍스트 일괄 등록/수정 -->
             <div id="rosterTabEdit" class="roster-tab-content">
-                <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 12px;">
+                <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">
                     나이스·엑셀 명단을 붙여넣으세요. 동명이인은 번호·기호로 구분해 주세요.
                 </p>
 
@@ -660,7 +660,7 @@ $baseUrl = getBaseUrl();
                         <div>
                             <label for="defaultPinInput" style="font-weight:bold; margin-right:6px;">기본 초기 PIN:</label>
                             <input type="text" id="defaultPinInput" value="0000" maxlength="4" style="width:70px; padding:4px 6px; text-align:center; font-weight:bold; border:1px solid #ccc; border-radius:4px; font-size:1rem;" oninput="parseRosterText()">
-                            <span style="font-size:0.8rem; color:#64748b; margin-left:4px;">(원하는 4자리 숫자 지정 가능)</span>
+                            <span style="font-size:0.8rem; color:var(--text-muted); margin-left:4px;">(원하는 4자리 숫자 지정 가능)</span>
                         </div>
                         <span id="rosterCountBadge" class="student-badge">0명 인식됨</span>
                     </div>
@@ -670,7 +670,7 @@ $baseUrl = getBaseUrl();
                     <div id="rosterWarning" class="roster-warning-msg"></div>
 
                     <div>
-                        <strong style="font-size:0.88rem; color:#475569;">실시간 인식 미리보기:</strong>
+                        <strong style="font-size:0.88rem; color:var(--text-muted);">실시간 인식 미리보기:</strong>
                         <div class="roster-preview-container">
                             <table class="roster-preview-table">
                                 <thead>
@@ -681,7 +681,7 @@ $baseUrl = getBaseUrl();
                                     </tr>
                                 </thead>
                                 <tbody id="rosterPreviewTbody">
-                                    <tr><td colspan="3" style="text-align:center; color:#94a3b8;">입력된 학생이 없습니다.</td></tr>
+                                    <tr><td colspan="3" style="text-align:center; color:var(--text-muted);">입력된 학생이 없습니다.</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -738,17 +738,17 @@ $baseUrl = getBaseUrl();
             <h3 id="kioskModalTitle">학급 키오스크 관리</h3>
 
             <!-- 학급 키오스크 비밀번호 관리 박스 -->
-            <div id="kioskPasswordBox" style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 14px; margin-bottom: 16px; text-align: left; transition: all 0.3s ease;">
+            <div id="kioskPasswordBox" style="background: var(--gray-50); border: 1.5px solid var(--border-strong); border-radius: 10px; padding: 14px; margin-bottom: 16px; text-align: left; transition: all 0.3s ease;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <span style="font-weight: 700; font-size: 0.88rem; color: #1e293b;">🔒 학급 키오스크 접속 비밀번호</span>
-                    <span id="kioskPasswordStatusBadge" style="font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #e2e8f0; color: #475569;">확인 중...</span>
+                    <span style="font-weight: 700; font-size: 0.88rem; color: var(--text);">🔒 학급 키오스크 접속 비밀번호</span>
+                    <span id="kioskPasswordStatusBadge" style="font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--border); color: var(--text-muted);">확인 중...</span>
                 </div>
-                <div id="kioskPasswordDisplayArea" style="display: none; align-items: center; justify-content: space-between; background: #ffffff; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 8px;">
-                    <span style="font-family: monospace; font-size: 1.15rem; letter-spacing: 3px; color: #334155; font-weight: 800;">●●●●</span>
+                <div id="kioskPasswordDisplayArea" style="display: none; align-items: center; justify-content: space-between; background: #ffffff; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px;">
+                    <span style="font-family: monospace; font-size: 1.15rem; letter-spacing: 3px; color: var(--text); font-weight: 800;">●●●●</span>
                     <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showKioskPasswordChangeForm()" style="padding: 4px 10px; font-size: 0.8rem; font-weight: 600;">비밀번호 변경</button>
                 </div>
                 <div id="kioskPasswordInputArea" style="display: flex; gap: 8px;">
-                    <input type="password" id="kioskClassPasswordInput" class="form-control" placeholder="비밀번호 입력 (4자리 이상)" style="flex: 1; padding: 7px 10px; font-size: 0.85rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    <input type="password" id="kioskClassPasswordInput" class="form-control" placeholder="비밀번호 입력 (4자리 이상)" style="flex: 1; padding: 7px 10px; font-size: 0.85rem; border: 1px solid var(--border-strong); border-radius: 6px;">
                     <button type="button" class="btn btn-sm btn-primary" onclick="saveKioskClassPassword()" style="padding: 7px 12px; font-size: 0.82rem; font-weight: 700; white-space: nowrap;">저장</button>
                     <button type="button" id="kioskPasswordCancelBtn" class="btn btn-sm btn-secondary" onclick="cancelKioskPasswordChange()" style="display: none; padding: 7px 10px; font-size: 0.82rem; white-space: nowrap;">취소</button>
                 </div>
@@ -757,7 +757,7 @@ $baseUrl = getBaseUrl();
 
             <!-- 발급된 키오스크 ID 목록 -->
             <div style="text-align: left; margin-bottom: 8px;">
-                <span style="font-weight: 700; font-size: 0.88rem; color: #1e293b;">📱 발급된 키오스크 ID</span>
+                <span style="font-weight: 700; font-size: 0.88rem; color: var(--text);">📱 발급된 키오스크 ID</span>
             </div>
             <div id="kioskListContainer" style="max-height: 200px; overflow-y: auto; margin-bottom: 16px; text-align: left;"></div>
 
@@ -789,22 +789,22 @@ $baseUrl = getBaseUrl();
     <!-- 구글 드라이브 & 작업 폴더 설정 모달 -->
     <div class="modal" id="driveSettingsModal">
         <div class="modal-content">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-bottom:1px solid #f1f5f9; padding-bottom:10px;">
-                <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-bottom:1px solid var(--gray-100); padding-bottom:10px;">
+                <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:var(--gray-900); display:flex; align-items:center; gap:8px;">
                     <span>📁</span> 구글 드라이브 & 폴더 설정
                 </h3>
-                <button type="button" onclick="closeModal('driveSettingsModal')" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#64748b;">&times;</button>
+                <button type="button" onclick="closeModal('driveSettingsModal')" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--text-muted);">&times;</button>
             </div>
 
             <?php if ($isGoogleConnected): ?>
-                <div style="background:#f8fafc; padding:15px; border-radius:10px; border:1px solid #e2e8f0; font-size:0.9rem; line-height:1.8;">
+                <div style="background:var(--gray-50); padding:15px; border-radius:10px; border:1px solid var(--border); font-size:0.9rem; line-height:1.8;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="color:#64748b; font-weight:600;">연동 상태:</span>
+                        <span style="color:var(--text-muted); font-weight:600;">연동 상태:</span>
                         <span style="color:#16a34a; font-weight:700;">✅ 정상 연동됨</span>
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
-                        <span style="color:#64748b; font-weight:600;">현재 작업 폴더:</span>
-                        <a href="<?= e($driveUrl) ?>" target="_blank" class="google-path-link" style="font-weight:700; color:#2563eb; text-decoration:underline;">
+                        <span style="color:var(--text-muted); font-weight:600;">현재 작업 폴더:</span>
+                        <a href="<?= e($driveUrl) ?>" target="_blank" class="google-path-link" style="font-weight:700; color:var(--primary); text-decoration:underline;">
                             <?= e($fullPath) ?> ↗
                         </a>
                     </div>
@@ -812,13 +812,13 @@ $baseUrl = getBaseUrl();
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
                     <a href="/api/google/disconnect.php" class="btn btn-sm btn-outline-danger" onclick="return confirm('구글 드라이브 연결을 해제하시겠습니까?');">🔌 연동 해제</a>
                     <div style="display:flex; gap:8px;">
-                        <button type="button" class="btn btn-sm btn-outline" onclick="closeModal('driveSettingsModal'); openFolderModal();">⚙️ 작업 폴더 변경</button>
-                        <button type="button" class="btn btn-sm btn-primary" onclick="closeModal('driveSettingsModal')">닫기</button>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="closeModal('driveSettingsModal'); openFolderModal();">⚙️ 작업 폴더 변경</button>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="closeModal('driveSettingsModal')">닫기</button>
                     </div>
                 </div>
             <?php else: ?>
-                <div style="background:#f8fafc; padding:25px; border-radius:10px; text-align:center; border:1px dashed #cbd5e1;">
-                    <p style="color:#64748b; margin-bottom:15px; line-height:1.5;">구글 드라이브를 연동하면 채점 결과가 학급별 시트에 저장됩니다.</p>
+                <div style="background:var(--gray-50); padding:25px; border-radius:10px; text-align:center; border:1px dashed var(--border-strong);">
+                    <p style="color:var(--text-muted); margin-bottom:15px; line-height:1.5;">구글 드라이브를 연동하면 채점 결과가 학급별 시트에 저장됩니다.</p>
                     <a href="<?= $googleAuthUrl ?>" class="btn btn-primary">구글 계정 연동하기</a>
                 </div>
             <?php endif; ?>
@@ -842,15 +842,15 @@ $baseUrl = getBaseUrl();
         <div class="modal-content share-modal-content">
             <div class="share-sheet-header">
                 <div>
-                    <h3 id="shareModalExamTitle" style="margin:0; font-size:1.15rem; font-weight:800; color:#0f172a;">📱 학생 개별 제출 안내</h3>
+                    <h3 id="shareModalExamTitle" style="margin:0; font-size:1.15rem; font-weight:800; color:var(--gray-900);">📱 학생 개별 제출 안내</h3>
                 </div>
-                <button type="button" onclick="closeModal('studentShareModal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#94a3b8; line-height:1;">&times;</button>
+                <button type="button" onclick="closeModal('studentShareModal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text-muted); line-height:1;">&times;</button>
             </div>
 
             <!-- QR 코드 렌더링 영역 -->
             <div class="share-qr-box">
                 <div id="shareSheetQrcodeContainer" style="display:flex; justify-content:center; align-items:center; min-height:170px;"></div>
-                <p style="margin:10px 0 0 0; font-size:0.82rem; font-weight:700; color:#475569;">스마트폰/태블릿 카메라로 QR을 스캔하세요</p>
+                <p style="margin:10px 0 0 0; font-size:0.82rem; font-weight:700; color:var(--text-muted);">스마트폰/태블릿 카메라로 QR을 스캔하세요</p>
             </div>
 
             <!-- 액션 버튼 그리드 -->
@@ -870,15 +870,15 @@ $baseUrl = getBaseUrl();
         <div class="modal-content share-modal-content">
             <div class="share-sheet-header">
                 <div>
-                    <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#0f172a;">📱 교사 모바일 기기로 촬영하세요</h3>
-                    <p style="margin:4px 0 0 0; font-size:0.83rem; color:#64748b;">현재 PC에서 접속 중입니다. 스마트폰·태블릿으로 스캔하면 교사 일괄 촬영 화면으로 바로 연결됩니다.</p>
+                    <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:var(--gray-900);">📱 교사 모바일 기기로 촬영하세요</h3>
+                    <p style="margin:4px 0 0 0; font-size:0.83rem; color:var(--text-muted);">현재 PC에서 접속 중입니다. 스마트폰·태블릿으로 스캔하면 교사 일괄 촬영 화면으로 바로 연결됩니다.</p>
                 </div>
-                <button type="button" onclick="closeModal('bulkPcGuideModal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#94a3b8; line-height:1;">&times;</button>
+                <button type="button" onclick="closeModal('bulkPcGuideModal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text-muted); line-height:1;">&times;</button>
             </div>
 
             <div class="share-qr-box">
                 <div id="bulkPcQrContainer" style="display:flex; justify-content:center; align-items:center; min-height:170px;"></div>
-                <p style="margin:10px 0 0 0; font-size:0.82rem; font-weight:700; color:#475569;">교사용 스마트폰/태블릿 카메라로 QR을 스캔하세요</p>
+                <p style="margin:10px 0 0 0; font-size:0.82rem; font-weight:700; color:var(--text-muted);">교사용 스마트폰/태블릿 카메라로 QR을 스캔하세요</p>
             </div>
 
             <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
@@ -927,7 +927,7 @@ $baseUrl = getBaseUrl();
                         text: bulkUrl,
                         width: 170,
                         height: 170,
-                        colorDark: '#0f172a',
+                        colorDark: '#26231e' /* --gray-900 */,
                         colorLight: '#ffffff',
                         correctLevel: QRCode.CorrectLevel.M
                     });
