@@ -19,9 +19,22 @@ $errorMessage = '';
 
 // POST 처리: 단일 이미지 레거시 전송 및 AJAX 멀티파트 전송 통합 처리
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $title = trim($_POST['title'] ?? '');
     $isAjax = (!empty($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
            || (!empty($_POST['is_ajax']));
+
+    // post_max_size 초과 시 PHP가 $_POST와 $_FILES를 모두 비움
+    $contentLength = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+    if ($contentLength > 0 && empty($_POST) && empty($_FILES)) {
+        $err = "업로드 용량이 서버 허용 한도(post_max_size)를 초과했습니다. (전송 크기: " . round($contentLength / 1048576, 1) . "MB)";
+        if ($isAjax) {
+            if (ob_get_length()) ob_clean();
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['success' => false, 'error' => $err], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $errorMessage = $err;
+    } else {
+    $title = trim($_POST['title'] ?? '');
 
     if (!$title) {
         if ($isAjax) {
@@ -40,6 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pagesData = [];
         $firstWebPath = '';
         $pageCount = (int)($_POST['page_count'] ?? 0);
+        $uploadErrDetail = '';
 
         // 1. 다중 페이지 멀티파트 수신 (page_file_0, page_file_1 ...)
         if ($pageCount > 0) {
@@ -47,6 +61,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             for ($i = 0; $i < $pageCount; $i++) {
                 $fileKey = "page_file_{$i}";
+                if (isset($_FILES[$fileKey]) && $_FILES[$fileKey]['error'] !== UPLOAD_ERR_OK) {
+                    $errCode = (int)$_FILES[$fileKey]['error'];
+                    if ($errCode === UPLOAD_ERR_INI_SIZE || $errCode === UPLOAD_ERR_FORM_SIZE) {
+                        $uploadErrDetail = ($i + 1) . "쪽 이미지 파일 크기가 서버 단일 파일 제한(upload_max_filesize)을 초과했습니다.";
+                    } else {
+                        $uploadErrDetail = ($i + 1) . "쪽 파일 업로드 오류(코드: {$errCode})가 발생했습니다.";
+                    }
+                }
                 if (isset($_FILES[$fileKey]) && $_FILES[$fileKey]['error'] === UPLOAD_ERR_OK) {
                     $ext = strtolower(pathinfo($_FILES[$fileKey]['name'], PATHINFO_EXTENSION)) ?: 'jpg';
                     if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) $ext = 'jpg';
@@ -105,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (empty($pagesData) || empty($firstWebPath)) {
-            $err = "유효한 평가지 파일이 업로드되지 않았습니다.";
+            $err = $uploadErrDetail ?: "유효한 평가지 파일이 업로드되지 않았습니다.";
             if ($isAjax) {
                 if (ob_get_length()) ob_clean();
                 header('Content-Type: application/json; charset=utf-8');
@@ -207,6 +229,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header("Location: /views/templates/editor.php?id=" . $templateId . ($autoAiExtracted ? '&ai=1' : ''));
             exit;
         }
+    }
     }
 }
 ?>
@@ -660,7 +683,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="error"><?= e($errorMessage) ?></div>
         <?php endif; ?>
 
-        <form id="uploadForm" action="" method="POST" enctype="multipart/form-data">
+        <form id="uploadForm" action="" method="POST" enctype="multipart/form-data" onsubmit="event.preventDefault(); submitTemplate();">
             <input type="hidden" name="is_ajax" value="1">
             <div class="form-group">
                 <label for="title">평가지 제목</label>
@@ -1421,7 +1444,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
 
                     // 안정적인 toBlob (서버 전송용) 및 toDataURL (클라이언트 UI 프리뷰용) 생성
-                    const blob = await new Promise(r => offCanvas.toBlob(r, 'image/jpeg', 0.90));
+                    let blob = await new Promise(r => offCanvas.toBlob(r, 'image/jpeg', 0.85));
+                    if (blob && blob.size > 1500000) {
+                        blob = await new Promise(r => offCanvas.toBlob(r, 'image/jpeg', 0.72));
+                    }
                     const dataUrl = offCanvas.toDataURL('image/jpeg', 0.80);
 
                     examPagesQueue.push({
@@ -1627,6 +1653,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 const response = await fetch('/views/templates/upload.php', {
                     method: 'POST',
+                    headers: { 'Accept': 'application/json' },
                     body: formData
                 });
 
