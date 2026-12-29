@@ -434,7 +434,7 @@ $baseUrl = getBaseUrl();
                                                 <a href="/views/input/pdf.php?assign_id=<?= $aId ?>" class="btn-collect-pdf" title="학급별 스캔 PDF 일괄 등록">
                                                     <span>📄</span> PDF 일괄 등록
                                                 </a>
-                                                <a href="/views/input/bulk.php?assign_id=<?= $aId ?>" class="btn-collect-scan" title="교사 카메라 일괄 촬영">
+                                                <a href="/views/input/bulk.php?assign_id=<?= $aId ?>" class="btn-collect-scan" onclick="return handleBulkCaptureClick(event, <?= $aId ?>)" title="교사 카메라 일괄 촬영">
                                                     <span>📷</span> 교사 일괄 촬영
                                                 </a>
                                                 <button type="button" class="btn-collect-share" onclick="openShareSheet(<?= $aId ?>, '<?= htmlspecialchars(addslashes($a['template_title']), ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars(addslashes($a['class_name']), ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars($singleInputUrl, ENT_QUOTES, 'UTF-8') ?>')">
@@ -562,7 +562,7 @@ $baseUrl = getBaseUrl();
                                         </a>
 
                                         <!-- Track 1: 교사 일괄 연속 촬영 -->
-                                        <a href="/views/input/bulk.php?assign_id=<?= $aId ?>" class="track-btn track-teacher">
+                                        <a href="/views/input/bulk.php?assign_id=<?= $aId ?>" class="track-btn track-teacher" onclick="return handleBulkCaptureClick(event, <?= $aId ?>)">
                                             <span class="track-icon">📷</span>
                                             <span class="track-title">교사 일괄 촬영</span>
                                             <span class="track-sub">선생님이 연속 스캔</span>
@@ -858,6 +858,83 @@ $baseUrl = getBaseUrl();
         </div>
     </div>
 
+    <!-- [신규] PC에서 교사 일괄 촬영 클릭 시 모바일/태블릿 QR 이어하기 안내 모달 -->
+    <div class="modal" id="bulkPcGuideModal" style="align-items: center;" onclick="if(event.target === this) closeModal('bulkPcGuideModal')">
+        <div class="modal-content share-modal-content">
+            <div class="share-sheet-header">
+                <div>
+                    <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#0f172a;">📱 교사 모바일 기기로 촬영하세요</h3>
+                    <p style="margin:4px 0 0 0; font-size:0.83rem; color:#64748b;">현재 PC에서 접속 중입니다. 스마트폰·태블릿으로 스캔하면 교사 일괄 촬영 화면으로 바로 연결됩니다.</p>
+                </div>
+                <button type="button" onclick="closeModal('bulkPcGuideModal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#94a3b8; line-height:1;">&times;</button>
+            </div>
+
+            <div class="share-qr-box">
+                <div id="bulkPcQrContainer" style="display:flex; justify-content:center; align-items:center; min-height:170px;"></div>
+                <p style="margin:10px 0 0 0; font-size:0.82rem; font-weight:700; color:#475569;">교사용 스마트폰/태블릿 카메라로 QR을 스캔하세요</p>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+                <a id="bulkPcContinueBtn" href="#" class="btn btn-primary" style="text-align:center; text-decoration:none; font-weight:700; padding:12px; font-size:0.9rem;">
+                    💻 이 PC 카메라(웹캠/실물화상기)로 계속하기
+                </a>
+                <a id="bulkPcPdfBtn" href="#" class="btn btn-secondary" style="text-align:center; text-decoration:none; font-weight:700; padding:11px; font-size:0.88rem;">
+                    📄 스캔 PDF 일괄 등록으로 이동
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function isMobileOrTabletDevice() {
+            const ua = navigator.userAgent || '';
+            if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+                return true;
+            }
+            if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) {
+                return true;
+            }
+            return false;
+        }
+
+        function handleBulkCaptureClick(event, assignId) {
+            if (isMobileOrTabletDevice()) {
+                return true;
+            }
+            event.preventDefault();
+
+            const bulkUrl = window.location.origin + '/views/input/bulk.php?assign_id=' + encodeURIComponent(assignId);
+            const pdfUrl  = '/views/input/pdf.php?assign_id=' + encodeURIComponent(assignId);
+
+            const qrEl = document.getElementById('bulkPcQrContainer');
+            if (qrEl) {
+                qrEl.innerHTML = '';
+                if (typeof QRCode !== 'undefined') {
+                    new QRCode(qrEl, {
+                        text: bulkUrl,
+                        width: 170,
+                        height: 170,
+                        colorDark: '#0f172a',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                }
+            }
+
+            const continueBtn = document.getElementById('bulkPcContinueBtn');
+            const pdfBtn      = document.getElementById('bulkPcPdfBtn');
+            if (continueBtn) continueBtn.href = '/views/input/bulk.php?assign_id=' + encodeURIComponent(assignId);
+            if (pdfBtn)      pdfBtn.href = pdfUrl;
+
+            if (typeof openModal === 'function') {
+                openModal('bulkPcGuideModal');
+            } else {
+                const modal = document.getElementById('bulkPcGuideModal');
+                if (modal) modal.style.display = 'flex';
+            }
+            return false;
+        }
+    </script>
     <script src="/public/assets/js/dashboard.js?v=<?= file_exists(APP_ROOT . '/public/assets/js/dashboard.js') ? filemtime(APP_ROOT . '/public/assets/js/dashboard.js') : time() ?>"></script>
 </body>
 </html>
