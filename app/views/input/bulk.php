@@ -12,6 +12,10 @@
 
 require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/auth.php';
+require_once APP_ROOT . '/includes/common/utils.php';
+require_once APP_ROOT . '/includes/common/privacy_helper.php';
+require_once APP_ROOT . '/includes/common/upstage.php';
+require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
 
@@ -22,10 +26,14 @@ $className = '';
 $totalPages = 1;
 $templatePages = [];
 $privacyMaskRois = [];
+$classSalt = '';
+$classId = 0;
+$sheetId = null;
 
 if ($assignId) {
     $stmt = $pdo->prepare("
-        SELECT a.class_id, a.template_id, t.title as template_title, t.pages_data, t.privacy_mask_data, t.image_path, c.class_name 
+        SELECT a.class_id, a.template_id, t.title as template_title, t.pages_data, t.privacy_mask_data, t.image_path,
+               c.class_name, c.sheet_id, c.class_salt
         FROM assignments a
         JOIN templates t ON a.template_id = t.id
         JOIN classes c ON a.class_id = c.id
@@ -38,24 +46,66 @@ if ($assignId) {
         $examTitle = $assignment['template_title'];
         $className = $assignment['class_name'];
         $classId   = (int)$assignment['class_id'];
+        $sheetId   = $assignment['sheet_id'] ?? null;
+        $classSalt = !empty($assignment['class_salt']) ? $assignment['class_salt'] : ($classId > 0 ? getOrCreateClassSalt($pdo, $classId) : '');
         
         $templatePages = json_decode($assignment['pages_data'] ?? '[]', true) ?: [];
         $totalPages = count($templatePages) > 0 ? count($templatePages) : 1;
 
-        require_once APP_ROOT . '/includes/common/upstage.php';
         $privacyMaskRois = getOrDetectPrivacyMaskRois($pdo, (int)$assignment['template_id'], $assignment);
         
-        $stuStmt = $pdo->prepare("SELECT id, student_hash FROM students WHERE class_id = :class_id AND is_active = 1 ORDER BY order_index ASC, student_hash ASC");
+        $stuStmt = $pdo->prepare("SELECT id, student_hash FROM students WHERE class_id = :class_id AND is_active = 1 ORDER BY order_index ASC, id ASC");
         $stuStmt->execute(['class_id' => $classId]);
         $studentsList = $stuStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // 구글 스프레드시트에서 실시간 학생 실명 조회 (Phase 3 제로-지식 조인)
+        $studentNameLookup = [];
+        if (!empty($sheetId)) {
+            $token = getValidAccessToken($pdo, $userId);
+            if ($token) {
+                $url = 'https://sheets.googleapis.com/v4/spreadsheets/' . urlencode($sheetId) . '/values/A5:B55';
+                $ch = curl_init($url);
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $token],
+                    CURLOPT_TIMEOUT        => 8,
+                    CURLOPT_SSL_VERIFYPEER => false
+                ]);
+                $response = curl_exec($ch);
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+
+                if ($httpCode === 200) {
+                    $sheetData = json_decode($response, true);
+                    $values = $sheetData['values'] ?? [];
+                    foreach ($values as $row) {
+                        $sName = trim($row[0] ?? '');
+                        if (empty($sName)) continue;
+                        $sHash = makeStudentHash($classSalt, $sName);
+                        $studentNameLookup[$sHash] = $sName;
+                    }
+                    if (!empty($studentNameLookup)) {
+                        $_SESSION['sheet_student_names'][$classId] = $studentNameLookup;
+                    }
+                }
+            }
+        }
+        if (empty($studentNameLookup) && !empty($_SESSION['sheet_student_names'][$classId])) {
+            $studentNameLookup = $_SESSION['sheet_student_names'][$classId];
+        }
         
+        $seq = 1;
         foreach ($studentsList as $stu) {
+            $sHash = $stu['student_hash'] ?? '';
+            $sName = $studentNameLookup[$sHash] ?? ('학생 ' . $seq);
             $studentsArray[] = [
-                'student_id' => (int)$stu['id'],
-                'student_hash' => $stu['student_hash'],
-                'status'     => 'pending',
-                'images'     => []
+                'student_id'   => (int)$stu['id'],
+                'student_hash' => $sHash,
+                'name'         => $sName,
+                'status'       => 'pending',
+                'images'       => []
             ];
+            $seq++;
         }
     }
 }
