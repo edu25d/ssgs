@@ -10,6 +10,144 @@ require_once APP_ROOT . '/includes/common/response.php';
 require_once APP_ROOT . '/includes/grading/objective.php';
 require_once APP_ROOT . '/includes/common/gemini_matching.php';
 
+/**
+ * 저해상도 1D 수평/수직 잉크 투영 프로필 생성 (인쇄·스캔 오프셋 정렬용)
+ * - 상하좌우 3% 테두리 및 excludeNormBoxes(1쪽 개인정보 마스킹 영역) 제외
+ */
+function buildAlignmentProjection($gdImg, int $projW, int $projH, array $excludeNormBoxes = []): array
+{
+    $srcW = imagesx($gdImg);
+    $srcH = imagesy($gdImg);
+    $small = imagecreatetruecolor($projW, $projH);
+    imagecopyresampled($small, $gdImg, 0, 0, 0, 0, $projW, $projH, $srcW, $srcH);
+
+    $marginX = max(2, (int)round($projW * 0.03));
+    $marginY = max(2, (int)round($projH * 0.03));
+
+    $exPx = [];
+    foreach ($excludeNormBoxes as $box) {
+        $exPx[] = [
+            'x1' => (int)floor(($box['x1'] ?? 0) * $projW),
+            'y1' => (int)floor(($box['y1'] ?? 0) * $projH),
+            'x2' => (int)ceil(($box['x2'] ?? 0) * $projW),
+            'y2' => (int)ceil(($box['y2'] ?? 0) * $projH),
+        ];
+    }
+
+    $projX = array_fill(0, $projW, 0.0);
+    $projY = array_fill(0, $projH, 0.0);
+
+    for ($y = $marginY; $y < $projH - $marginY; $y++) {
+        for ($x = $marginX; $x < $projW - $marginX; $x++) {
+            $skip = false;
+            foreach ($exPx as $eb) {
+                if ($x >= $eb['x1'] && $x <= $eb['x2'] && $y >= $eb['y1'] && $y <= $eb['y2']) {
+                    $skip = true;
+                    break;
+                }
+            }
+            if ($skip) continue;
+
+            $rgb = imagecolorat($small, $x, $y);
+            $r = ($rgb >> 16) & 0xFF;
+            $g = ($rgb >> 8) & 0xFF;
+            $b = $rgb & 0xFF;
+            $lum = 0.299 * $r + 0.587 * $g + 0.114 * $b;
+            if ($lum < 220) {
+                $ink = 220.0 - $lum;
+                $projX[$x] += $ink;
+                $projY[$y] += $ink;
+            }
+        }
+    }
+
+    imagedestroy($small);
+    return ['w' => $projW, 'h' => $projH, 'projX' => $projX, 'projY' => $projY];
+}
+
+/**
+ * 1차원 투영 벡터 간 정규화 교차상관(NCC)으로 최적 이동량(shift) 탐색
+ */
+function computeBestShift1D(array $tplVec, array $scanVec, int $maxShift): array
+{
+    $n = count($tplVec);
+    $bestShift = 0;
+    $bestCorr = -1.0;
+    $zeroCorr = 0.0;
+
+    $startIdx = $maxShift + 2;
+    $endIdx   = $n - $maxShift - 2;
+    if ($endIdx <= $startIdx + 10) {
+        return ['shift' => 0, 'bestCorr' => 0.0, 'zeroCorr' => 0.0];
+    }
+
+    for ($s = -$maxShift; $s <= $maxShift; $s++) {
+        $sumA = 0.0; $sumB = 0.0;
+        $cnt = $endIdx - $startIdx;
+        for ($i = $startIdx; $i < $endIdx; $i++) {
+            $sumA += $tplVec[$i];
+            $sumB += $scanVec[$i + $s];
+        }
+        $meanA = $sumA / $cnt;
+        $meanB = $sumB / $cnt;
+
+        $num = 0.0; $denA = 0.0; $denB = 0.0;
+        for ($i = $startIdx; $i < $endIdx; $i++) {
+            $da = $tplVec[$i] - $meanA;
+            $db = $scanVec[$i + $s] - $meanB;
+            $num  += $da * $db;
+            $denA += $da * $da;
+            $denB += $db * $db;
+        }
+        $den = sqrt($denA * $denB);
+        $corr = ($den > 1e-6) ? ($num / $den) : 0.0;
+
+        if ($s === 0) {
+            $zeroCorr = $corr;
+        }
+        if ($corr > $bestCorr) {
+            $bestCorr = $corr;
+            $bestShift = $s;
+        }
+    }
+
+    return ['shift' => $bestShift, 'bestCorr' => $bestCorr, 'zeroCorr' => $zeroCorr];
+}
+
+/**
+ * 템플릿 원본 프로필 대비 스캔 이미지의 페이지 전체 (dx, dy) 오프셋(템플릿 좌표 기준) 추정
+ */
+function estimatePageAlignmentOffset(?array $tplProfile, $scanImg, float $tplW, float $tplH, array $excludeNormBoxes = []): array
+{
+    if (!$tplProfile || !$scanImg || $tplW <= 0 || $tplH <= 0) {
+        return ['dx' => 0.0, 'dy' => 0.0];
+    }
+
+    $projW = $tplProfile['w'];
+    $projH = $tplProfile['h'];
+    $scanProfile = buildAlignmentProjection($scanImg, $projW, $projH, $excludeNormBoxes);
+
+    $maxShiftX = max(4, (int)round($projW * 0.04)); // 가로 ±4%
+    $maxShiftY = max(6, (int)round($projH * 0.08)); // 세로 ±8%
+
+    $resX = computeBestShift1D($tplProfile['projX'], $scanProfile['projX'], $maxShiftX);
+    $resY = computeBestShift1D($tplProfile['projY'], $scanProfile['projY'], $maxShiftY);
+
+    $dxProj = 0;
+    if ($resX['bestCorr'] >= 0.35 && ($resX['bestCorr'] - $resX['zeroCorr'] >= 0.02 || $resX['bestCorr'] >= 0.55)) {
+        $dxProj = $resX['shift'];
+    }
+    $dyProj = 0;
+    if ($resY['bestCorr'] >= 0.35 && ($resY['bestCorr'] - $resY['zeroCorr'] >= 0.02 || $resY['bestCorr'] >= 0.55)) {
+        $dyProj = $resY['shift'];
+    }
+
+    return [
+        'dx' => $dxProj * ($tplW / (float)$projW),
+        'dy' => $dyProj * ($tplH / (float)$projH)
+    ];
+}
+
 // [함수] 정답 유형 판별
 function getAttributeFromAnswer($ans) {
     $isChar = preg_match('/[ㄱ-ㅎ]/u', $ans);
@@ -106,7 +244,7 @@ try {
     }
 
     $stmt = $pdo->prepare("
-        SELECT a.template_id, a.exam_name, c.class_name, t.roi_data, t.pages_data, t.image_path 
+        SELECT a.template_id, a.exam_name, c.class_name, t.roi_data, t.pages_data, t.privacy_mask_data, t.image_path 
         FROM assignments a 
         JOIN templates t ON a.template_id = t.id 
         LEFT JOIN classes c ON a.class_id = c.id 
@@ -140,6 +278,52 @@ try {
                 $tplPageDims[1] = ['w' => (int)$sz[0], 'h' => (int)$sz[1]];
             }
         }
+    }
+
+    // 1쪽 개인정보 마스킹 영역(정규화 좌표) 추출 -> 정렬 매칭 시 마스킹 박스에 끌려가지 않도록 제외
+    $privacyMaskList = json_decode($assignment['privacy_mask_data'] ?? '[]', true) ?: [];
+    $tplPageExcludeBoxes = [];
+    $tpl1W = (float)($tplPageDims[1]['w'] ?? 1200);
+    $tpl1H = (float)($tplPageDims[1]['h'] ?? 1700);
+    foreach ($privacyMaskList as $mRoi) {
+        $mp = (int)($mRoi['page'] ?? 1);
+        if ($mp === 1 && isset($mRoi['x'], $mRoi['y'], $mRoi['w'], $mRoi['h']) && $tpl1W > 0 && $tpl1H > 0) {
+            $tplPageExcludeBoxes[1][] = [
+                'x1' => max(0.0, ((float)$mRoi['x'] - 10) / $tpl1W),
+                'y1' => max(0.0, ((float)$mRoi['y'] - 10) / $tpl1H),
+                'x2' => min(1.0, ((float)$mRoi['x'] + (float)$mRoi['w'] + 10) / $tpl1W),
+                'y2' => min(1.0, ((float)$mRoi['y'] + (float)$mRoi['h'] + 10) / $tpl1H),
+            ];
+        }
+    }
+
+    // 템플릿 페이지별 투영 프로필 1회 사전 생성 (학생 루프 외부 캐싱)
+    $tplPageProfiles = [];
+    $tplImagePaths = [];
+    foreach ($templatePages as $p) {
+        $pNum = (int)($p['page_num'] ?? 1);
+        if (!empty($p['image_path'])) {
+            $tplImagePaths[$pNum] = $p['image_path'];
+        }
+    }
+    if (empty($tplImagePaths[1]) && !empty($assignment['image_path'])) {
+        $tplImagePaths[1] = $assignment['image_path'];
+    }
+    foreach ($tplImagePaths as $pNum => $relPath) {
+        $fullTplPath = APP_ROOT . $relPath;
+        if (!file_exists($fullTplPath)) continue;
+        $tplBytes = @file_get_contents($fullTplPath);
+        if (!$tplBytes) continue;
+        $tplGd = @imagecreatefromstring($tplBytes);
+        if (!$tplGd) continue;
+        $tw = imagesx($tplGd);
+        $th = imagesy($tplGd);
+        if ($tw > 0 && $th > 0) {
+            $projW = 220;
+            $projH = max(100, (int)round($projW * ($th / (float)$tw)));
+            $tplPageProfiles[$pNum] = buildAlignmentProjection($tplGd, $projW, $projH, $tplPageExcludeBoxes[$pNum] ?? []);
+        }
+        imagedestroy($tplGd);
     }
 
     // ==========================================
@@ -210,6 +394,21 @@ try {
 
         $teacherReviewItems = [];
         $aiGradingItems = [];
+        $itemCurrentRois = [];
+
+        // 학생 페이지별 템플릿 대비 자동 정렬 오프셋(dx, dy) 1회 계산
+        $pageAlignOffsets = [];
+        foreach ($pageImages as $pNum => $pImg) {
+            $tW = (float)($tplPageDims[$pNum]['w'] ?? ($tplPageDims[1]['w'] ?? 1200));
+            $tH = (float)($tplPageDims[$pNum]['h'] ?? ($tplPageDims[1]['h'] ?? 1700));
+            $pageAlignOffsets[$pNum] = estimatePageAlignmentOffset(
+                $tplPageProfiles[$pNum] ?? null,
+                $pImg,
+                $tW,
+                $tH,
+                $tplPageExcludeBoxes[$pNum] ?? []
+            );
+        }
 
         // 크롭 진행 루프 (문항별 소속 페이지 라우팅 크롭)
         foreach ($roiList as $idx => $roi) {
@@ -236,10 +435,16 @@ try {
             $targetRoi = $roi['ans_roi'] ?? $roi['num_roi'] ?? $roi;
             if (!isset($targetRoi['x'], $targetRoi['y'], $targetRoi['w'], $targetRoi['h'])) continue;
 
+            // 페이지 자동 정렬 오프셋(템플릿 좌표 기준) 반영
+            $alignDx = (float)($pageAlignOffsets[$targetPage]['dx'] ?? 0.0);
+            $alignDy = (float)($pageAlignOffsets[$targetPage]['dy'] ?? 0.0);
+            $adjTplX = (float)$targetRoi['x'] + $alignDx;
+            $adjTplY = (float)$targetRoi['y'] + $alignDy;
+
             $w = $targetRoi['w'] * $scaleX;
             $h = $targetRoi['h'] * $scaleY;
-            $cx = ($targetRoi['x'] * $scaleX) + ($w / 2);
-            $cy = ($targetRoi['y'] * $scaleY) + ($h / 2);
+            $cx = ($adjTplX * $scaleX) + ($w / 2);
+            $cy = ($adjTplY * $scaleY) + ($h / 2);
             
             $newW = $w * 1.15;
             $newH = $h * 1.30;
@@ -247,6 +452,14 @@ try {
             $newY = max(0, min($cy - ($newH / 2), $imgH - 10));
             $newW = max(10, min($newW, $imgW - $newX));
             $newH = max(10, min($newH, $imgH - $newY));
+
+            // 검수 화면 동적 확장(expand_crop.php)과 기준점 일치를 위해 실제 적용된 템플릿 좌표 저장
+            $itemCurrentRois[$itemId] = [
+                'x' => round($newX / $scaleX, 2),
+                'y' => round($newY / $scaleY, 2),
+                'w' => round($newW / $scaleX, 2),
+                'h' => round($newH / $scaleY, 2)
+            ];
 
             $cropRes = @imagecrop($srcImage, ['x' => (int)$newX, 'y' => (int)$newY, 'width' => (int)$newW, 'height' => (int)$newH]);
             if ($cropRes === false) {
@@ -342,6 +555,10 @@ try {
                 $pNum = (int)($rItem['page'] ?? 1);
                 $rItem['image_path'] = $pageOriginalUrls[$pNum] ?? $primaryOriginalUrl;
             }
+            $rKey = (string)($rItem['display_num'] ?? ($rItem['id'] ?? ($rItem['item_id'] ?? '')));
+            if ($rKey !== '' && isset($itemCurrentRois[$rKey])) {
+                $rItem['current_roi'] = $itemCurrentRois[$rKey];
+            }
         }
         unset($rItem);
 
@@ -376,7 +593,8 @@ try {
             'initial_ai_grading_items' => $initialAiGradingItems,
             'has_teacher_review_items' => $hasTeacherReviewItems,
             'local_original_url'       => $primaryOriginalUrl,
-            'page_original_urls'       => $pageOriginalUrls
+            'page_original_urls'       => $pageOriginalUrls,
+            'item_current_rois'        => $itemCurrentRois
         ];
     }
 
@@ -423,6 +641,7 @@ try {
         $hasTeacherReviewItems   = $task['has_teacher_review_items'];
         $localOriginalUrl        = $task['local_original_url'];
         $pageOriginalUrls        = $task['page_original_urls'] ?? [1 => $localOriginalUrl];
+        $itemCurrentRois         = $task['item_current_rois'] ?? [];
 
         $matchingLineItems = [];
         $pureAiGradingItems = [];
@@ -503,6 +722,10 @@ try {
             if (empty($rItem['image_path'])) {
                 $pNum = (int)($rItem['page'] ?? 1);
                 $rItem['image_path'] = $pageOriginalUrls[$pNum] ?? $localOriginalUrl;
+            }
+            $rKey = (string)($rItem['display_num'] ?? ($rItem['id'] ?? ($rItem['item_id'] ?? '')));
+            if ($rKey !== '' && isset($itemCurrentRois[$rKey])) {
+                $rItem['current_roi'] = $itemCurrentRois[$rKey];
             }
         }
         unset($rItem);
