@@ -1444,10 +1444,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
 
                     // 안정적인 toBlob (서버 전송용) 및 toDataURL (클라이언트 UI 프리뷰용) 생성
-                    let blob = await new Promise(r => offCanvas.toBlob(r, 'image/jpeg', 0.85));
-                    if (blob && blob.size > 1500000) {
-                        blob = await new Promise(r => offCanvas.toBlob(r, 'image/jpeg', 0.72));
-                    }
+                    const blob = await new Promise(r => offCanvas.toBlob(r, 'image/jpeg', 0.90));
                     const dataUrl = offCanvas.toDataURL('image/jpeg', 0.80);
 
                     examPagesQueue.push({
