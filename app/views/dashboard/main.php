@@ -164,23 +164,34 @@ $baseUrl = getBaseUrl();
     <div id="toast">알림</div>
 
     <div class="dashboard-container">
+        <?php if (isDemoUser()): ?>
+        <div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:12px 16px; border-radius:12px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:0.9rem;">
+            <div>
+                <strong>👀 체험용 데모 모드 (읽기 전용)</strong> — 샘플 학급과 채점 검수 화면을 자유롭게 둘러보실 수 있습니다. (저장·삭제·AI 채점 실행은 제한됩니다)
+            </div>
+            <a href="/api/auth/logout.php" style="background:#1d4ed8; color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:700; font-size:0.84rem;">데모 종료</a>
+        </div>
+        <?php endif; ?>
+
         <!-- 상단 헤더 바 (슬림 & 미니멀) -->
         <header class="header-bar">
             <h1 class="header-title">
                 👩‍🏫 <?= e($user['name'] ?? '선생님') ?> 선생님의 대시보드
             </h1>
             <div class="header-actions">
-                <?php if ($isGoogleConnected): ?>
-                    <button type="button" class="header-drive-btn" onclick="openModal('driveSettingsModal')" title="구글 드라이브 작업 폴더 설정">
-                        <span>📁</span> 드라이브 설정
-                    </button>
-                <?php else: ?>
-                    <a href="<?= $googleAuthUrl ?>" class="header-drive-btn not-connected" title="구글 계정 연동하기">
-                        <span>📁</span> 드라이브 연동
-                    </a>
+                <?php if (!isDemoUser()): ?>
+                    <?php if ($isGoogleConnected): ?>
+                        <button type="button" class="header-drive-btn" onclick="openModal('driveSettingsModal')" title="구글 드라이브 작업 폴더 설정">
+                            <span>📁</span> 드라이브 설정
+                        </button>
+                    <?php else: ?>
+                        <a href="<?= $googleAuthUrl ?>" class="header-drive-btn not-connected" title="구글 계정 연동하기">
+                            <span>📁</span> 드라이브 연동
+                        </a>
+                    <?php endif; ?>
+                    <span class="header-sep">·</span>
                 <?php endif; ?>
-                <span class="header-sep">·</span>
-                <a href="/api/auth/logout.php" class="header-logout-btn">로그아웃</a>
+                <a href="/api/auth/logout.php" class="header-logout-btn"><?= isDemoUser() ? '체험 종료' : '로그아웃' ?></a>
             </div>
         </header>
 

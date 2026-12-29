@@ -9,6 +9,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('학급 삭제');
 
 // JSON 요청 또는 Fetch API 요청 감지
 $isJson = (!empty($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)

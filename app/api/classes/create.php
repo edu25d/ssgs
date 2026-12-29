@@ -11,6 +11,7 @@ require_once APP_ROOT . '/includes/common/privacy_helper.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('학급 생성');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: /views/dashboard/main.php");

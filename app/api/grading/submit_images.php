@@ -5,6 +5,7 @@
  */
 
 require_once dirname(__DIR__, 2) . '/config/db.php';
+require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
 require_once APP_ROOT . '/includes/grading/objective.php';
 require_once APP_ROOT . '/includes/common/gemini_matching.php';
@@ -76,6 +77,7 @@ try {
     if (!$isLoggedIn) {
         throw new Exception("로그인이 필요합니다.");
     }
+    requireNonDemo('답안 제출 및 AI 채점');
 
     $assignmentId = (int)($_POST['assignment_id'] ?? $_POST['assign_id'] ?? 0);
     $students     = json_decode($_POST['students_json'] ?? '[]', true);

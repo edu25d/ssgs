@@ -170,6 +170,36 @@ $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_qu
             height: 22px;
         }
 
+        /* 체험용 데모 모드 진입 버튼 */
+        .btn-demo-entry {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            margin-top: 12px;
+            padding: 13px 18px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1.5px solid #bfdbfe;
+            border-radius: 12px;
+            text-decoration: none;
+            font-size: 0.96rem;
+            font-weight: 700;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .btn-demo-entry:hover {
+            background: #dbeafe;
+            border-color: #93c5fd;
+            transform: translateY(-1px);
+        }
+        .demo-caption {
+            margin: 8px 0 0;
+            font-size: 0.8rem;
+            color: var(--gray-600);
+        }
+
         /* 교육청 공식 계정 안내 배지 */
         .edu-badge-box {
             background: #eff6ff;
@@ -381,8 +411,26 @@ $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_qu
 </head>
 <body>
 
-    <!-- 비인가 계정 차단 시 팝업 모달 -->
-    <?php if ($errorType === 'unauthorized_domain'): ?>
+    <!-- 클로즈 베타 / 비인가 계정 차단 시 팝업 모달 -->
+    <?php if ($errorType === 'closed_beta'): ?>
+    <div class="auth-modal-overlay" id="authErrorModal" onclick="if(event.target === this) closeAuthModal();">
+        <div class="auth-modal">
+            <div class="modal-icon">🔒</div>
+            <h2 class="modal-title">현재 클로즈 베타 테스트 중입니다</h2>
+            <?php if (!empty($errorEmail)): ?>
+            <div class="modal-email-box">시도하신 계정: <?= htmlspecialchars($errorEmail, ENT_QUOTES, 'UTF-8') ?></div>
+            <?php endif; ?>
+            <p class="modal-desc">
+                현재는 사전 지정된 <b>내부 테스트 멤버</b>만 구글 계정 로그인 및 회원가입이 가능합니다.<br>
+                <b>체험용 데모 모드</b>를 통해 로그인 없이 실제 화면과 채점 검수 기능을 바로 살펴보실 수 있습니다.
+            </p>
+            <a href="/api/auth/demo_login.php" class="btn-modal-primary">
+                👀 로그인 없이 체험하기 (데모)
+            </a>
+            <button type="button" class="btn-modal-close" onclick="closeAuthModal()">닫기</button>
+        </div>
+    </div>
+    <?php elseif ($errorType === 'unauthorized_domain'): ?>
     <div class="auth-modal-overlay" id="authErrorModal" onclick="if(event.target === this) closeAuthModal();">
         <div class="auth-modal">
             <div class="modal-icon">🛡️</div>
@@ -413,8 +461,16 @@ $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_qu
         <h1>쌤글라스</h1>
         <div class="subtitle">AI 기반 지능형 학급 평가 통합 플랫폼</div>
 
-        <!-- 비인가 계정 로그인 실패 시 인라인 알림 카드 -->
-        <?php if ($errorType === 'unauthorized_domain'): ?>
+        <!-- 비인가/클로즈 베타 로그인 실패 시 인라인 알림 카드 -->
+        <?php if ($errorType === 'closed_beta'): ?>
+        <div class="alert-card-danger" style="background:#fffbeb; border-color:#fde68a; color:#92400e;">
+            <span class="alert-icon">🔒</span>
+            <div>
+                <strong style="color:#78350f;">현재 클로즈 베타 단계입니다</strong>
+                <p style="color:#92400e;">지정된 내부 테스트 계정(<?= htmlspecialchars($errorEmail, ENT_QUOTES, 'UTF-8') ?> 미등록)만 로그인할 수 있습니다. 아래 <b>체험용 데모</b>로 로그인 없이 살펴보세요!</p>
+            </div>
+        </div>
+        <?php elseif ($errorType === 'unauthorized_domain'): ?>
         <div class="alert-card-danger">
             <span class="alert-icon">⚠️</span>
             <div>
@@ -434,6 +490,12 @@ $googleAuthUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_qu
             </svg>
             교육청 공식 계정으로 시작하기
         </a>
+
+        <!-- 체험용 데모 모드 원클릭 진입 -->
+        <a href="/api/auth/demo_login.php" class="btn-demo-entry">
+            👀 로그인 없이 체험하기 (데모)
+        </a>
+        <p class="demo-caption">클로즈 베타 기간 중 누구나 샘플 데이터로 주요 기능을 둘러볼 수 있습니다.</p>
 
         <!-- 공식 계정 안내 배지 -->
         <div class="edu-badge-box">

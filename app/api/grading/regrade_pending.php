@@ -5,6 +5,7 @@
  */
 
 require_once dirname(__DIR__, 2) . '/config/db.php';
+require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
 require_once APP_ROOT . '/includes/grading/objective.php';
 
@@ -12,6 +13,7 @@ $isLoggedIn = !empty($_SESSION['user_id']) || !empty($_SESSION['student_id']) ||
 if (!$isLoggedIn) {
     jsonError('로그인이 필요합니다.', 401);
 }
+requireNonDemo('AI 재채점');
 
 $input = getJsonInput();
 $assignmentId = (int)($input['assignment_id'] ?? $_POST['assignment_id'] ?? $_GET['assignment_id'] ?? 0);

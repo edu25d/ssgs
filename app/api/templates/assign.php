@@ -8,6 +8,7 @@ require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/auth.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('평가 배정');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: /views/dashboard/main.php");

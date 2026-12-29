@@ -11,6 +11,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/grading/objective.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('일괄 재채점');
 
 $input = getJsonInput();
 $assignmentId = (int)($input['assignment_id'] ?? $_POST['assignment_id'] ?? $_GET['assignment_id'] ?? 0);

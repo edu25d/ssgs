@@ -10,6 +10,7 @@ require_once APP_ROOT . '/includes/common/privacy_helper.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('구글 시트 동기화');
 
 // 일괄 업로드 타임아웃 방지 (3분)
 @set_time_limit(180);

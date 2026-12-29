@@ -17,7 +17,7 @@ if (!function_exists('ensureMultiPageSchema')) {
         }
 
         // 세션 캐싱으로 불필요한 반복 쿼리 방지 (Zero-Overhead)
-        if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['multipage_schema_checked'])) {
+        if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['schema_v4_checked'])) {
             $checked = true;
             return;
         }
@@ -52,6 +52,7 @@ if (!function_exists('ensureMultiPageSchema')) {
 
         if (session_status() === PHP_SESSION_ACTIVE) {
             $_SESSION['multipage_schema_checked'] = true;
+            $_SESSION['schema_v4_checked'] = true;
         }
         $checked = true;
     }
@@ -128,6 +129,17 @@ if (!function_exists('ensureUsersSchema')) {
                 $pdo->exec("ALTER TABLE `classes` ADD COLUMN `class_password` VARCHAR(255) NULL AFTER `kiosk_code`");
             } catch (Exception $alterEx) {
                 @error_log("[DB Migration] classes.class_password ALTER failed: " . $alterEx->getMessage());
+            }
+        }
+
+        // 8. users.role 컬럼 확인 및 추가 (internal / beta / demo)
+        try {
+            $pdo->query("SELECT role FROM users LIMIT 1");
+        } catch (Exception $e) {
+            try {
+                $pdo->exec("ALTER TABLE `users` ADD COLUMN `role` VARCHAR(20) NOT NULL DEFAULT 'beta' AFTER `kiosk_rank`");
+            } catch (Exception $alterEx) {
+                @error_log("[DB Migration] users.role ALTER failed: " . $alterEx->getMessage());
             }
         }
     }

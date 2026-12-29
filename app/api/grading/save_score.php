@@ -5,7 +5,10 @@
  */
 
 require_once dirname(__DIR__, 2) . '/config/db.php';
+require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
+
+requireNonDemo('점수 수정');
 
 $input = getJsonInput();
 $resultId = (int)($input['db_id'] ?? 0);

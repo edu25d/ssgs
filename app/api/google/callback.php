@@ -72,21 +72,42 @@ if (empty($email)) {
     exit;
 }
 
-// 4. [보안 핵심] 대한민국 시·도교육청 및 초·중·고 공식 도메인 화이트리스트 엄격 검증
-$isDevMode = (bool)env('DEV_MODE', false);
-$allowedDevEmails = array_filter(array_map('trim', explode(',', (string)env('ALLOWED_DEV_EMAILS', ''))));
-$isDevAllowed = $isDevMode || in_array($email, $allowedDevEmails, true);
+// 4. [보안 & 클로즈 베타] 지정된 내부(internal) 계정 화이트리스트 검증
+$internalRaw = (string)env('INTERNAL_EMAILS', '') . ',' . (string)env('ALLOWED_DEV_EMAILS', '');
+$internalEmails = array_values(array_unique(array_filter(array_map(function($e) {
+    return strtolower(trim($e));
+}, explode(',', $internalRaw)))));
 
+$emailLower = strtolower($email);
+$isEnvInternal = in_array($emailLower, $internalEmails, true);
+
+$existingUserStmt = $pdo->prepare("SELECT id, name, username, role, google_root_folder_id, google_folder_name FROM users WHERE LOWER(email) = :email LIMIT 1");
+$existingUserStmt->execute(['email' => $emailLower]);
+$existingUserRow = $existingUserStmt->fetch(PDO::FETCH_ASSOC);
+$isDbInternal = ($existingUserRow && ($existingUserRow['role'] ?? '') === 'internal');
+
+$closedBetaOnly = filter_var(env('CLOSED_BETA_ONLY', 'true'), FILTER_VALIDATE_BOOLEAN);
 $isOfficialEdu = (bool)preg_match('/\.(go\.kr|o-e\.go\.kr|es\.kr|ms\.kr|hs\.kr|sc\.kr)$/i', $email);
 
-if (!$isDevAllowed && !$isOfficialEdu) {
-    // 인가되지 않은 개인 계정(@gmail.com, @naver.com 등) 접속 시 세션 플래시 및 파라미터와 함께 로그인 화면으로 리다이렉트
-    $_SESSION['login_error'] = [
-        'type'  => 'unauthorized_domain',
-        'email' => $email
-    ];
-    header("Location: /views/auth/login.php?error=unauthorized_domain&email=" . urlencode($email));
-    exit;
+if ($closedBetaOnly) {
+    if (!$isEnvInternal && !$isDbInternal) {
+        $_SESSION['login_error'] = [
+            'type'  => 'closed_beta',
+            'email' => $email
+        ];
+        header("Location: /views/auth/login.php?error=closed_beta&email=" . urlencode($email));
+        exit;
+    }
+} else {
+    $isDevMode = (bool)env('DEV_MODE', false);
+    if (!$isDevMode && !$isEnvInternal && !$isDbInternal && !$isOfficialEdu) {
+        $_SESSION['login_error'] = [
+            'type'  => 'unauthorized_domain',
+            'email' => $email
+        ];
+        header("Location: /views/auth/login.php?error=unauthorized_domain&email=" . urlencode($email));
+        exit;
+    }
 }
 
 // 5. 로그인 및 계정 등록 처리
@@ -101,9 +122,8 @@ try {
         $userRow = $userStmt->fetch(PDO::FETCH_ASSOC);
     } else {
         // B. 비로그인 상태에서 구글 원스톱 로그인으로 진입한 경우
-        $findStmt = $pdo->prepare("SELECT id, name, username, google_root_folder_id, google_folder_name FROM users WHERE email = :email LIMIT 1");
-        $findStmt->execute(['email' => $email]);
-        $userRow = $findStmt->fetch(PDO::FETCH_ASSOC);
+        $userRow = $existingUserRow;
+        $assignedRole = ($isEnvInternal || $isDbInternal) ? 'internal' : 'beta';
 
         if (!$userRow) {
             // [신규 가입] 이메일 앞자리 추출 및 키오스크 충돌 순번(rank) 계산
@@ -115,15 +135,16 @@ try {
             $kioskRank = (int)$rankStmt->fetchColumn();
 
             $insStmt = $pdo->prepare("
-                INSERT INTO users (username, name, email, google_id, kiosk_rank, google_folder_name, created_at)
-                VALUES (:u, :name, :email, :gid, :rank, '쌤글라스', NOW())
+                INSERT INTO users (username, name, email, google_id, kiosk_rank, role, google_folder_name, created_at)
+                VALUES (:u, :name, :email, :gid, :rank, :role, '쌤글라스', NOW())
             ");
             $insStmt->execute([
                 'u'     => $cleanUsername,
                 'name'  => $rawName,
                 'email' => $email,
                 'gid'   => $googleSub,
-                'rank'  => $kioskRank
+                'rank'  => $kioskRank,
+                'role'  => $assignedRole
             ]);
             $userId = (int)$pdo->lastInsertId();
 
@@ -131,17 +152,23 @@ try {
                 'id'                    => $userId,
                 'name'                  => $rawName,
                 'username'              => $cleanUsername,
+                'role'                  => $assignedRole,
                 'google_root_folder_id' => null,
                 'google_folder_name'    => '쌤글라스'
             ];
         } else {
             $userId = (int)$userRow['id'];
+            if ($assignedRole === 'internal' && ($userRow['role'] ?? '') !== 'internal') {
+                $pdo->prepare("UPDATE users SET role = 'internal' WHERE id = :id")->execute(['id' => $userId]);
+                $userRow['role'] = 'internal';
+            }
         }
 
         // 로그인 세션 발급
         $_SESSION['user_id']      = $userId;
         $_SESSION['teacher_name'] = $userRow['name'] ?? $rawName;
         $_SESSION['username']     = $userRow['username'] ?? '';
+        $_SESSION['user_role']    = $userRow['role'] ?? $assignedRole;
     }
 
     // 6. 구글 드라이브 루트 폴더([쌤글라스]) 자동 확인 및 생성

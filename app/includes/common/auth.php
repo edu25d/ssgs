@@ -30,6 +30,30 @@ function requireTeacherAuth(): int {
 }
 
 /**
+ * 현재 세션이 체험용 데모(demo) 계정인지 확인
+ */
+function isDemoUser(): bool {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    return ($_SESSION['user_role'] ?? '') === 'demo';
+}
+
+/**
+ * 데모 계정의 쓰기/AI 호출 차단 가드
+ */
+function requireNonDemo(string $actionLabel = '수정 및 AI 실행'): void {
+    if (isDemoUser()) {
+        $msg = "체험용 데모 모드에서는 {$actionLabel}이(가) 제한됩니다. (읽기 전용)";
+        if (isApiRequest()) {
+            jsonError($msg, 403, ['demo_readonly' => true]);
+        }
+        echo "<script>alert(" . json_encode($msg, JSON_UNESCAPED_UNICODE) . "); history.back();</script>";
+        exit;
+    }
+}
+
+/**
  * 학생 세션 검증 가드
  */
 function requireStudentAuth(int $classId = 0): int {
