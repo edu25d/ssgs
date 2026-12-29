@@ -66,85 +66,123 @@ function buildAlignmentProjection($gdImg, int $projW, int $projH, array $exclude
 }
 
 /**
- * 1차원 투영 벡터 간 정규화 교차상관(NCC)으로 최적 이동량(shift) 탐색
+ * 1차원 투영 벡터 간 Scale + Shift 동시 탐색 (선형 보간 NCC)
+ * 템플릿 인덱스 i 에 대응하는 스캔 인덱스 j = i * scale + shift
  */
-function computeBestShift1D(array $tplVec, array $scanVec, int $maxShift): array
+function computeBestScaleShift1D(array $tplVec, array $scanVec, int $maxShift, array $scales): array
 {
     $n = count($tplVec);
+    $bestScale = 1.0;
     $bestShift = 0;
     $bestCorr = -1.0;
     $zeroCorr = 0.0;
 
-    $startIdx = $maxShift + 2;
-    $endIdx   = $n - $maxShift - 2;
-    if ($endIdx <= $startIdx + 10) {
-        return ['shift' => 0, 'bestCorr' => 0.0, 'zeroCorr' => 0.0];
+    $startIdx = (int)round($n * 0.05);
+    $endIdx   = (int)round($n * 0.95);
+    $cnt = $endIdx - $startIdx;
+    if ($cnt <= 15) {
+        return ['scale' => 1.0, 'shift' => 0, 'bestCorr' => 0.0, 'zeroCorr' => 0.0];
     }
 
-    for ($s = -$maxShift; $s <= $maxShift; $s++) {
-        $sumA = 0.0; $sumB = 0.0;
-        $cnt = $endIdx - $startIdx;
-        for ($i = $startIdx; $i < $endIdx; $i++) {
-            $sumA += $tplVec[$i];
-            $sumB += $scanVec[$i + $s];
-        }
-        $meanA = $sumA / $cnt;
-        $meanB = $sumB / $cnt;
+    // 템플릿 평균 및 분산 사전 계산
+    $sumA = 0.0;
+    for ($i = $startIdx; $i < $endIdx; $i++) {
+        $sumA += $tplVec[$i];
+    }
+    $meanA = $sumA / $cnt;
+    $denA = 0.0;
+    $diffA = [];
+    for ($i = $startIdx; $i < $endIdx; $i++) {
+        $da = $tplVec[$i] - $meanA;
+        $diffA[$i] = $da;
+        $denA += $da * $da;
+    }
+    if ($denA <= 1e-6) {
+        return ['scale' => 1.0, 'shift' => 0, 'bestCorr' => 0.0, 'zeroCorr' => 0.0];
+    }
 
-        $num = 0.0; $denA = 0.0; $denB = 0.0;
-        for ($i = $startIdx; $i < $endIdx; $i++) {
-            $da = $tplVec[$i] - $meanA;
-            $db = $scanVec[$i + $s] - $meanB;
-            $num  += $da * $db;
-            $denA += $da * $da;
-            $denB += $db * $db;
-        }
-        $den = sqrt($denA * $denB);
-        $corr = ($den > 1e-6) ? ($num / $den) : 0.0;
+    $bArr = array_fill($startIdx, $cnt, 0.0);
 
-        if ($s === 0) {
-            $zeroCorr = $corr;
-        }
-        if ($corr > $bestCorr) {
-            $bestCorr = $corr;
-            $bestShift = $s;
+    foreach ($scales as $sc) {
+        for ($s = -$maxShift; $s <= $maxShift; $s++) {
+            $sumB = 0.0;
+            for ($i = $startIdx; $i < $endIdx; $i++) {
+                $j = $i * $sc + $s;
+                if ($j <= 0.0) {
+                    $val = $scanVec[0];
+                } elseif ($j >= $n - 1) {
+                    $val = $scanVec[$n - 1];
+                } else {
+                    $jf = (int)$j;
+                    $fr = $j - $jf;
+                    $val = $scanVec[$jf] * (1.0 - $fr) + $scanVec[$jf + 1] * $fr;
+                }
+                $bArr[$i] = $val;
+                $sumB += $val;
+            }
+            $meanB = $sumB / $cnt;
+
+            $num = 0.0; $denB = 0.0;
+            for ($i = $startIdx; $i < $endIdx; $i++) {
+                $db = $bArr[$i] - $meanB;
+                $num  += $diffA[$i] * $db;
+                $denB += $db * $db;
+            }
+            $den = sqrt($denA * $denB);
+            $corr = ($den > 1e-6) ? ($num / $den) : 0.0;
+
+            if (abs($sc - 1.0) < 0.001 && $s === 0) {
+                $zeroCorr = $corr;
+            }
+            if ($corr > $bestCorr) {
+                $bestCorr  = $corr;
+                $bestScale = $sc;
+                $bestShift = $s;
+            }
         }
     }
 
-    return ['shift' => $bestShift, 'bestCorr' => $bestCorr, 'zeroCorr' => $zeroCorr];
+    return ['scale' => $bestScale, 'shift' => $bestShift, 'bestCorr' => $bestCorr, 'zeroCorr' => $zeroCorr];
 }
 
 /**
- * 템플릿 원본 프로필 대비 스캔 이미지의 페이지 전체 (dx, dy) 오프셋(템플릿 좌표 기준) 추정
+ * 템플릿 원본 프로필 대비 스캔 이미지의 페이지 전체 (scaleX, dx, scaleY, dy) 추정
  */
 function estimatePageAlignmentOffset(?array $tplProfile, $scanImg, float $tplW, float $tplH, array $excludeNormBoxes = []): array
 {
     if (!$tplProfile || !$scanImg || $tplW <= 0 || $tplH <= 0) {
-        return ['dx' => 0.0, 'dy' => 0.0];
+        return ['scaleX' => 1.0, 'dx' => 0.0, 'scaleY' => 1.0, 'dy' => 0.0, 'corrX' => 0.0, 'corrY' => 0.0];
     }
 
     $projW = $tplProfile['w'];
     $projH = $tplProfile['h'];
     $scanProfile = buildAlignmentProjection($scanImg, $projW, $projH, $excludeNormBoxes);
 
-    $maxShiftX = max(4, (int)round($projW * 0.04)); // 가로 ±4%
-    $maxShiftY = max(6, (int)round($projH * 0.08)); // 세로 ±8%
+    $scales    = [0.88, 0.90, 0.92, 0.94, 0.96, 0.98, 1.00, 1.02, 1.04, 1.06];
+    $maxShiftX = max(5, (int)round($projW * 0.06)); // 가로 ±6%
+    $maxShiftY = max(8, (int)round($projH * 0.10)); // 세로 ±10%
 
-    $resX = computeBestShift1D($tplProfile['projX'], $scanProfile['projX'], $maxShiftX);
-    $resY = computeBestShift1D($tplProfile['projY'], $scanProfile['projY'], $maxShiftY);
+    $resX = computeBestScaleShift1D($tplProfile['projX'], $scanProfile['projX'], $maxShiftX, $scales);
+    $resY = computeBestScaleShift1D($tplProfile['projY'], $scanProfile['projY'], $maxShiftY, $scales);
 
-    $dxProj = 0;
-    if ($resX['bestCorr'] >= 0.35 && ($resX['bestCorr'] - $resX['zeroCorr'] >= 0.02 || $resX['bestCorr'] >= 0.55)) {
-        $dxProj = $resX['shift'];
+    $scaleX = 1.0; $dxProj = 0.0;
+    if ($resX['bestCorr'] >= 0.30 && ($resX['bestCorr'] - $resX['zeroCorr'] >= 0.015 || $resX['bestCorr'] >= 0.50)) {
+        $scaleX = $resX['scale'];
+        $dxProj = (float)$resX['shift'];
     }
-    $dyProj = 0;
-    if ($resY['bestCorr'] >= 0.35 && ($resY['bestCorr'] - $resY['zeroCorr'] >= 0.02 || $resY['bestCorr'] >= 0.55)) {
-        $dyProj = $resY['shift'];
+    $scaleY = 1.0; $dyProj = 0.0;
+    if ($resY['bestCorr'] >= 0.30 && ($resY['bestCorr'] - $resY['zeroCorr'] >= 0.015 || $resY['bestCorr'] >= 0.50)) {
+        $scaleY = $resY['scale'];
+        $dyProj = (float)$resY['shift'];
     }
 
     return [
-        'dx' => $dxProj * ($tplW / (float)$projW),
-        'dy' => $dyProj * ($tplH / (float)$projH)
+        'scaleX' => $scaleX,
+        'dx'     => $dxProj * ($tplW / (float)$projW),
+        'scaleY' => $scaleY,
+        'dy'     => $dyProj * ($tplH / (float)$projH),
+        'corrX'  => round($resX['bestCorr'], 3),
+        'corrY'  => round($resY['bestCorr'], 3)
     ];
 }
 
@@ -396,7 +434,7 @@ try {
         $aiGradingItems = [];
         $itemCurrentRois = [];
 
-        // 학생 페이지별 템플릿 대비 자동 정렬 오프셋(dx, dy) 1회 계산
+        // 학생 페이지별 템플릿 대비 자동 정렬 오프셋(scaleX, dx, scaleY, dy) 1회 계산
         $pageAlignOffsets = [];
         foreach ($pageImages as $pNum => $pImg) {
             $tW = (float)($tplPageDims[$pNum]['w'] ?? ($tplPageDims[1]['w'] ?? 1200));
@@ -409,6 +447,11 @@ try {
                 $tplPageExcludeBoxes[$pNum] ?? []
             );
         }
+        @file_put_contents(
+            APP_ROOT . '/gemini_debug.log',
+            date('Y-m-d H:i:s') . " [AlignOffset] assign={$assignmentId} stu={$studentId} " . json_encode($pageAlignOffsets) . "\n",
+            FILE_APPEND
+        );
 
         // 크롭 진행 루프 (문항별 소속 페이지 라우팅 크롭)
         foreach ($roiList as $idx => $roi) {
@@ -435,14 +478,16 @@ try {
             $targetRoi = $roi['ans_roi'] ?? $roi['num_roi'] ?? $roi;
             if (!isset($targetRoi['x'], $targetRoi['y'], $targetRoi['w'], $targetRoi['h'])) continue;
 
-            // 페이지 자동 정렬 오프셋(템플릿 좌표 기준) 반영
+            // 페이지 자동 정렬 오프셋(scale + shift, 템플릿 좌표 기준) 반영
+            $alignSx = (float)($pageAlignOffsets[$targetPage]['scaleX'] ?? 1.0);
             $alignDx = (float)($pageAlignOffsets[$targetPage]['dx'] ?? 0.0);
+            $alignSy = (float)($pageAlignOffsets[$targetPage]['scaleY'] ?? 1.0);
             $alignDy = (float)($pageAlignOffsets[$targetPage]['dy'] ?? 0.0);
-            $adjTplX = (float)$targetRoi['x'] + $alignDx;
-            $adjTplY = (float)$targetRoi['y'] + $alignDy;
+            $adjTplX = ((float)$targetRoi['x'] * $alignSx) + $alignDx;
+            $adjTplY = ((float)$targetRoi['y'] * $alignSy) + $alignDy;
 
-            $w = $targetRoi['w'] * $scaleX;
-            $h = $targetRoi['h'] * $scaleY;
+            $w = ((float)$targetRoi['w'] * $alignSx) * $scaleX;
+            $h = ((float)$targetRoi['h'] * $alignSy) * $scaleY;
             $cx = ($adjTplX * $scaleX) + ($w / 2);
             $cy = ($adjTplY * $scaleY) + ($h / 2);
             
