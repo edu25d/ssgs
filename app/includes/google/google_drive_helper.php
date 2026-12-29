@@ -525,9 +525,203 @@ function duplicateSheetToExam($accessToken, $spreadsheetId, $templateSheetId, $e
 }
 
 /**
- * 10. 평가 결과 및 동적 수식 일괄 기록
+ * 9-1. 구글 드라이브 파일 공개 읽기 권한 부여 (빈 시험지 문항 이미지 =IMAGE() 표시용)
  */
-function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examData) {
+function setDriveFileAnyoneReadable($accessToken, $fileId) {
+    if (!$accessToken || !$fileId) return false;
+    $url = "https://www.googleapis.com/drive/v3/files/{$fileId}/permissions";
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POSTFIELDS     => json_encode(['role' => 'reader', 'type' => 'anyone']),
+        CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer ' . $accessToken,
+            'Content-Type: application/json'
+        ],
+        CURLOPT_TIMEOUT        => 5,
+        CURLOPT_SSL_VERIFYPEER => false
+    ]);
+    curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return ($code >= 200 && $code < 300);
+}
+
+/**
+ * 9-2. 문항별 메타데이터(유형·배점·정답) 추출 및 빈 시험지 문항 크롭 이미지 드라이브 업로드
+ */
+function buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $templateMeta, $examData) {
+    $firstRaw = is_string($examData[0]['raw_results'] ?? null)
+        ? json_decode($examData[0]['raw_results'], true)
+        : ($examData[0]['raw_results'] ?? []);
+    if (!is_array($firstRaw)) $firstRaw = [];
+
+    $rois = is_string($templateMeta['roi_data'] ?? null)
+        ? (json_decode($templateMeta['roi_data'], true) ?: [])
+        : ($templateMeta['roi_data'] ?? []);
+    $pages = is_string($templateMeta['pages_data'] ?? null)
+        ? (json_decode($templateMeta['pages_data'], true) ?: [])
+        : ($templateMeta['pages_data'] ?? []);
+
+    if (empty($pages) && !empty($templateMeta['image_path'])) {
+        $pages = [[
+            'page_num'   => 1,
+            'image_path' => $templateMeta['image_path'],
+            'width'      => 1200,
+            'height'     => 1700
+        ]];
+    }
+
+    // 페이지 번호 -> 이미지 경로/크기 매핑
+    $pageInfoMap = [];
+    foreach ($pages as $idx => $p) {
+        $pNum = (int)($p['page_num'] ?? ($idx + 1));
+        $pageInfoMap[$pNum] = $p;
+    }
+
+    // ROI 매핑 (item_id / display_num / id)
+    $roiById = [];
+    foreach ($rois as $idx => $r) {
+        $rId = (string)($r['display_num'] ?? $r['id'] ?? ($idx + 1));
+        $roiById[$rId] = $r;
+        if (!isset($roiById[(string)($idx + 1)])) {
+            $roiById[(string)($idx + 1)] = $r;
+        }
+    }
+
+    $tmpDir = sys_get_temp_dir() . '/ssg_qcrops_' . uniqid();
+    if (!is_dir($tmpDir)) @mkdir($tmpDir, 0777, true);
+
+    $uploadQueue = [];
+    $metaList = [];
+    $gdCache = [];
+
+    foreach ($firstRaw as $idx => $subItem) {
+        $qNum = $idx + 1;
+        $itemId = (string)($subItem['item_id'] ?? $subItem['display_num'] ?? $subItem['id'] ?? $qNum);
+        $roi = $roiById[$itemId] ?? $roiById[(string)$qNum] ?? ($rois[$idx] ?? null);
+
+        $rawType = strtolower((string)($subItem['type'] ?? $roi['type'] ?? 'objective'));
+        if (in_array($rawType, ['subjective', 'essay', '서술형'])) {
+            $typeLabel = '서술형';
+        } elseif (in_array($rawType, ['short', 'text', '단답형'])) {
+            $typeLabel = '단답형';
+        } else {
+            $typeLabel = '객관식';
+        }
+
+        $maxScore = (float)($subItem['score'] ?? $roi['score'] ?? 0);
+        if ($maxScore <= 0 && !empty($roi['score'])) $maxScore = (float)$roi['score'];
+        $answerText = trim((string)($roi['answer'] ?? $subItem['correct_answer'] ?? $subItem['answer'] ?? '-'));
+        if ($answerText === '') $answerText = '-';
+
+        $cropPath = null;
+        if ($roi && function_exists('imagecreatefromstring')) {
+            $pNum = (int)($roi['page'] ?? 1);
+            $pInfo = $pageInfoMap[$pNum] ?? ($pageInfoMap[1] ?? null);
+            $relImg = $pInfo['image_path'] ?? '';
+            $absImg = $relImg ? (APP_ROOT . (strpos($relImg, '/') === 0 ? $relImg : '/' . $relImg)) : '';
+
+            if ($absImg && file_exists($absImg)) {
+                if (!isset($gdCache[$absImg])) {
+                    $imgBytes = @file_get_contents($absImg);
+                    $gdCache[$absImg] = $imgBytes ? @imagecreatefromstring($imgBytes) : false;
+                }
+                $srcImg = $gdCache[$absImg];
+                if ($srcImg) {
+                    $imgW = imagesx($srcImg);
+                    $imgH = imagesy($srcImg);
+                    $baseW = (float)($pInfo['width'] ?? $imgW);
+                    $baseH = (float)($pInfo['height'] ?? $imgH);
+                    if ($baseW <= 0) $baseW = $imgW;
+                    if ($baseH <= 0) $baseH = $imgH;
+
+                    $rx = (float)($roi['x'] ?? 0);
+                    $ry = (float)($roi['y'] ?? 0);
+                    $rw = (float)($roi['w'] ?? 300);
+                    $rh = (float)($roi['h'] ?? 120);
+
+                    if (!empty($roi['num_roi']['w'])) {
+                        $nx = (float)$roi['num_roi']['x'];
+                        $ny = (float)$roi['num_roi']['y'];
+                        $nw = (float)$roi['num_roi']['w'];
+                        $nh = (float)$roi['num_roi']['h'];
+                        $x2 = max($rx + $rw, $nx + $nw);
+                        $y2 = max($ry + $rh, $ny + $nh);
+                        $rx = min($rx, $nx);
+                        $ry = min($ry, $ny);
+                        $rw = $x2 - $rx;
+                        $rh = $y2 - $ry;
+                    }
+
+                    $scaleX = $imgW / $baseW;
+                    $scaleY = $imgH / $baseH;
+                    $pad = 16;
+                    $cx = max(0, (int)round($rx * $scaleX) - $pad);
+                    $cy = max(0, (int)round($ry * $scaleY) - $pad);
+                    $cw = min($imgW - $cx, max(60, (int)round($rw * $scaleX) + $pad * 2));
+                    $ch = min($imgH - $cy, max(40, (int)round($rh * $scaleY) + $pad * 2));
+
+                    $cropImg = imagecreatetruecolor($cw, $ch);
+                    imagecopy($cropImg, $srcImg, 0, 0, $cx, $cy, $cw, $ch);
+                    $tmpFile = $tmpDir . "/Q{$qNum}.jpg";
+                    if (imagejpeg($cropImg, $tmpFile, 85)) {
+                        $cropPath = $tmpFile;
+                        $uploadQueue[] = [
+                            'key'      => "q_{$qNum}",
+                            'path'     => $tmpFile,
+                            'name'     => "Q{$qNum}_question.jpg",
+                            'parentId' => $examFolderId
+                        ];
+                    }
+                    imagedestroy($cropImg);
+                }
+            }
+        }
+
+        $metaList[] = [
+            'qNum'      => $qNum,
+            'label'     => "Q{$qNum}",
+            'type'      => $typeLabel,
+            'maxScore'  => $maxScore,
+            'answer'    => $answerText,
+            'driveId'   => null,
+            'cropPath'  => $cropPath
+        ];
+    }
+
+    foreach ($gdCache as $im) {
+        if ($im) imagedestroy($im);
+    }
+
+    if (!empty($uploadQueue)) {
+        $uploaded = uploadDriveFilesParallel($accessToken, $uploadQueue, 4);
+        foreach ($metaList as &$m) {
+            $k = "q_{$m['qNum']}";
+            if (!empty($uploaded[$k])) {
+                $m['driveId'] = $uploaded[$k];
+                setDriveFileAnyoneReadable($accessToken, $m['driveId']);
+            }
+        }
+        unset($m);
+    }
+
+    // 임시 크롭 파일 정리
+    if (is_dir($tmpDir)) {
+        foreach (glob($tmpDir . '/*') as $f) {
+            if (is_file($f)) @unlink($f);
+        }
+        @rmdir($tmpDir);
+    }
+
+    return $metaList;
+}
+
+/**
+ * 10. 평가 결과 및 동적 수식 일괄 기록 (추천 통합안: KPI + 히트맵 + 헤더 링크/메모 + 재지도 문항 상세)
+ */
+function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examData, $questionMeta = []) {
     if (empty($examData)) return false;
 
     $templateSheetId = getOrCopyTemplateSheetId($accessToken, $spreadsheetId, '_평가템플릿');
@@ -541,43 +735,90 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
     $firstStudentRow = 6;
     $lastStudentRow  = $firstStudentRow + $studentCount - 1;
 
-    $firstRaw = is_string($examData[0]['raw_results'] ?? null) 
-        ? json_decode($examData[0]['raw_results'], true) 
+    $firstRaw = is_string($examData[0]['raw_results'] ?? null)
+        ? json_decode($examData[0]['raw_results'], true)
         : ($examData[0]['raw_results'] ?? []);
-    
+
     $itemCount = is_array($firstRaw) ? count($firstRaw) : 0;
 
-    $headerRow = ["", "학생 이름", "총점"];
-    for ($i = 1; $i <= $itemCount; $i++) {
-        $headerRow[] = "Q" . $i;
+    if (empty($questionMeta) && $itemCount > 0) {
+        foreach ($firstRaw as $idx => $subItem) {
+            $qNum = $idx + 1;
+            $questionMeta[] = [
+                'qNum'     => $qNum,
+                'label'    => "Q{$qNum}",
+                'type'     => '문항',
+                'maxScore' => (float)($subItem['score'] ?? 0),
+                'answer'   => '-',
+                'driveId'  => null
+            ];
+        }
     }
+
+    $headerRow = ["번호", "학생 이름", "총점"];
+    for ($i = 0; $i < $itemCount; $i++) {
+        $m = $questionMeta[$i] ?? ['qNum' => $i + 1, 'maxScore' => 0, 'driveId' => null];
+        $qLabel = "Q" . ($i + 1);
+        $scoreStr = ($m['maxScore'] > 0) ? " (" . rtrim(rtrim(number_format((float)$m['maxScore'], 1, '.', ''), '0'), '.') . ")" : "";
+        $displayTitle = $qLabel . $scoreStr;
+        if (!empty($m['driveId'])) {
+            $headerRow[] = "=HYPERLINK(\"https://drive.google.com/file/d/{$m['driveId']}/view\", \"{$displayTitle}\")";
+        } else {
+            $headerRow[] = $displayTitle;
+        }
+    }
+    $headerRow[] = "지도 구분";
+    $headerRow[] = "틀린 문항";
     $headerRow[] = "채점 일시";
     $headerRow[] = "시험지 원본";
     $headerRow[] = "RAW_DATA_HIDDEN";
 
+    $guideColIdx   = 3 + $itemCount;
+    $wrongColIdx   = 4 + $itemCount;
+    $timeColIdx    = 5 + $itemCount;
+    $linkColIdx    = 6 + $itemCount;
+    $rawColIdx     = 7 + $itemCount;
+
+    $wrongStudentsByQ = array_fill(0, $itemCount, []);
+    $passCountByQ     = array_fill(0, $itemCount, 0);
+
     $studentRows = [];
-    foreach ($examData as $item) {
-        $rawArr = is_string($item['raw_results'] ?? null) 
-            ? json_decode($item['raw_results'], true) 
+    foreach ($examData as $sIdx => $item) {
+        $rowNum = $firstStudentRow + $sIdx;
+        $stName = (string)($item['student_name'] ?? '');
+        $rawArr = is_string($item['raw_results'] ?? null)
+            ? json_decode($item['raw_results'], true)
             : ($item['raw_results'] ?? []);
-        
+
         $rawJson = json_encode($rawArr, JSON_UNESCAPED_UNICODE);
 
         $row = [
-            "",
-            (string)($item['student_name'] ?? ''),
+            $sIdx + 1,
+            $stName,
             (float)($item['total_score'] ?? 0)
         ];
 
+        $wrongLabels = [];
         if (is_array($rawArr)) {
-            foreach ($rawArr as $subItem) {
-                $row[] = (float)($subItem['currentScore'] ?? ($subItem['isCorrect'] ?? false ? ($subItem['score'] ?? 0) : 0));
+            foreach ($rawArr as $qIdx => $subItem) {
+                $sc = (float)($subItem['currentScore'] ?? ($subItem['isCorrect'] ?? false ? ($subItem['score'] ?? 0) : 0));
+                $row[] = $sc;
+
+                $maxSc = (float)($questionMeta[$qIdx]['maxScore'] ?? $subItem['score'] ?? 0);
+                $isFull = ($maxSc > 0) ? ($sc >= $maxSc - 0.001) : ($sc > 0);
+                if ($isFull) {
+                    if ($qIdx < $itemCount) $passCountByQ[$qIdx]++;
+                } else {
+                    $wrongLabels[] = "Q" . ($qIdx + 1);
+                    if ($qIdx < $itemCount) $wrongStudentsByQ[$qIdx][] = $stName;
+                }
             }
         }
 
-        $row[] = date('Y-m-d H:i:s');
+        $row[] = "=IF(C{$rowNum}<80,\"보충필요\",IF(C{$rowNum}>=90,\"우수\",\"양호\"))";
+        $row[] = !empty($wrongLabels) ? implode(', ', $wrongLabels) : '-';
+        $row[] = date('Y-m-d H:i');
 
-        // 시험지 원본 구글 드라이브 하이퍼링크 생성
         $driveFileId = $item['drive_file_id'] ?? null;
         if (!$driveFileId && is_array($rawArr)) {
             foreach ($rawArr as $subItem) {
@@ -587,52 +828,128 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
                 }
             }
         }
-
-        if ($driveFileId) {
-            $row[] = "=HYPERLINK(\"https://drive.google.com/file/d/{$driveFileId}/view\", \"시험지 보기\")";
-        } else {
-            $row[] = "-";
-        }
+        $row[] = $driveFileId
+            ? "=HYPERLINK(\"https://drive.google.com/file/d/{$driveFileId}/view\", \"시험지 보기\")"
+            : "-";
 
         $row[] = $rawJson;
-
         $studentRows[] = $row;
     }
 
-    $bottomAvgRow = ["", "문항별 평균", ""];
+    $weakQuestions = [];
     for ($i = 0; $i < $itemCount; $i++) {
-        $colLetter = getColLetter(4 + $i);
-        $bottomAvgRow[] = "=AVERAGE({$colLetter}{$firstStudentRow}:{$colLetter}{$lastStudentRow})";
+        $rate = $studentCount > 0 ? round(($passCountByQ[$i] / $studentCount) * 100) : 0;
+        $questionMeta[$i]['passRate'] = $rate;
+        if ($rate < 70) {
+            $weakQuestions[] = [
+                'idx'      => $i,
+                'qNum'     => $i + 1,
+                'label'    => "Q" . ($i + 1),
+                'type'     => $questionMeta[$i]['type'] ?? '문항',
+                'maxScore' => $questionMeta[$i]['maxScore'] ?? 0,
+                'answer'   => $questionMeta[$i]['answer'] ?? '-',
+                'driveId'  => $questionMeta[$i]['driveId'] ?? null,
+                'rate'     => $rate,
+                'wrong'    => $wrongStudentsByQ[$i] ?? []
+            ];
+        }
     }
+    usort($weakQuestions, function ($a, $b) {
+        return $a['rate'] <=> $b['rate'];
+    });
 
-    $kpiRow2 = [
+    $allSortedByRate = $questionMeta;
+    usort($allSortedByRate, function ($a, $b) {
+        return ($a['passRate'] ?? 100) <=> ($b['passRate'] ?? 100);
+    });
+    $top3Parts = [];
+    foreach (array_slice($allSortedByRate, 0, 3) as $wq) {
+        $top3Parts[] = "{$wq['label']}({$wq['passRate']}%)";
+    }
+    $top3Text = !empty($top3Parts) ? implode(' · ', $top3Parts) : '-';
+
+    $row1Title = ["📊 {$examName} 채점 결과"];
+    $row2KpiLabel = ["", "학급 평균", "최고점", "최저점", "응시 인원", "90점 이상", "80점대", "80점 미만", "⚠️ 재지도 TOP 3"];
+    $row3KpiValue = [
         "",
         "=AVERAGE(C{$firstStudentRow}:C{$lastStudentRow})",
         "=MAX(C{$firstStudentRow}:C{$lastStudentRow})",
         "=MIN(C{$firstStudentRow}:C{$lastStudentRow})",
-        "=COUNTIF(C{$firstStudentRow}:C{$lastStudentRow}, \">=80\")"
+        "=COUNTA(B{$firstStudentRow}:B{$lastStudentRow})",
+        "=COUNTIF(C{$firstStudentRow}:C{$lastStudentRow},\">=90\")",
+        "=COUNTIFS(C{$firstStudentRow}:C{$lastStudentRow},\">=80\",C{$firstStudentRow}:C{$lastStudentRow},\"<90\")",
+        "=COUNTIF(C{$firstStudentRow}:C{$lastStudentRow},\"<80\")",
+        $top3Text
     ];
 
+    $bottomAvgRow  = ["", "문항별 평균", "=AVERAGE(C{$firstStudentRow}:C{$lastStudentRow})"];
+    $bottomRateRow = ["", "문항별 정답률", "-"];
+    for ($i = 0; $i < $itemCount; $i++) {
+        $colLetter = getColLetter(4 + $i);
+        $bottomAvgRow[] = "=AVERAGE({$colLetter}{$firstStudentRow}:{$colLetter}{$lastStudentRow})";
+
+        $maxSc = (float)($questionMeta[$i]['maxScore'] ?? 0);
+        if ($maxSc > 0) {
+            $thr = $maxSc - 0.001;
+            $bottomRateRow[] = "=COUNTIF({$colLetter}{$firstStudentRow}:{$colLetter}{$lastStudentRow},\">={$thr}\")/COUNTA(B{$firstStudentRow}:B{$lastStudentRow})";
+        } else {
+            $bottomRateRow[] = "=COUNTIF({$colLetter}{$firstStudentRow}:{$colLetter}{$lastStudentRow},\">0\")/COUNTA(B{$firstStudentRow}:B{$lastStudentRow})";
+        }
+    }
+
     $allValues = [];
-    $allValues[0] = $kpiRow2;
-    $allValues[1] = [];
-    $allValues[2] = [];
-    $allValues[3] = $headerRow;
+    $allValues[] = $row1Title;
+    $allValues[] = $row2KpiLabel;
+    $allValues[] = $row3KpiValue;
+    $allValues[] = [];
+    $allValues[] = $headerRow;
 
     foreach ($studentRows as $sRow) {
         $allValues[] = $sRow;
     }
+    $avgRowNum  = count($allValues) + 1;
     $allValues[] = $bottomAvgRow;
+    $rateRowNum = count($allValues) + 1;
+    $allValues[] = $bottomRateRow;
 
-    $range = urlencode("{$examName}!A2");
+    $weakTitleRowNum = null;
+    $weakHeaderRowNum = null;
+    $weakDataStartRowNum = null;
+    if (!empty($weakQuestions)) {
+        $allValues[] = [];
+        $weakTitleRowNum = count($allValues) + 1;
+        $allValues[] = ["", "📌 재지도 필요 문항 상세 (정답률 70% 미만)"];
+        $weakHeaderRowNum = count($allValues) + 1;
+        $allValues[] = ["", "문항", "유형·배점", "문제 미리보기", "정답", "정답률", "틀린 학생 명단"];
+        $weakDataStartRowNum = count($allValues) + 1;
+
+        foreach ($weakQuestions as $wq) {
+            $scoreTxt = ($wq['maxScore'] > 0) ? rtrim(rtrim(number_format((float)$wq['maxScore'], 1, '.', ''), '0'), '.') . "점" : "-";
+            $previewFormula = !empty($wq['driveId'])
+                ? "=IMAGE(\"https://drive.google.com/uc?export=view&id={$wq['driveId']}\")"
+                : "-";
+            $wrongTxt = !empty($wq['wrong']) ? (implode(', ', $wq['wrong']) . " (" . count($wq['wrong']) . "명)") : "-";
+            $allValues[] = [
+                "",
+                $wq['label'],
+                "{$wq['type']} · {$scoreTxt}",
+                $previewFormula,
+                $wq['answer'],
+                $wq['rate'] / 100,
+                $wrongTxt
+            ];
+        }
+    }
+
+    $range = urlencode("{$examName}!A1");
     $updateUrl = "https://sheets.googleapis.com/v4/spreadsheets/{$spreadsheetId}/values/{$range}?valueInputOption=USER_ENTERED";
 
     $uCh = curl_init($updateUrl);
     curl_setopt_array($uCh, [
-        CURLOPT_CUSTOMREQUEST => 'PUT',
+        CURLOPT_CUSTOMREQUEST  => 'PUT',
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_POSTFIELDS => json_encode(['values' => $allValues]),
-        CURLOPT_HTTPHEADER => [
+        CURLOPT_POSTFIELDS     => json_encode(['values' => $allValues], JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER     => [
             'Authorization: Bearer ' . $accessToken,
             'Content-Type: application/json'
         ],
@@ -641,14 +958,384 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
     $response = json_decode(curl_exec($uCh), true);
     curl_close($uCh);
 
-    return isset($response['updatedRows']) ? ['success' => true, 'sheet_gid' => $newSheetId] : false;
+    if (!isset($response['updatedRows'])) {
+        return false;
+    }
+
+    $requests = [];
+
+    $requests[] = [
+        'updateSheetProperties' => [
+            'properties' => [
+                'sheetId' => $newSheetId,
+                'gridProperties' => [
+                    'frozenRowCount'    => 5,
+                    'frozenColumnCount' => 3
+                ]
+            ],
+            'fields' => 'gridProperties.frozenRowCount,gridProperties.frozenColumnCount'
+        ]
+    ];
+    $requests[] = [
+        'setBasicFilter' => [
+            'filter' => [
+                'range' => [
+                    'sheetId'          => $newSheetId,
+                    'startRowIndex'    => 4,
+                    'endRowIndex'      => $lastStudentRow,
+                    'startColumnIndex' => 0,
+                    'endColumnIndex'   => $rawColIdx
+                ]
+            ]
+        ]
+    ];
+
+    $requests[] = [
+        'updateDimensionProperties' => [
+            'range' => [
+                'sheetId'    => $newSheetId,
+                'dimension'  => 'COLUMNS',
+                'startIndex' => $rawColIdx,
+                'endIndex'   => $rawColIdx + 1
+            ],
+            'properties' => ['hiddenByUser' => true],
+            'fields'     => 'hiddenByUser'
+        ]
+    ];
+
+    $colWidths = [
+        [0, 1, 48],
+        [1, 2, 100],
+        [2, 3, 72],
+        [3, 3 + $itemCount, 68],
+        [$guideColIdx, $guideColIdx + 1, 88],
+        [$wrongColIdx, $wrongColIdx + 1, 170],
+        [$timeColIdx,  $timeColIdx + 1, 130],
+        [$linkColIdx,  $linkColIdx + 1, 95],
+    ];
+    foreach ($colWidths as [$sC, $eC, $px]) {
+        $requests[] = [
+            'updateDimensionProperties' => [
+                'range' => [
+                    'sheetId'    => $newSheetId,
+                    'dimension'  => 'COLUMNS',
+                    'startIndex' => $sC,
+                    'endIndex'   => $eC
+                ],
+                'properties' => ['pixelSize' => $px],
+                'fields'     => 'pixelSize'
+            ]
+        ];
+    }
+
+    $requests[] = [
+        'repeatCell' => [
+            'range' => ['sheetId' => $newSheetId, 'startRowIndex' => 0, 'endRowIndex' => 1, 'startColumnIndex' => 0, 'endColumnIndex' => 9],
+            'cell'  => [
+                'userEnteredFormat' => [
+                    'textFormat' => ['bold' => true, 'fontSize' => 12, 'foregroundColor' => ['red' => 0.06, 'green' => 0.09, 'blue' => 0.16]]
+                ]
+            ],
+            'fields' => 'userEnteredFormat.textFormat'
+        ]
+    ];
+
+    $kpiPalette = [
+        [1, ['red' => 0.93, 'green' => 0.96, 'blue' => 1.0],  ['red' => 0.11, 'green' => 0.31, 'blue' => 0.85]],
+        [2, ['red' => 0.92, 'green' => 0.99, 'blue' => 0.96], ['red' => 0.02, 'green' => 0.47, 'blue' => 0.34]],
+        [3, ['red' => 1.0,  'green' => 0.94, 'blue' => 0.95], ['red' => 0.75, 'green' => 0.07, 'blue' => 0.24]],
+        [4, ['red' => 0.96, 'green' => 0.97, 'blue' => 0.98], ['red' => 0.20, 'green' => 0.25, 'blue' => 0.33]],
+        [5, ['red' => 0.93, 'green' => 0.95, 'blue' => 1.0],  ['red' => 0.26, 'green' => 0.22, 'blue' => 0.79]],
+        [6, ['red' => 0.93, 'green' => 0.95, 'blue' => 1.0],  ['red' => 0.26, 'green' => 0.22, 'blue' => 0.79]],
+        [7, ['red' => 1.0,  'green' => 0.94, 'blue' => 0.95], ['red' => 0.75, 'green' => 0.07, 'blue' => 0.24]],
+        [8, ['red' => 1.0,  'green' => 0.98, 'blue' => 0.90], ['red' => 0.57, 'green' => 0.25, 'blue' => 0.05]],
+    ];
+    foreach ($kpiPalette as [$colIdx, $bgCol, $fgCol]) {
+        $requests[] = [
+            'repeatCell' => [
+                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => 1, 'endRowIndex' => 2, 'startColumnIndex' => $colIdx, 'endColumnIndex' => $colIdx + 1],
+                'cell'  => [
+                    'userEnteredFormat' => [
+                        'backgroundColor'     => $bgCol,
+                        'horizontalAlignment' => 'CENTER',
+                        'textFormat'          => ['bold' => true, 'fontSize' => 9, 'foregroundColor' => $fgCol]
+                    ]
+                ],
+                'fields' => 'userEnteredFormat(backgroundColor,horizontalAlignment,textFormat)'
+            ]
+        ];
+        $requests[] = [
+            'repeatCell' => [
+                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => 2, 'endRowIndex' => 3, 'startColumnIndex' => $colIdx, 'endColumnIndex' => $colIdx + 1],
+                'cell'  => [
+                    'userEnteredFormat' => [
+                        'backgroundColor'     => $bgCol,
+                        'horizontalAlignment' => 'CENTER',
+                        'textFormat'          => ['bold' => true, 'fontSize' => ($colIdx === 8 ? 10 : 12), 'foregroundColor' => $fgCol]
+                    ]
+                ],
+                'fields' => 'userEnteredFormat(backgroundColor,horizontalAlignment,textFormat)'
+            ]
+        ];
+    }
+    $requests[] = [
+        'repeatCell' => [
+            'range' => ['sheetId' => $newSheetId, 'startRowIndex' => 2, 'endRowIndex' => 3, 'startColumnIndex' => 1, 'endColumnIndex' => 2],
+            'cell'  => ['userEnteredFormat' => ['numberFormat' => ['type' => 'NUMBER', 'pattern' => '0.0']]],
+            'fields' => 'userEnteredFormat.numberFormat'
+        ]
+    ];
+
+    $requests[] = [
+        'repeatCell' => [
+            'range' => ['sheetId' => $newSheetId, 'startRowIndex' => 4, 'endRowIndex' => 5, 'startColumnIndex' => 0, 'endColumnIndex' => $rawColIdx],
+            'cell'  => [
+                'userEnteredFormat' => [
+                    'backgroundColor'     => ['red' => 0.12, 'green' => 0.16, 'blue' => 0.23],
+                    'horizontalAlignment' => 'CENTER',
+                    'verticalAlignment'   => 'MIDDLE',
+                    'textFormat'          => ['bold' => true, 'fontSize' => 10, 'foregroundColor' => ['red' => 1, 'green' => 1, 'blue' => 1]]
+                ]
+            ],
+            'fields' => 'userEnteredFormat(backgroundColor,horizontalAlignment,verticalAlignment,textFormat)'
+        ]
+    ];
+
+    for ($i = 0; $i < $itemCount; $i++) {
+        $m = $questionMeta[$i];
+        $scTxt = ($m['maxScore'] > 0) ? rtrim(rtrim(number_format((float)$m['maxScore'], 1, '.', ''), '0'), '.') . "점" : "-";
+        $noteTxt = "문항: Q" . ($i + 1) . "\n유형: {$m['type']}\n배점: {$scTxt}\n정답: {$m['answer']}";
+        $requests[] = [
+            'updateCells' => [
+                'rows'   => [['values' => [['note' => $noteTxt]]]],
+                'fields' => 'note',
+                'start'  => ['sheetId' => $newSheetId, 'rowIndex' => 4, 'columnIndex' => 3 + $i]
+            ]
+        ];
+    }
+
+    $requests[] = [
+        'repeatCell' => [
+            'range' => ['sheetId' => $newSheetId, 'startRowIndex' => 5, 'endRowIndex' => $rateRowNum, 'startColumnIndex' => 0, 'endColumnIndex' => $rawColIdx],
+            'cell'  => [
+                'userEnteredFormat' => [
+                    'horizontalAlignment' => 'CENTER',
+                    'verticalAlignment'   => 'MIDDLE',
+                    'textFormat'          => ['fontSize' => 10]
+                ]
+            ],
+            'fields' => 'userEnteredFormat(horizontalAlignment,verticalAlignment,textFormat.fontSize)'
+        ]
+    ];
+    $requests[] = [
+        'repeatCell' => [
+            'range' => ['sheetId' => $newSheetId, 'startRowIndex' => 5, 'endRowIndex' => $lastStudentRow, 'startColumnIndex' => $wrongColIdx, 'endColumnIndex' => $wrongColIdx + 1],
+            'cell'  => ['userEnteredFormat' => ['horizontalAlignment' => 'LEFT']],
+            'fields' => 'userEnteredFormat.horizontalAlignment'
+        ]
+    ];
+
+    $requests[] = [
+        'repeatCell' => [
+            'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $avgRowNum - 1, 'endRowIndex' => $avgRowNum, 'startColumnIndex' => 2, 'endColumnIndex' => 3 + $itemCount],
+            'cell'  => [
+                'userEnteredFormat' => [
+                    'backgroundColor' => ['red' => 0.95, 'green' => 0.96, 'blue' => 0.98],
+                    'textFormat'      => ['bold' => true],
+                    'numberFormat'    => ['type' => 'NUMBER', 'pattern' => '0.0']
+                ]
+            ],
+            'fields' => 'userEnteredFormat(backgroundColor,textFormat.bold,numberFormat)'
+        ]
+    ];
+    $requests[] = [
+        'repeatCell' => [
+            'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $rateRowNum - 1, 'endRowIndex' => $rateRowNum, 'startColumnIndex' => 3, 'endColumnIndex' => 3 + $itemCount],
+            'cell'  => [
+                'userEnteredFormat' => [
+                    'backgroundColor' => ['red' => 0.97, 'green' => 0.98, 'blue' => 0.99],
+                    'textFormat'      => ['bold' => true],
+                    'numberFormat'    => ['type' => 'PERCENT', 'pattern' => '0%']
+                ]
+            ],
+            'fields' => 'userEnteredFormat(backgroundColor,textFormat.bold,numberFormat)'
+        ]
+    ];
+
+    for ($i = 0; $i < $itemCount; $i++) {
+        $qRange = ['sheetId' => $newSheetId, 'startRowIndex' => 5, 'endRowIndex' => $lastStudentRow, 'startColumnIndex' => 3 + $i, 'endColumnIndex' => 4 + $i];
+        $maxSc = (float)($questionMeta[$i]['maxScore'] ?? 0);
+
+        $requests[] = [
+            'addConditionalFormatRule' => [
+                'rule' => [
+                    'ranges' => [$qRange],
+                    'booleanRule' => [
+                        'condition' => ['type' => 'NUMBER_EQ', 'values' => [['userEnteredValue' => '0']]],
+                        'format'    => [
+                            'backgroundColor' => ['red' => 1.0, 'green' => 0.89, 'blue' => 0.90],
+                            'textFormat'      => ['bold' => true, 'foregroundColor' => ['red' => 0.75, 'green' => 0.07, 'blue' => 0.24]]
+                        ]
+                    ]
+                ],
+                'index' => 0
+            ]
+        ];
+        if ($maxSc > 0) {
+            $thr = (string)($maxSc - 0.001);
+            $requests[] = [
+                'addConditionalFormatRule' => [
+                    'rule' => [
+                        'ranges' => [$qRange],
+                        'booleanRule' => [
+                            'condition' => ['type' => 'NUMBER_GREATER_THAN_EQ', 'values' => [['userEnteredValue' => $thr]]],
+                            'format'    => [
+                                'backgroundColor' => ['red' => 0.93, 'green' => 0.99, 'blue' => 0.96],
+                                'textFormat'      => ['foregroundColor' => ['red' => 0.02, 'green' => 0.37, 'blue' => 0.27]]
+                            ]
+                        ]
+                    ],
+                    'index' => 1
+                ]
+            ];
+            $requests[] = [
+                'addConditionalFormatRule' => [
+                    'rule' => [
+                        'ranges' => [$qRange],
+                        'booleanRule' => [
+                            'condition' => ['type' => 'NUMBER_BETWEEN', 'values' => [['userEnteredValue' => '0.01'], ['userEnteredValue' => $thr]]],
+                            'format'    => [
+                                'backgroundColor' => ['red' => 1.0, 'green' => 0.96, 'blue' => 0.78],
+                                'textFormat'      => ['bold' => true, 'foregroundColor' => ['red' => 0.57, 'green' => 0.25, 'blue' => 0.05]]
+                            ]
+                        ]
+                    ],
+                    'index' => 2
+                ]
+            ];
+        }
+    }
+
+    $rateRange = ['sheetId' => $newSheetId, 'startRowIndex' => $rateRowNum - 1, 'endRowIndex' => $rateRowNum, 'startColumnIndex' => 3, 'endColumnIndex' => 3 + $itemCount];
+    $requests[] = [
+        'addConditionalFormatRule' => [
+            'rule' => [
+                'ranges' => [$rateRange],
+                'booleanRule' => [
+                    'condition' => ['type' => 'NUMBER_LESS', 'values' => [['userEnteredValue' => '0.7']]],
+                    'format'    => [
+                        'backgroundColor' => ['red' => 1.0, 'green' => 0.89, 'blue' => 0.90],
+                        'textFormat'      => ['bold' => true, 'foregroundColor' => ['red' => 0.75, 'green' => 0.07, 'blue' => 0.24]]
+                    ]
+                ]
+            ],
+            'index' => 0
+        ]
+    ];
+
+    $guideRange = ['sheetId' => $newSheetId, 'startRowIndex' => 5, 'endRowIndex' => $lastStudentRow, 'startColumnIndex' => $guideColIdx, 'endColumnIndex' => $guideColIdx + 1];
+    $requests[] = [
+        'addConditionalFormatRule' => [
+            'rule' => [
+                'ranges' => [$guideRange],
+                'booleanRule' => [
+                    'condition' => ['type' => 'TEXT_EQ', 'values' => [['userEnteredValue' => '보충필요']]],
+                    'format'    => [
+                        'backgroundColor' => ['red' => 1.0, 'green' => 0.89, 'blue' => 0.90],
+                        'textFormat'      => ['bold' => true, 'foregroundColor' => ['red' => 0.75, 'green' => 0.07, 'blue' => 0.24]]
+                    ]
+                ]
+            ],
+            'index' => 0
+        ]
+    ];
+    $requests[] = [
+        'addConditionalFormatRule' => [
+            'rule' => [
+                'ranges' => [$guideRange],
+                'booleanRule' => [
+                    'condition' => ['type' => 'TEXT_EQ', 'values' => [['userEnteredValue' => '우수']]],
+                    'format'    => [
+                        'backgroundColor' => ['red' => 0.92, 'green' => 0.99, 'blue' => 0.96],
+                        'textFormat'      => ['bold' => true, 'foregroundColor' => ['red' => 0.02, 'green' => 0.47, 'blue' => 0.34]]
+                    ]
+                ]
+            ],
+            'index' => 1
+        ]
+    ];
+
+    if ($weakTitleRowNum !== null) {
+        $requests[] = [
+            'repeatCell' => [
+                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakTitleRowNum - 1, 'endRowIndex' => $weakTitleRowNum, 'startColumnIndex' => 1, 'endColumnIndex' => 7],
+                'cell'  => ['userEnteredFormat' => ['textFormat' => ['bold' => true, 'fontSize' => 11]]],
+                'fields' => 'userEnteredFormat.textFormat'
+            ]
+        ];
+        $requests[] = [
+            'repeatCell' => [
+                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakHeaderRowNum - 1, 'endRowIndex' => $weakHeaderRowNum, 'startColumnIndex' => 1, 'endColumnIndex' => 7],
+                'cell'  => [
+                    'userEnteredFormat' => [
+                        'backgroundColor'     => ['red' => 1.0, 'green' => 0.98, 'blue' => 0.90],
+                        'horizontalAlignment' => 'CENTER',
+                        'textFormat'          => ['bold' => true, 'foregroundColor' => ['red' => 0.57, 'green' => 0.25, 'blue' => 0.05]]
+                    ]
+                ],
+                'fields' => 'userEnteredFormat(backgroundColor,horizontalAlignment,textFormat)'
+            ]
+        ];
+        $weakEndRow = $weakDataStartRowNum + count($weakQuestions) - 1;
+        $requests[] = [
+            'updateDimensionProperties' => [
+                'range' => [
+                    'sheetId'    => $newSheetId,
+                    'dimension'  => 'ROWS',
+                    'startIndex' => $weakDataStartRowNum - 1,
+                    'endIndex'   => $weakEndRow
+                ],
+                'properties' => ['pixelSize' => 76],
+                'fields'     => 'pixelSize'
+            ]
+        ];
+        $requests[] = [
+            'repeatCell' => [
+                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakDataStartRowNum - 1, 'endRowIndex' => $weakEndRow, 'startColumnIndex' => 5, 'endColumnIndex' => 6],
+                'cell'  => [
+                    'userEnteredFormat' => [
+                        'numberFormat' => ['type' => 'PERCENT', 'pattern' => '0%'],
+                        'textFormat'   => ['bold' => true, 'foregroundColor' => ['red' => 0.75, 'green' => 0.07, 'blue' => 0.24]]
+                    ]
+                ],
+                'fields' => 'userEnteredFormat(numberFormat,textFormat)'
+            ]
+        ];
+    }
+
+    $batchUrl = "https://sheets.googleapis.com/v4/spreadsheets/{$spreadsheetId}:batchUpdate";
+    $bCh = curl_init($batchUrl);
+    curl_setopt_array($bCh, [
+        CURLOPT_POST           => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POSTFIELDS     => json_encode(['requests' => $requests], JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer ' . $accessToken,
+            'Content-Type: application/json'
+        ],
+        CURLOPT_SSL_VERIFYPEER => false
+    ]);
+    curl_exec($bCh);
+    curl_close($bCh);
+
+    return ['success' => true, 'sheet_gid' => $newSheetId];
 }
 
 /**
  * 11. 복원 데이터 읽기
  */
 function readExamScoresFromSheet($accessToken, $spreadsheetId, $examName) {
-    $range = urlencode("{$examName}!A6:ZZ100");
+    $range = urlencode("{$examName}!A6:ZZ200");
     $url = "https://sheets.googleapis.com/v4/spreadsheets/{$spreadsheetId}/values/{$range}";
 
     $ch = curl_init($url);
@@ -666,7 +1353,7 @@ function readExamScoresFromSheet($accessToken, $spreadsheetId, $examName) {
     foreach ($values as $row) {
         if (empty($row[1])) continue;
 
-        $rawJson = '[]';
+        $rawJson = null;
         for ($i = count($row) - 1; $i >= 3; $i--) {
             $cellVal = trim((string)($row[$i] ?? ''));
             $isJsonFormat = (substr($cellVal, 0, 1) === '[') && (substr($cellVal, -1) === ']');
@@ -675,6 +1362,7 @@ function readExamScoresFromSheet($accessToken, $spreadsheetId, $examName) {
                 break;
             }
         }
+        if ($rawJson === null) continue;
 
         $studentResults[] = [
             'student_name'     => (string)($row[1]),

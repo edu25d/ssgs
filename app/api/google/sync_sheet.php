@@ -35,6 +35,9 @@ try {
     $stmt = $pdo->prepare("
         SELECT 
             t.title AS exam_name, 
+            t.roi_data,
+            t.pages_data,
+            t.image_path,
             c.id AS class_id,
             c.sheet_id, 
             c.class_name, 
@@ -223,8 +226,9 @@ try {
     }
     unset($res);
 
-    // 4단계: 구글 시트에 최종 점수 및 드라이브 링크 기록
-    $syncResult = writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $results);
+    // 4단계: 문항별 메타데이터 추출 + 빈 시험지 문항 크롭 드라이브 업로드 후 구글 시트에 최종 기록
+    $questionMeta = buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $assignInfo, $results);
+    $syncResult = writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $results, $questionMeta);
     if (!$syncResult) {
         throw new Exception("구글 시트 데이터 전송에 실패했습니다.");
     }
