@@ -35,6 +35,10 @@
                 ※ 일반 백지/이면지 1장으로 테스트 도장을 찍어 급지 방향을 안전하게 캘리브레이션합니다.
             </div>
 
+            <div id="rpStage1OddNotice" class="rp-odd-notice rp-hidden">
+                ⚠️ <strong>홀수 쪽(<span id="rpStage1OddPageCount">3</span>쪽) 시험지 주의:</strong> 홀수 쪽 양면 시험지는 프린터에 따라 <strong>1·2쪽이 뒤바뀌고 마지막 쪽만 그대로</strong> 찍히는 경우가 있습니다. 반드시 <strong>[테스트 시트 출력]</strong>으로 2장 양면 테스트를 진행해 주세요!
+            </div>
+
             <div class="rp-recovery-section">
                 <a href="javascript:void(0)" class="rp-link-recovery" onclick="ReversePrintEngine.openRecoveryModal()">
                     <span>🆘</span> 이미 시험지가 거꾸로 인쇄되었나요? [합성 복구 재인쇄]
@@ -72,14 +76,14 @@
                 </div>
             </div>
 
-            <p style="margin: 12px 0 4px 0; font-size: 14.5px; color: #334155;">
+            <p id="rpStage2PaperDesc" style="margin: 12px 0 4px 0; font-size: 14.5px; color: #334155;">
                 테스트 시트는 <strong>[일반 이면지 또는 A4 백지 1장]</strong>으로만 출력해야 합니다.
             </p>
 
             <!-- 인터록 체크박스 -->
             <label class="rp-interlock-checkbox-box" id="rpTrayInterlockBox">
                 <input type="checkbox" id="rpTrayEmptyCheck" onchange="ReversePrintEngine.handleTrayCheckChange(this)">
-                <span class="rp-interlock-checkbox-label">
+                <span id="rpTrayInterlockLabel" class="rp-interlock-checkbox-label">
                     급지함에 학생 시험지가 없음을 확인했습니다. (백지 1장만 투입)
                 </span>
             </label>
@@ -89,7 +93,7 @@
                 뒤로
             </button>
             <button type="button" id="btnRpStartTestPrint" class="btn-rp-primary" style="background:#ea580c;" disabled onclick="ReversePrintEngine.executeTestSheetPrint()">
-                <span>🖨️</span> 테스트 시트 1장 인쇄 시작
+                <span>🖨️</span> <span id="rpStartTestPrintLabel">테스트 시트 1장 인쇄 시작</span>
             </button>
         </div>
     </div>
@@ -109,7 +113,7 @@
                 <div id="rpStage3TestSteps">
                     <div class="rp-step-item">
                         <div class="rp-step-num">1</div>
-                        <div style="font-size: 14px; color: #1e293b;">
+                        <div id="rpStage3Step1Text" style="font-size: 14px; color: #1e293b;">
                             방금 출력된 종이를 그림처럼 손으로 잡고,<br>
                             <strong>[그림이 눈에 보이도록]</strong> 트레이에 다시 넣으세요.
                         </div>
@@ -118,7 +122,7 @@
                     <div class="rp-step-item" style="background: #fff1f2; border-color: #fecdd3; margin-top: 10px;">
                         <div class="rp-step-num" style="background: #ef4444;">2</div>
                         <div style="flex: 1;">
-                            <div style="font-size: 14px; color: #991b1b; font-weight: 700; margin-bottom: 8px;">
+                            <div id="rpStage3Step2Text" style="font-size: 14px; color: #991b1b; font-weight: 700; margin-bottom: 8px;">
                                 아래 [테스트 도장 인쇄] 버튼을 누르면 올바른 급지 방향 지시문에 빨간 박스가 인쇄됩니다.
                             </div>
                             <button type="button" class="btn-rp-stamp" onclick="ReversePrintEngine.executeStampPrint()">
@@ -156,6 +160,26 @@
                         <span class="rp-probe-btn-title">4번 (뒷면 · 뒤집기+180°)</span>
                         <span class="rp-probe-btn-sub">앞면 아래 + 180° 회전 (역순)</span>
                     </button>
+                </div>
+
+                <div id="rpOddDuplexOrderBox" class="rp-odd-duplex-box rp-hidden">
+                    <div class="rp-probe-select-title" style="margin-top: 10px; color: #9a3412;">
+                        🧩 홀수 쪽 양면 도장 순서 확인 (2장 테스트 결과)
+                    </div>
+                    <div class="rp-odd-duplex-grid">
+                        <button type="button" id="rpOddModeNormal" class="rp-probe-btn selected" onclick="ReversePrintEngine.selectOddDuplexOrder('normal')">
+                            <span class="rp-probe-btn-title">정상 (1 → 2 → 3)</span>
+                            <span class="rp-probe-btn-sub">1면에 ■1, 2면에 ◆2, 3면에 ★3</span>
+                        </button>
+                        <button type="button" id="rpOddModeSwapSkip" class="rp-probe-btn" onclick="ReversePrintEngine.selectOddDuplexOrder('swap_skip')">
+                            <span class="rp-probe-btn-title">1↔2 반전 + 3쪽 정상 (2, 1, 3)</span>
+                            <span class="rp-probe-btn-sub">1면에 ◆2, 2면에 ■1, 3면에 ★3</span>
+                        </button>
+                        <button type="button" id="rpOddModeSwapForce" class="rp-probe-btn" onclick="ReversePrintEngine.selectOddDuplexOrder('swap_force')">
+                            <span class="rp-probe-btn-title">1↔2 반전 + 3쪽 뒷면 찍힘</span>
+                            <span class="rp-probe-btn-sub">1면에 ◆2, 2면에 ■1, 4면(뒤)에 ★3</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div id="rpOrderPreview" class="rp-order-preview">
