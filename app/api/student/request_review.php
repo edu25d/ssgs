@@ -63,5 +63,5 @@ try {
     ], '선생님께 확인 요청을 보냈습니다. 선생님이 확인 후 채점을 보정해주실 거예요!');
 
 } catch (Exception $e) {
-    jsonError('확인 요청 처리 실패: ' . $e->getMessage());
+    jsonError('확인 요청 처리 실패: ' . safeExceptionMessage($e));
 }

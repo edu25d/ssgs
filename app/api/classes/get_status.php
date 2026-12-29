@@ -23,5 +23,5 @@ try {
 
     jsonSuccess(['assignments' => $statuses]);
 } catch (Exception $e) {
-    jsonError('상태 조회 오류: ' . $e->getMessage());
+    jsonError('상태 조회 오류: ' . safeExceptionMessage($e));
 }

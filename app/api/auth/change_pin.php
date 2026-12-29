@@ -36,5 +36,5 @@ try {
 
     jsonSuccess([], '비밀번호가 성공적으로 변경되었습니다.');
 } catch (Exception $e) {
-    jsonError('비밀번호 변경 실패: ' . $e->getMessage());
+    jsonError('비밀번호 변경 실패: ' . safeExceptionMessage($e));
 }

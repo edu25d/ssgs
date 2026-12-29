@@ -52,6 +52,6 @@ try {
     jsonSuccess([], "'{$template['title']}' 템플릿이 삭제되었습니다.");
 
 } catch (Exception $e) {
-    jsonError('삭제 실패: ' . $e->getMessage(), 500);
+    jsonError('삭제 실패: ' . safeExceptionMessage($e), 500);
 }
 

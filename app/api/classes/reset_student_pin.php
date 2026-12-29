@@ -79,6 +79,6 @@ try {
     jsonError('요청 파라미터가 올바르지 않습니다.');
 
 } catch (Exception $e) {
-    jsonError('DB 업데이트 실패: ' . $e->getMessage());
+    jsonError('DB 업데이트 실패: ' . safeExceptionMessage($e));
 }
 

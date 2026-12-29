@@ -63,8 +63,8 @@ try {
 } catch (PDOException $e) {
     if (strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false) {
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['success' => false, 'error' => '데이터베이스 연결 실패: ' . $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['success' => false, 'error' => safeExceptionMessage($e, '데이터베이스 연결에 실패했습니다.')], JSON_UNESCAPED_UNICODE);
         exit;
     }
-    die("DB 연결 실패: " . $e->getMessage());
+    die(safeExceptionMessage($e, '데이터베이스 연결에 실패했습니다.'));
 }

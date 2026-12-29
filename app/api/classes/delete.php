@@ -71,8 +71,8 @@ try {
     exit;
 } catch (Exception $e) {
     if ($isJson) {
-        jsonError('삭제 중 오류 발생: ' . $e->getMessage());
+        jsonError('삭제 중 오류 발생: ' . safeExceptionMessage($e));
     }
-    echo "<script>alert('삭제 중 오류: " . addslashes($e->getMessage()) . "'); history.back();</script>";
+    echo "<script>alert('삭제 중 오류: " . addslashes(safeExceptionMessage($e)) . "'); history.back();</script>";
     exit;
 }

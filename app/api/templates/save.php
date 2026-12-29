@@ -201,5 +201,5 @@ try {
 
     jsonSuccess(['template_id' => $templateId], '템플릿 설정이 성공적으로 저장되었습니다.');
 } catch (PDOException $e) {
-    jsonError('DB 저장 중 오류: ' . $e->getMessage(), 500);
+    jsonError('DB 저장 중 오류: ' . safeExceptionMessage($e), 500);
 }

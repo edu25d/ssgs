@@ -87,8 +87,8 @@ try {
         $pdo->rollBack();
     }
     if ($isJson) {
-        jsonError('배정 처리 오류: ' . $e->getMessage());
+        jsonError('배정 처리 오류: ' . safeExceptionMessage($e));
     }
-    echo "<script>alert('DB 저장 오류가 발생했습니다: " . addslashes($e->getMessage()) . "'); history.back();</script>";
+    echo "<script>alert('DB 저장 오류가 발생했습니다: " . addslashes(safeExceptionMessage($e)) . "'); history.back();</script>";
     exit;
 }

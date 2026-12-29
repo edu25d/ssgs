@@ -270,5 +270,5 @@ try {
     jsonSuccess([], '평가가 성공적으로 마감되었으며, 학생 시험지 원본이 구글 드라이브에 안전하게 비식별 백업되고 서버 디스크에서 완전 파기되었습니다.');
 
 } catch (Exception $e) {
-    jsonError('마감 오류: ' . $e->getMessage());
+    jsonError('마감 오류: ' . safeExceptionMessage($e));
 }

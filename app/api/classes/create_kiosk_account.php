@@ -118,5 +118,5 @@ try {
     ], '키오스크 계정이 성공적으로 발급되었습니다.');
 
 } catch (\Exception $e) {
-    jsonError('계정 생성 오류: ' . $e->getMessage());
+    jsonError('계정 생성 오류: ' . safeExceptionMessage($e));
 }

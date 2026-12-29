@@ -51,5 +51,5 @@ try {
     ], $showAnswer ? '학생에게 모범 답안이 공개되었습니다.' : '학생 화면에서 모범 답안이 숨김 처리되었습니다.');
 
 } catch (Exception $e) {
-    jsonError('설정 저장 실패: ' . $e->getMessage());
+    jsonError('설정 저장 실패: ' . safeExceptionMessage($e));
 }
