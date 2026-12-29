@@ -447,11 +447,7 @@ try {
                 $tplPageExcludeBoxes[$pNum] ?? []
             );
         }
-        @file_put_contents(
-            APP_ROOT . '/gemini_debug.log',
-            date('Y-m-d H:i:s') . " [AlignOffset] assign={$assignmentId} stu={$studentId} " . json_encode($pageAlignOffsets) . "\n",
-            FILE_APPEND
-        );
+        error_log("[ssgs] AlignOffset assign={$assignmentId} stu={$studentId} " . json_encode($pageAlignOffsets));
 
         // 크롭 진행 루프 (문항별 소속 페이지 라우팅 크롭)
         foreach ($roiList as $idx => $roi) {
@@ -732,7 +728,7 @@ try {
         $aiGradingResults = !empty($pureAiGradingItems) ? gradeObjectiveItems($pureAiGradingItems) : ['items' => []];
 
         if (!empty($aiGradingResults['debug']['error'])) {
-            @file_put_contents(APP_ROOT . '/gemini_debug.log', date('Y-m-d H:i:s') . ' [Objective Error] ' . json_encode($aiGradingResults['debug'], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND);
+            error_log('[ssgs] Objective Error: ' . (string)($aiGradingResults['debug']['error'] ?? 'unknown'));
         }
 
         foreach ($aiGradingItems as $oi) {

@@ -50,6 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // PIN 성공 시 실패 횟수 초기화
                 $pdo->prepare("UPDATE students SET login_fail_count = 0, locked_until = NULL WHERE id = ?")
                     ->execute([(int)$student['id']]);
+                session_regenerate_id(true);
                 $_SESSION['student_id']            = (int)$student['id'];
                 $_SESSION['student_hash']          = $student['student_hash'] ?? $studentHash;
                 $_SESSION['student_name']          = $student_name;

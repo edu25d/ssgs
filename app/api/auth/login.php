@@ -92,6 +92,7 @@ if (strpos($username, '-') !== false) {
 
     if ($isValid) {
         unset($_SESSION['user_id']); // 교사 관리자 세션 초기화
+        session_regenerate_id(true);
         
         $_SESSION['kiosk_class_id']   = $kioskData['class_id'];
         $_SESSION['kiosk_class_name'] = $kioskData['class_name'];
@@ -123,6 +124,7 @@ $user = $stmt->fetch();
 
 if ($user && !empty($user['password_hash']) && password_verify($password, $user['password_hash'])) {
     unset($_SESSION['kiosk_class_id']); // 학급 세션 초기화
+    session_regenerate_id(true);
     
     $_SESSION['user_id']  = $user['id'];
     $_SESSION['username'] = $user['username'];

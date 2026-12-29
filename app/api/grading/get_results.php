@@ -5,7 +5,10 @@
  */
 
 require_once dirname(__DIR__, 2) . '/config/db.php';
+require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
+
+$userId = requireTeacherAuth();
 
 $assignmentId = (int)($_GET['assign_id'] ?? 0);
 $lastId       = (int)($_GET['last_id'] ?? 0);
@@ -17,6 +20,19 @@ if (!$assignmentId) {
 }
 
 try {
+    // 소유권 확인 (본인 템플릿 또는 본인 학급의 과제만 조회 가능)
+    $ownStmt = $pdo->prepare("
+        SELECT a.id
+        FROM assignments a
+        JOIN templates t ON a.template_id = t.id
+        LEFT JOIN classes c ON a.class_id = c.id
+        WHERE a.id = :aid AND (t.user_id = :t_uid OR c.user_id = :c_uid)
+    ");
+    $ownStmt->execute(['aid' => $assignmentId, 't_uid' => $userId, 'c_uid' => $userId]);
+    if (!$ownStmt->fetch()) {
+        jsonError('과제를 찾을 수 없거나 열람 권한이 없습니다.', 403);
+    }
+
     $stmt = $pdo->prepare("
         SELECT e.id, e.assignment_id, e.student_id, s.student_hash,
                e.total_score, e.is_reviewed, e.raw_results, e.submitted_at 

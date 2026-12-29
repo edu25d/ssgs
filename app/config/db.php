@@ -11,6 +11,15 @@ require_once APP_ROOT . '/includes/common/utils.php';
 if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_NONE) {
     ini_set('session.cookie_lifetime', 0);
     ini_set('session.gc_maxlifetime', 1800);
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['SERVER_PORT'] ?? '') == 443);
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'secure'   => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 
     // 30분 무활동 자동 로그아웃 (단, 순수 JSON API 요청 시에는 401 JSON 응답 또는 갱신)

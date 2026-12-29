@@ -9,6 +9,7 @@ require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
 
+$userId = requireTeacherAuth();
 requireNonDemo('학생 명단 동기화');
 require_once APP_ROOT . '/includes/common/privacy_helper.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
@@ -38,6 +39,11 @@ try {
 
     if (!$class) {
         jsonError('해당 학급을 서버에서 찾을 수 없습니다.', 404);
+    }
+
+    // 소유권 확인 (호출처는 교사 대시보드뿐이며, 본인 학급만 동기화 가능)
+    if ((int)$class['user_id'] !== $userId) {
+        jsonError('해당 학급에 대한 수정 권한이 없습니다.', 403);
     }
 
     $targetClassId = (int)$class['id'];

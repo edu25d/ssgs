@@ -1,0 +1,8 @@
+# 쌤글라스 민감 파일 웹 접근 차단 (Apache)
+# .env, 로그, 백업 파일은 어떤 경우에도 웹으로 내보내지 않는다.
+<FilesMatch "(^\.env|\.log$|\.bak|\.working$|~$)">
+    Require all denied
+</FilesMatch>
+
+# 디렉터리 목록 노출 차단
+Options -Indexes

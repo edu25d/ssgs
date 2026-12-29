@@ -37,6 +37,7 @@ try {
         ];
     }
 
+    session_regenerate_id(true);
     $_SESSION['user_id']       = (int)$demoUser['id'];
     $_SESSION['teacher_name']  = '체험용 교사';
     $_SESSION['username']      = $demoUser['username'] ?? 'demo';

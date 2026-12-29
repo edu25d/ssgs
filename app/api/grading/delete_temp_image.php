@@ -5,7 +5,12 @@
  */
 
 require_once dirname(__DIR__, 2) . '/config/db.php';
+require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
+
+// review.php의 sendBeacon(같은 출처) 호출이라 세션 쿠키가 함께 전송된다.
+requireTeacherAuth();
+requireNonDemo('임시 이미지 삭제');
 
 $resultId    = (int)($_REQUEST['db_id'] ?? 0);
 $driveFileId = trim($_REQUEST['drive_file_id'] ?? '');
