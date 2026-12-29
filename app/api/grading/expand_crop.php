@@ -207,7 +207,7 @@ try {
             foreach ($matchedTemplateRoi['ans_rois'] as $ar) {
                 $x = (float)$ar['x']; $y = (float)$ar['y']; $w = (float)$ar['w']; $h = (float)$ar['h'];
                 $cx = $x + ($w / 2); $cy = $y + ($h / 2);
-                $w = $w * 1.15; $h = $h * 1.30;
+                $w = $w * 1.30; $h = $h * 1.50;
                 $currentRois[] = [
                     'x' => $cx - ($w / 2),
                     'y' => $cy - ($h / 2),
@@ -333,8 +333,8 @@ try {
         if ($isFirstExpansion) {
             $cx = $x_base + ($w_base / 2);
             $cy = $y_base + ($h_base / 2);
-            $w_base = $w_base * 1.15;
-            $h_base = $h_base * 1.30;
+            $w_base = $w_base * 1.30;
+            $h_base = $h_base * 1.50;
             $x_base = $cx - ($w_base / 2);
             $y_base = $cy - ($h_base / 2);
         }
