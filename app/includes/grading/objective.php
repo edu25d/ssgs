@@ -92,7 +92,65 @@ if (!function_exists('canonicalizeAnswerToken')) {
             return strtoupper($str);
         }
 
+        // 8. 숫자 표기 통일: 03 -> 3, 3.140 -> 3.14, .5 -> 0.5, 3. -> 3
+        if (preg_match('/^-?\d+(\.\d+)?$/', $str) || preg_match('/^-?\.\d+$/', $str)) {
+            $neg = str_starts_with($str, '-');
+            $num = ltrim($str, '-');
+            if (str_starts_with($num, '.')) $num = '0' . $num;
+            if (str_contains($num, '.')) {
+                [$intPart, $fracPart] = explode('.', $num, 2);
+                $fracPart = rtrim($fracPart, '0');
+                $num = ltrim($intPart, '0');
+                if ($num === '') $num = '0';
+                if ($fracPart !== '') $num .= '.' . $fracPart;
+            } else {
+                $num = ltrim($num, '0');
+                if ($num === '') $num = '0';
+            }
+            return ($neg && $num !== '0') ? '-' . $num : $num;
+        }
+
+        // 9. 영문 단어 답안 대소문자 통일 (True/true, AB/ab)
+        if (preg_match('/^[a-zA-Z]+$/', $str)) {
+            return strtolower($str);
+        }
+
         return $str;
+    }
+}
+
+if (!function_exists('splitAnswerTokens')) {
+    /**
+     * 답안 문자열을 토큰 배열로 분리한다. 학생 답안과 정답 양쪽에 같은 규칙을 적용한다.
+     *
+     * 구분자: 쉼표, 슬래시, 공백. 단, 아래는 구분자가 아니다.
+     * - 소수점: 숫자 사이의 '.'은 소수점으로 보존한다 (3.14 -> ['3.14']).
+     *   기존 정규식은 '.'을 쉼표로 바꿔 3.14를 ['3','14']로 파괴했다.
+     * - 천 단위 쉼표: 쉼표 뒤 정확히 3자리 숫자가 이어지면 천 단위 구분자로 본다
+     *   (1,000 -> ['1000'], 12,345,678 -> ['12345678']).
+     *   쉼표 뒤 공백이 있거나 3자리가 아니면 답안 구분자다 (3, 4 -> ['3','4'], 3,4 -> ['3','4']).
+     * - 분수 슬래시(1/2)는 기존 동작대로 구분자로 분리한다. 정답 쪽도 같은 규칙이라
+     *   1/2와 1,2가 동등해지는 기존 관용을 유지한다.
+     */
+    function splitAnswerTokens(string $str): array {
+        $str = trim($str);
+        if ($str === '') return [];
+
+        // 천 단위 쉼표 제거 (반복 적용: 12,345,678)
+        while (preg_match('/\d,\d{3}(?!\d)/', $str)) {
+            $str = preg_replace('/(\d),(\d{3})(?!\d)/', '$1$2', $str);
+        }
+
+        // 소수점 보호: 숫자 사이 또는 맨 앞(.5)의 '.'을 임시 문자로 치환
+        $str = preg_replace('/(?<=\d)\.(?=\d)/', "\x01", $str);
+        $str = preg_replace('/(?<!\d)\.(?=\d)/', "\x01", $str);
+
+        // 나머지 구분자(쉼표/슬래시/공백/마침표)를 쉼표로 통일 후 분리
+        $str = preg_replace('/[\s\/\.]+/u', ',', $str);
+        $parts = array_values(array_filter(array_map('trim', explode(',', $str)), 'strlen'));
+
+        // 소수점 복원
+        return array_map(fn($t) => str_replace("\x01", '.', $t), $parts);
     }
 }
 
@@ -134,7 +192,7 @@ function gradeObjectiveItems(array $items): array {
             $ansCount = 1;
             $typeCode = 'S'; // 정답 미지정 시 기본 문자형
         } else {
-            $ansArr = array_values(array_filter(array_map('trim', explode(',', $ans)), 'strlen'));
+            $ansArr = splitAnswerTokens($ans);
             $ansCount = max(1, count($ansArr));
             $isNumeric = preg_match('/^[0-9\s,.-]+$/u', $ans);
             $typeCode = $isNumeric ? 'N' : 'S';
@@ -358,15 +416,16 @@ function gradeObjectiveItems(array $items): array {
         $candidateList[] = ['ver' => 'v1beta', 'model' => $envModel];
         $candidateList[] = ['ver' => 'v1',     'model' => $envModel];
     }
+    // 폐기된 후보 제거 (2026-12 기준): gemini-1.5-flash(2025-09-29 종료),
+    // gemini-2.0-flash·gemini-2.0-flash-exp(2026-06-01 종료),
+    // gemini-2.5-flash·gemini-2.5-flash-lite(2026-12-01부터 3.5 계열로 라우팅/종료).
+    // gemini_matching.php의 후보 목록과 동일하게 맞춘다.
     $defaultCandidates = [
-        ['ver' => 'v1beta', 'model' => 'gemini-2.5-flash'],
-        ['ver' => 'v1',     'model' => 'gemini-2.5-flash'],
-        ['ver' => 'v1beta', 'model' => 'gemini-2.0-flash'],
-        ['ver' => 'v1',     'model' => 'gemini-2.0-flash'],
-        ['ver' => 'v1beta', 'model' => 'gemini-1.5-flash'],
-        ['ver' => 'v1',     'model' => 'gemini-1.5-flash'],
-        ['ver' => 'v1beta', 'model' => 'gemini-2.5-flash-lite'],
-        ['ver' => 'v1beta', 'model' => 'gemini-2.0-flash-exp'],
+        ['ver' => 'v1beta', 'model' => 'gemini-3.5-flash-lite'],
+        ['ver' => 'v1beta', 'model' => 'gemini-3.5-flash'],
+        ['ver' => 'v1beta', 'model' => 'gemini-3.1-flash-lite'],
+        ['ver' => 'v1beta', 'model' => 'gemini-3.8-flash'],
+        ['ver' => 'v1beta', 'model' => 'gemini-flash-latest'],
     ];
     foreach ($defaultCandidates as $dc) {
         $exists = false;
@@ -486,9 +545,8 @@ function gradeObjectiveItems(array $items): array {
 
         // 예외 응답 문자열 제외 처리 ('미기재', '판독 불가', '판독불가')
         if ($rawStudentAns !== '미기재' && $rawStudentAns !== '판독 불가' && $rawStudentAns !== '판독불가') {
-            $normalizedStudentAns = preg_replace('/[\s\/\.]+/u', ',', $rawStudentAns);
-            $extArr   = array_values(array_filter(array_map('trim', explode(',', $normalizedStudentAns)), 'strlen'));
-            $modelArr = array_values(array_filter(array_map('trim', explode(',', $correctAnswerStr)), 'strlen'));
+            $extArr   = splitAnswerTokens($rawStudentAns);
+            $modelArr = splitAnswerTokens($correctAnswerStr);
 
             // [동일 보기 이체 표기 정규화] (ㄱ), ㄱ, ㉠ / (가), 가, ㉮ / (1), ①, 1 / ○, O, 동그라미 / ✕, X 등을 표준형으로 정규화
             $canonicalExt   = array_map('canonicalizeAnswerToken', $extArr);

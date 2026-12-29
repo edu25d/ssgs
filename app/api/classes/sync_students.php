@@ -168,5 +168,5 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    jsonError('학생 명단 저장 중 오류: ' . $e->getMessage());
+    jsonError('학생 명단 저장 중 오류: ' . safeExceptionMessage($e));
 }

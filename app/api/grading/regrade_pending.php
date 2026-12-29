@@ -157,5 +157,5 @@ try {
     ], $regradedCount > 0 ? "총 {$regradedCount}명 학생의 미판독 문항 채점이 완료되었습니다!" : "모든 객관식 문항이 이미 판독 완료 상태입니다.");
 
 } catch (Exception $e) {
-    jsonError('재채점 처리 중 오류: ' . $e->getMessage());
+    jsonError('재채점 처리 중 오류: ' . safeExceptionMessage($e));
 }

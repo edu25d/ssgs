@@ -95,5 +95,5 @@ try {
     exit;
 
 } catch (Exception $e) {
-    die("구글 시트 연결 오류: " . htmlspecialchars($e->getMessage()));
+    die("구글 시트 연결 오류: " . htmlspecialchars(safeExceptionMessage($e)));
 }

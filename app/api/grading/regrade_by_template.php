@@ -174,9 +174,8 @@ try {
                     } elseif ($type !== 'subjective' && $type !== 'essay') {
                         $rawStudentAns = trim((string)($item['rawText'] ?? ''));
                         if ($rawStudentAns !== '' && $rawStudentAns !== '미기재' && $rawStudentAns !== '판독불가') {
-                            $normalizedStudentAns = preg_replace('/[\s\/\.]+/u', ',', $rawStudentAns);
-                            $extArr   = array_values(array_filter(array_map('trim', explode(',', $normalizedStudentAns)), 'strlen'));
-                            $modelArr = array_values(array_filter(array_map('trim', explode(',', $newAnswer)), 'strlen'));
+                            $extArr   = splitAnswerTokens($rawStudentAns);
+                            $modelArr = splitAnswerTokens($newAnswer);
 
                             // [동일 보기 이체 표기 정규화] (ㄱ), ㄱ, ㉠ / (가), 가, ㉮ / (1), ①, 1 / ○, O / ✕, X
                             $canonicalExt   = array_map('canonicalizeAnswerToken', $extArr);
@@ -225,5 +224,5 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    jsonError('재채점 처리 중 오류 발생: ' . $e->getMessage(), 500);
+    jsonError('재채점 처리 중 오류 발생: ' . safeExceptionMessage($e), 500);
 }

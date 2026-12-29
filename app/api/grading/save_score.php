@@ -99,5 +99,5 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    jsonError('점수 저장 실패: ' . $e->getMessage());
+    jsonError('점수 저장 실패: ' . safeExceptionMessage($e));
 }

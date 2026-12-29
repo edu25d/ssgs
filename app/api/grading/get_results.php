@@ -55,5 +55,5 @@ try {
     echo json_encode($rows, JSON_UNESCAPED_UNICODE);
     exit;
 } catch (Exception $e) {
-    jsonError('채점 결과 조회 실패: ' . $e->getMessage());
+    jsonError('채점 결과 조회 실패: ' . safeExceptionMessage($e));
 }

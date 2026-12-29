@@ -787,5 +787,5 @@ try {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    jsonError('채점 처리 실패: ' . $e->getMessage());
+    jsonError('채점 처리 실패: ' . safeExceptionMessage($e));
 }

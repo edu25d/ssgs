@@ -105,5 +105,5 @@ try {
 } catch (Exception $e) {
     if (ob_get_length()) ob_clean();
     error_log("[parse_answer_key.php Error] " . $e->getMessage());
-    jsonError('정답표 처리 중 오류가 발생했습니다: ' . $e->getMessage());
+    jsonError('정답표 처리 중 오류가 발생했습니다: ' . safeExceptionMessage($e));
 }

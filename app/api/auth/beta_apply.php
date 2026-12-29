@@ -72,5 +72,5 @@ try {
 
     jsonSuccess(['application_id' => (int)$pdo->lastInsertId()], '베타 테스터 신청이 정상적으로 접수되었습니다.');
 } catch (Exception $e) {
-    jsonError('신청 접수 중 오류가 발생했습니다: ' . $e->getMessage(), 500);
+    jsonError('신청 접수 중 오류가 발생했습니다: ' . safeExceptionMessage($e), 500);
 }

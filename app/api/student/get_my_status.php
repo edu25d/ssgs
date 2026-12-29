@@ -140,5 +140,5 @@ try {
     jsonSuccess(['assignments' => $results, 'timestamp' => time()]);
 
 } catch (Exception $e) {
-    jsonError('상태 조회 실패: ' . $e->getMessage());
+    jsonError('상태 조회 실패: ' . safeExceptionMessage($e));
 }

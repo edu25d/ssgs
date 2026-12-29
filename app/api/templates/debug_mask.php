@@ -165,5 +165,5 @@ try {
     echo json_encode($diag, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
 } catch (Exception $e) {
-    echo json_encode(['exception' => $e->getMessage()]);
+    echo json_encode(['exception' => safeExceptionMessage($e)]);
 }

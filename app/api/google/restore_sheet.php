@@ -324,5 +324,5 @@ try {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    jsonError('복원 실패: ' . $e->getMessage());
+    jsonError('복원 실패: ' . safeExceptionMessage($e));
 }

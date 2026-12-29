@@ -98,5 +98,5 @@ try {
     ]);
 
 } catch (Exception $e) {
-    jsonError('키오스크 학생 명단 조회 실패: ' . $e->getMessage());
+    jsonError('키오스크 학생 명단 조회 실패: ' . safeExceptionMessage($e));
 }

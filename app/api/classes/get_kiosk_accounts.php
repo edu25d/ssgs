@@ -47,5 +47,5 @@ try {
         'accounts'     => $accounts
     ]);
 } catch (Exception $e) {
-    jsonError('키오스크 계정 조회 오류: ' . $e->getMessage());
+    jsonError('키오스크 계정 조회 오류: ' . safeExceptionMessage($e));
 }

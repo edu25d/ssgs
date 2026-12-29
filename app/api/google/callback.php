@@ -268,6 +268,6 @@ try {
     exit;
 
 } catch (Exception $e) {
-    echo "<script>alert('로그인 처리 중 오류 발생: " . addslashes($e->getMessage()) . "'); window.location.href='/views/auth/login.php';</script>";
+    echo "<script>alert('로그인 처리 중 오류 발생: " . addslashes(safeExceptionMessage($e)) . "'); window.location.href='/views/auth/login.php';</script>";
     exit;
 }

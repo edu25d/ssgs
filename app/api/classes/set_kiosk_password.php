@@ -50,5 +50,5 @@ try {
     ], '학급 키오스크 비밀번호가 성공적으로 저장되었습니다.');
 
 } catch (Exception $e) {
-    jsonError('비밀번호 저장 중 오류가 발생했습니다: ' . $e->getMessage());
+    jsonError('비밀번호 저장 중 오류가 발생했습니다: ' . safeExceptionMessage($e));
 }

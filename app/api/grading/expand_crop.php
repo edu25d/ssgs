@@ -402,5 +402,5 @@ try {
     }
 
 } catch (Exception $e) {
-    jsonError('이미지 확장 중 오류: ' . $e->getMessage());
+    jsonError('이미지 확장 중 오류: ' . safeExceptionMessage($e));
 }

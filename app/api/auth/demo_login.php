@@ -47,6 +47,6 @@ try {
     header("Location: /views/dashboard/main.php?demo=1");
     exit;
 } catch (Exception $e) {
-    echo "<script>alert('체험용 데모 로그인 중 오류가 발생했습니다: " . addslashes($e->getMessage()) . "'); window.location.href='/views/auth/login.php';</script>";
+    echo "<script>alert('체험용 데모 로그인 중 오류가 발생했습니다: " . addslashes(safeExceptionMessage($e)) . "'); window.location.href='/views/auth/login.php';</script>";
     exit;
 }

@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </script>";
             exit;
         } catch (Exception $e) {
-            $errorMessage = "비밀번호 변경 중 오류가 발생했습니다: " . $e->getMessage();
+            $errorMessage = "비밀번호 변경 중 오류가 발생했습니다: " . safeExceptionMessage($e);
         }
     }
 }

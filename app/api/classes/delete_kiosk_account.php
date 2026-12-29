@@ -28,5 +28,5 @@ try {
 
     jsonSuccess([], '입력기 계정이 삭제되었습니다.');
 } catch (Exception $e) {
-    jsonError('입력기 계정 삭제 오류: ' . $e->getMessage());
+    jsonError('입력기 계정 삭제 오류: ' . safeExceptionMessage($e));
 }

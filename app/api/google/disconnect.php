@@ -22,6 +22,6 @@ try {
 
     echo "<script>alert('구글 드라이브 연동이 해제되었습니다.'); window.location.href='/views/dashboard/main.php';</script>";
 } catch (PDOException $e) {
-    echo "<script>alert('해제 중 오류: " . addslashes($e->getMessage()) . "'); window.location.href='/views/dashboard/main.php';</script>";
+    echo "<script>alert('해제 중 오류: " . addslashes(safeExceptionMessage($e)) . "'); window.location.href='/views/dashboard/main.php';</script>";
 }
 exit;

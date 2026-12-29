@@ -58,5 +58,5 @@ try {
     jsonSuccess(['verified' => true], '인증되었습니다. 키오스크를 종료합니다.');
 
 } catch (Exception $e) {
-    jsonError('인증 처리 중 오류가 발생했습니다: ' . $e->getMessage());
+    jsonError('인증 처리 중 오류가 발생했습니다: ' . safeExceptionMessage($e));
 }

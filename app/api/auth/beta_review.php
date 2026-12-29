@@ -85,5 +85,5 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    jsonError('처리 중 오류가 발생했습니다: ' . $e->getMessage(), 500);
+    jsonError('처리 중 오류가 발생했습니다: ' . safeExceptionMessage($e), 500);
 }

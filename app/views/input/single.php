@@ -52,7 +52,7 @@ try {
     $studentName = $_SESSION['student_name'] ?? '학생';
 
 } catch (Exception $e) {
-    die("DB 오류: " . htmlspecialchars($e->getMessage()));
+    die("DB 오류: " . htmlspecialchars(safeExceptionMessage($e)));
 }
 ?>
 <!DOCTYPE html>
