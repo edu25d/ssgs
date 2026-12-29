@@ -759,7 +759,7 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
     for ($i = 0; $i < $itemCount; $i++) {
         $m = $questionMeta[$i] ?? ['qNum' => $i + 1, 'maxScore' => 0, 'driveId' => null];
         $qLabel = "Q" . ($i + 1);
-        $scoreStr = ($m['maxScore'] > 0) ? " (" . rtrim(rtrim(number_format((float)$m['maxScore'], 1, '.', ''), '0'), '.') . ")" : "";
+        $scoreStr = ($m['maxScore'] > 0) ? "\n(" . rtrim(rtrim(number_format((float)$m['maxScore'], 1, '.', ''), '0'), '.') . ")" : "";
         $displayTitle = $qLabel . $scoreStr;
         if (!empty($m['driveId'])) {
             $headerRow[] = "=HYPERLINK(\"https://drive.google.com/file/d/{$m['driveId']}/view\", \"{$displayTitle}\")";
@@ -805,11 +805,18 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
                 $row[] = $sc;
 
                 $maxSc = (float)($questionMeta[$qIdx]['maxScore'] ?? $subItem['score'] ?? 0);
-                $isFull = ($maxSc > 0) ? ($sc >= $maxSc - 0.001) : ($sc > 0);
+                if ($maxSc > 0) {
+                    $isFull = ($sc >= $maxSc - 0.001);
+                } else {
+                    $stVal = $subItem['status'] ?? null;
+                    $isFull = !empty($subItem['isCorrect']) || $stVal === 1 || $stVal === 'correct';
+                }
                 if ($isFull) {
                     if ($qIdx < $itemCount) $passCountByQ[$qIdx]++;
                 } else {
-                    $wrongLabels[] = "Q" . ($qIdx + 1);
+                    if ($maxSc > 0) {
+                        $wrongLabels[] = "Q" . ($qIdx + 1);
+                    }
                     if ($qIdx < $itemCount) $wrongStudentsByQ[$qIdx][] = $stName;
                 }
             }
@@ -838,15 +845,16 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
 
     $weakQuestions = [];
     for ($i = 0; $i < $itemCount; $i++) {
+        $maxSc = (float)($questionMeta[$i]['maxScore'] ?? 0);
         $rate = $studentCount > 0 ? round(($passCountByQ[$i] / $studentCount) * 100) : 0;
         $questionMeta[$i]['passRate'] = $rate;
-        if ($rate < 70) {
+        if ($maxSc > 0 && $rate < 70) {
             $weakQuestions[] = [
                 'idx'      => $i,
                 'qNum'     => $i + 1,
                 'label'    => "Q" . ($i + 1),
                 'type'     => $questionMeta[$i]['type'] ?? '문항',
-                'maxScore' => $questionMeta[$i]['maxScore'] ?? 0,
+                'maxScore' => $maxSc,
                 'answer'   => $questionMeta[$i]['answer'] ?? '-',
                 'driveId'  => $questionMeta[$i]['driveId'] ?? null,
                 'rate'     => $rate,
@@ -858,7 +866,9 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
         return $a['rate'] <=> $b['rate'];
     });
 
-    $allSortedByRate = $questionMeta;
+    $allSortedByRate = array_values(array_filter($questionMeta, function ($m) {
+        return ((float)($m['maxScore'] ?? 0)) > 0;
+    }));
     usort($allSortedByRate, function ($a, $b) {
         return ($a['passRate'] ?? 100) <=> ($b['passRate'] ?? 100);
     });
@@ -920,7 +930,8 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
         $weakTitleRowNum = count($allValues) + 1;
         $allValues[] = ["", "📌 재지도 필요 문항 상세 (정답률 70% 미만)"];
         $weakHeaderRowNum = count($allValues) + 1;
-        $allValues[] = ["", "문항", "유형·배점", "문제 미리보기", "정답", "정답률", "틀린 학생 명단"];
+        // 병합 레이아웃: B(문항), C(유형·배점), D:G(문제 미리보기), H:I(정답), J(정답률), K:Q(틀린 학생 명단)
+        $allValues[] = ["", "문항", "유형·배점", "문제 미리보기", "", "", "", "정답", "", "정답률", "틀린 학생 명단"];
         $weakDataStartRowNum = count($allValues) + 1;
 
         foreach ($weakQuestions as $wq) {
@@ -934,7 +945,9 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
                 $wq['label'],
                 "{$wq['type']} · {$scoreTxt}",
                 $previewFormula,
+                "", "", "",
                 $wq['answer'],
+                "",
                 $wq['rate'] / 100,
                 $wrongTxt
             ];
@@ -976,19 +989,6 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
             'fields' => 'gridProperties.frozenRowCount,gridProperties.frozenColumnCount'
         ]
     ];
-    $requests[] = [
-        'setBasicFilter' => [
-            'filter' => [
-                'range' => [
-                    'sheetId'          => $newSheetId,
-                    'startRowIndex'    => 4,
-                    'endRowIndex'      => $lastStudentRow,
-                    'startColumnIndex' => 0,
-                    'endColumnIndex'   => $rawColIdx
-                ]
-            ]
-        ]
-    ];
 
     $requests[] = [
         'updateDimensionProperties' => [
@@ -1004,14 +1004,14 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
     ];
 
     $colWidths = [
-        [0, 1, 48],
-        [1, 2, 100],
-        [2, 3, 72],
-        [3, 3 + $itemCount, 68],
-        [$guideColIdx, $guideColIdx + 1, 88],
-        [$wrongColIdx, $wrongColIdx + 1, 170],
-        [$timeColIdx,  $timeColIdx + 1, 130],
-        [$linkColIdx,  $linkColIdx + 1, 95],
+        [0, 1, 44],
+        [1, 2, 92],
+        [2, 3, 64],
+        [3, 3 + $itemCount, 54],
+        [$guideColIdx, $guideColIdx + 1, 82],
+        [$wrongColIdx, $wrongColIdx + 1, 160],
+        [$timeColIdx,  $timeColIdx + 1, 122],
+        [$linkColIdx,  $linkColIdx + 1, 90],
     ];
     foreach ($colWidths as [$sC, $eC, $px]) {
         $requests[] = [
@@ -1086,6 +1086,60 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
         ]
     ];
 
+    // 4행 여백 & 5행 헤더 높이(38px) & 상단 재지도 TOP3 4열 병합(I2:L3)
+    $requests[] = [
+        'updateDimensionProperties' => [
+            'range'      => ['sheetId' => $newSheetId, 'dimension' => 'ROWS', 'startIndex' => 3, 'endIndex' => 4],
+            'properties' => ['pixelSize' => 10],
+            'fields'     => 'pixelSize'
+        ]
+    ];
+    $requests[] = [
+        'updateDimensionProperties' => [
+            'range'      => ['sheetId' => $newSheetId, 'dimension' => 'ROWS', 'startIndex' => 4, 'endIndex' => 5],
+            'properties' => ['pixelSize' => 38],
+            'fields'     => 'pixelSize'
+        ]
+    ];
+    $requests[] = [
+        'mergeCells' => [
+            'range'     => ['sheetId' => $newSheetId, 'startRowIndex' => 1, 'endRowIndex' => 2, 'startColumnIndex' => 8, 'endColumnIndex' => 13],
+            'mergeType' => 'MERGE_ALL'
+        ]
+    ];
+    $requests[] = [
+        'mergeCells' => [
+            'range'     => ['sheetId' => $newSheetId, 'startRowIndex' => 2, 'endRowIndex' => 3, 'startColumnIndex' => 8, 'endColumnIndex' => 13],
+            'mergeType' => 'MERGE_ALL'
+        ]
+    ];
+    $requests[] = [
+        'repeatCell' => [
+            'range' => ['sheetId' => $newSheetId, 'startRowIndex' => 1, 'endRowIndex' => 3, 'startColumnIndex' => 8, 'endColumnIndex' => 13],
+            'cell'  => [
+                'userEnteredFormat' => [
+                    'backgroundColor'     => ['red' => 1.0, 'green' => 0.98, 'blue' => 0.90],
+                    'horizontalAlignment' => 'CENTER',
+                    'textFormat'          => ['bold' => true, 'fontSize' => 10, 'foregroundColor' => ['red' => 0.57, 'green' => 0.25, 'blue' => 0.05]]
+                ]
+            ],
+            'fields' => 'userEnteredFormat(backgroundColor,horizontalAlignment,textFormat)'
+        ]
+    ];
+    // 상단 KPI 카드 테두리
+    $thinBorder = ['style' => 'SOLID', 'width' => 1, 'color' => ['red' => 0.80, 'green' => 0.84, 'blue' => 0.88]];
+    $requests[] = [
+        'updateBorders' => [
+            'range'           => ['sheetId' => $newSheetId, 'startRowIndex' => 1, 'endRowIndex' => 3, 'startColumnIndex' => 1, 'endColumnIndex' => 13],
+            'top'             => $thinBorder,
+            'bottom'          => $thinBorder,
+            'left'            => $thinBorder,
+            'right'           => $thinBorder,
+            'innerHorizontal' => $thinBorder,
+            'innerVertical'   => $thinBorder
+        ]
+    ];
+
     $requests[] = [
         'repeatCell' => [
             'range' => ['sheetId' => $newSheetId, 'startRowIndex' => 4, 'endRowIndex' => 5, 'startColumnIndex' => 0, 'endColumnIndex' => $rawColIdx],
@@ -1094,10 +1148,23 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
                     'backgroundColor'     => ['red' => 0.12, 'green' => 0.16, 'blue' => 0.23],
                     'horizontalAlignment' => 'CENTER',
                     'verticalAlignment'   => 'MIDDLE',
-                    'textFormat'          => ['bold' => true, 'fontSize' => 10, 'foregroundColor' => ['red' => 1, 'green' => 1, 'blue' => 1]]
+                    'wrapStrategy'        => 'WRAP',
+                    'textFormat'          => ['bold' => true, 'fontSize' => 9.5, 'foregroundColor' => ['red' => 1, 'green' => 1, 'blue' => 1]]
                 ]
             ],
-            'fields' => 'userEnteredFormat(backgroundColor,horizontalAlignment,verticalAlignment,textFormat)'
+            'fields' => 'userEnteredFormat(backgroundColor,horizontalAlignment,verticalAlignment,wrapStrategy,textFormat)'
+        ]
+    ];
+    // 성적표 본문 테두리
+    $requests[] = [
+        'updateBorders' => [
+            'range'           => ['sheetId' => $newSheetId, 'startRowIndex' => 4, 'endRowIndex' => $rateRowNum, 'startColumnIndex' => 0, 'endColumnIndex' => $rawColIdx],
+            'top'             => $thinBorder,
+            'bottom'          => $thinBorder,
+            'left'            => $thinBorder,
+            'right'           => $thinBorder,
+            'innerHorizontal' => $thinBorder,
+            'innerVertical'   => $thinBorder
         ]
     ];
 
@@ -1266,27 +1333,61 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
     ];
 
     if ($weakTitleRowNum !== null) {
+        $weakEndCol = max(17, min($rawColIdx, 18));
+        $requests[] = [
+            'mergeCells' => [
+                'range'     => ['sheetId' => $newSheetId, 'startRowIndex' => $weakTitleRowNum - 1, 'endRowIndex' => $weakTitleRowNum, 'startColumnIndex' => 1, 'endColumnIndex' => $weakEndCol],
+                'mergeType' => 'MERGE_ALL'
+            ]
+        ];
         $requests[] = [
             'repeatCell' => [
-                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakTitleRowNum - 1, 'endRowIndex' => $weakTitleRowNum, 'startColumnIndex' => 1, 'endColumnIndex' => 7],
+                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakTitleRowNum - 1, 'endRowIndex' => $weakTitleRowNum, 'startColumnIndex' => 1, 'endColumnIndex' => $weakEndCol],
                 'cell'  => ['userEnteredFormat' => ['textFormat' => ['bold' => true, 'fontSize' => 11]]],
                 'fields' => 'userEnteredFormat.textFormat'
             ]
         ];
+        $weakEndRow = $weakDataStartRowNum + count($weakQuestions) - 1;
+        // 하단 재지도 표 행 병합 (헤더 + 데이터 행): D:G(문제 미리보기), H:I(정답), K:Q(틀린 학생 명단)
+        for ($r = $weakHeaderRowNum - 1; $r < $weakEndRow; $r++) {
+            $requests[] = ['mergeCells' => ['range' => ['sheetId' => $newSheetId, 'startRowIndex' => $r, 'endRowIndex' => $r + 1, 'startColumnIndex' => 3, 'endColumnIndex' => 7], 'mergeType' => 'MERGE_ALL']];
+            $requests[] = ['mergeCells' => ['range' => ['sheetId' => $newSheetId, 'startRowIndex' => $r, 'endRowIndex' => $r + 1, 'startColumnIndex' => 7, 'endColumnIndex' => 9], 'mergeType' => 'MERGE_ALL']];
+            $requests[] = ['mergeCells' => ['range' => ['sheetId' => $newSheetId, 'startRowIndex' => $r, 'endRowIndex' => $r + 1, 'startColumnIndex' => 10, 'endColumnIndex' => $weakEndCol], 'mergeType' => 'MERGE_ALL']];
+        }
         $requests[] = [
             'repeatCell' => [
-                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakHeaderRowNum - 1, 'endRowIndex' => $weakHeaderRowNum, 'startColumnIndex' => 1, 'endColumnIndex' => 7],
+                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakHeaderRowNum - 1, 'endRowIndex' => $weakHeaderRowNum, 'startColumnIndex' => 1, 'endColumnIndex' => $weakEndCol],
                 'cell'  => [
                     'userEnteredFormat' => [
                         'backgroundColor'     => ['red' => 1.0, 'green' => 0.98, 'blue' => 0.90],
                         'horizontalAlignment' => 'CENTER',
+                        'verticalAlignment'   => 'MIDDLE',
                         'textFormat'          => ['bold' => true, 'foregroundColor' => ['red' => 0.57, 'green' => 0.25, 'blue' => 0.05]]
                     ]
                 ],
-                'fields' => 'userEnteredFormat(backgroundColor,horizontalAlignment,textFormat)'
+                'fields' => 'userEnteredFormat(backgroundColor,horizontalAlignment,verticalAlignment,textFormat)'
             ]
         ];
-        $weakEndRow = $weakDataStartRowNum + count($weakQuestions) - 1;
+        $requests[] = [
+            'repeatCell' => [
+                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakDataStartRowNum - 1, 'endRowIndex' => $weakEndRow, 'startColumnIndex' => 1, 'endColumnIndex' => $weakEndCol],
+                'cell'  => [
+                    'userEnteredFormat' => [
+                        'horizontalAlignment' => 'CENTER',
+                        'verticalAlignment'   => 'MIDDLE',
+                        'wrapStrategy'        => 'WRAP'
+                    ]
+                ],
+                'fields' => 'userEnteredFormat(horizontalAlignment,verticalAlignment,wrapStrategy)'
+            ]
+        ];
+        $requests[] = [
+            'repeatCell' => [
+                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakDataStartRowNum - 1, 'endRowIndex' => $weakEndRow, 'startColumnIndex' => 10, 'endColumnIndex' => $weakEndCol],
+                'cell'  => ['userEnteredFormat' => ['horizontalAlignment' => 'LEFT']],
+                'fields' => 'userEnteredFormat.horizontalAlignment'
+            ]
+        ];
         $requests[] = [
             'updateDimensionProperties' => [
                 'range' => [
@@ -1295,13 +1396,13 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
                     'startIndex' => $weakDataStartRowNum - 1,
                     'endIndex'   => $weakEndRow
                 ],
-                'properties' => ['pixelSize' => 76],
+                'properties' => ['pixelSize' => 92],
                 'fields'     => 'pixelSize'
             ]
         ];
         $requests[] = [
             'repeatCell' => [
-                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakDataStartRowNum - 1, 'endRowIndex' => $weakEndRow, 'startColumnIndex' => 5, 'endColumnIndex' => 6],
+                'range' => ['sheetId' => $newSheetId, 'startRowIndex' => $weakDataStartRowNum - 1, 'endRowIndex' => $weakEndRow, 'startColumnIndex' => 9, 'endColumnIndex' => 10],
                 'cell'  => [
                     'userEnteredFormat' => [
                         'numberFormat' => ['type' => 'PERCENT', 'pattern' => '0%'],
@@ -1309,6 +1410,17 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
                     ]
                 ],
                 'fields' => 'userEnteredFormat(numberFormat,textFormat)'
+            ]
+        ];
+        $requests[] = [
+            'updateBorders' => [
+                'range'           => ['sheetId' => $newSheetId, 'startRowIndex' => $weakHeaderRowNum - 1, 'endRowIndex' => $weakEndRow, 'startColumnIndex' => 1, 'endColumnIndex' => $weakEndCol],
+                'top'             => $thinBorder,
+                'bottom'          => $thinBorder,
+                'left'            => $thinBorder,
+                'right'           => $thinBorder,
+                'innerHorizontal' => $thinBorder,
+                'innerVertical'   => $thinBorder
             ]
         ];
     }
