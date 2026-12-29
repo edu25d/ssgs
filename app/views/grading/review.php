@@ -118,7 +118,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <title><?= e($templateName) ?><?= $className ? ' (' . e($className) . ')' : '' ?> - 채점 검수</title>
     <link rel="stylesheet" href="/public/assets/css/dashboard.css">
-    <link rel="stylesheet" href="/public/assets/css/reverse_print.css">
+    <link rel="stylesheet" href="/public/assets/css/reverse_print.css?v=<?= @filemtime(__DIR__ . '/../../public/assets/css/reverse_print.css') ?: '20261229' ?>">
     <style>
         body { 
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif; 
@@ -2603,6 +2603,6 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 <!-- 채점 역인쇄(Overprinting) 3단계 안전 인터로킹 모달 및 엔진 스크립트 -->
 <?php require_once __DIR__ . '/reverse_print_modal.php'; ?>
 <script src="/public/assets/js/pdf-lib.min.js"></script>
-<script src="/public/assets/js/reverse_print.js"></script>
+<script src="/public/assets/js/reverse_print.js?v=<?= @filemtime(__DIR__ . '/../../public/assets/js/reverse_print.js') ?: '20261229' ?>"></script>
 </body>
 </html>

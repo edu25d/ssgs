@@ -95,13 +95,11 @@ const ReversePrintEngine = (function() {
      * 시험지 총 페이지 수 반환
      */
     function getExamPageCount() {
-        if (Array.isArray(window.templatePages) && window.templatePages.length > 0) {
-            return window.templatePages.length;
-        }
-        if (Array.isArray(window.templateRois) && window.templateRois.length > 0) {
-            return window.templateRois.reduce((maxP, r) => Math.max(maxP, parseInt(r.page || 1, 10)), 1);
-        }
-        return 1;
+        const pagesCount = Array.isArray(window.templatePages) ? window.templatePages.length : 0;
+        const maxRoiPage = (Array.isArray(window.templateRois) && window.templateRois.length > 0)
+            ? window.templateRois.reduce((maxP, r) => Math.max(maxP, parseInt(r.page || 1, 10)), 1)
+            : 0;
+        return Math.max(pagesCount, maxRoiPage, 1);
     }
 
     /**
