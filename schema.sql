@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS `assignments` (
     `status` VARCHAR(20) NOT NULL DEFAULT 'in_progress', -- in_progress / completed, 타입 추정
     `sheet_gid` VARCHAR(100) NULL,                       -- 타입 추정
     `show_answer` TINYINT NOT NULL DEFAULT 0,            -- 타입 추정
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- ORDER BY a.created_at 사용, 2026-12-29 스테이징에서 누락 확인
     INDEX `idx_assignments_template` (`template_id`),    -- 추정
     INDEX `idx_assignments_class` (`class_id`)           -- 추정
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
