@@ -164,6 +164,22 @@
                     </div>
                 </div>
 
+                <div id="rpEvenDuplexOrderBox" class="rp-odd-duplex-box rp-hidden" style="margin-top: 0; padding-top: 0; border-top: none;">
+                    <div class="rp-probe-select-title" style="color: #1d4ed8;">
+                        🧩 짝수 쪽 1장 양면 테스트 결과 선택 (1번·3번 도장 숫자 확인)
+                    </div>
+                    <div class="rp-probe-grid">
+                        <button type="button" id="rpEvenModeNormal" class="rp-probe-btn" onclick="ReversePrintEngine.selectEvenDuplexOrder('normal')">
+                            <span class="rp-probe-btn-title">정상 (1 → 2)</span>
+                            <span class="rp-probe-btn-sub">1번에 [1], 3번에 [2] (정순 조립)</span>
+                        </button>
+                        <button type="button" id="rpEvenModeSwap" class="rp-probe-btn" onclick="ReversePrintEngine.selectEvenDuplexOrder('swap_skip')">
+                            <span class="rp-probe-btn-title">1·2면 반전 (2, 1, 4, 3)</span>
+                            <span class="rp-probe-btn-sub">1번에 [2], 3번에 [1] (짝수 우선 반전)</span>
+                        </button>
+                    </div>
+                </div>
+
                 <div id="rpOddDuplexOrderBox" class="rp-odd-duplex-box rp-hidden" style="margin-top: 0; padding-top: 0; border-top: none;">
                     <div class="rp-probe-select-title" style="color: #9a3412;">
                         🧩 홀수 쪽 2장 양면 테스트 결과 선택 (1번·3번·5번 도장 숫자 확인)

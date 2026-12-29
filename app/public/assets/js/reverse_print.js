@@ -112,6 +112,14 @@ const ReversePrintEngine = (function() {
     }
 
     /**
+     * 2쪽 이상 짝수 쪽 시험지 여부 (2쪽, 4쪽, 6쪽...)
+     */
+    function isEvenMultiPageExam() {
+        const pageCount = getExamPageCount();
+        return pageCount >= 2 && pageCount % 2 === 0;
+    }
+
+    /**
      * 시험지가 2페이지 이상(양면)인지 확인
      */
     function isDuplexExam() {
@@ -233,7 +241,7 @@ const ReversePrintEngine = (function() {
             const b = document.getElementById(`rpProbeBtn${n}`);
             if (b) b.classList.remove('selected');
         });
-        ['rpOddModeNormal', 'rpOddModeSwapSkip', 'rpOddModeSwapForce'].forEach(id => {
+        ['rpOddModeNormal', 'rpOddModeSwapSkip', 'rpOddModeSwapForce', 'rpEvenModeNormal', 'rpEvenModeSwap'].forEach(id => {
             const b = document.getElementById(id);
             if (b) b.classList.remove('selected');
         });
@@ -243,9 +251,12 @@ const ReversePrintEngine = (function() {
         if (btn) btn.disabled = true;
 
         const isOdd = isOddMultiPageExam();
+        const isEven = isEvenMultiPageExam();
         const singleBox = document.getElementById('rpProbeSelectSingleBox');
+        const evenBox = document.getElementById('rpEvenDuplexOrderBox');
         const oddBox = document.getElementById('rpOddDuplexOrderBox');
-        if (singleBox) singleBox.classList.toggle('rp-hidden', isOdd);
+        if (singleBox) singleBox.classList.toggle('rp-hidden', isOdd || isEven);
+        if (evenBox) evenBox.classList.toggle('rp-hidden', !isEven);
         if (oddBox) oddBox.classList.toggle('rp-hidden', !isOdd);
 
         const testSteps = document.getElementById('rpStage3TestSteps');
@@ -262,7 +273,9 @@ const ReversePrintEngine = (function() {
             if (step3Text) {
                 step3Text.innerHTML = isOdd
                     ? '테스트 인쇄를 건너뛰었습니다. 알고 계신 <strong>홀수 쪽 양면 출력 순서</strong>를 아래에서 선택한 뒤, 시험지를 넣고 본 인쇄를 시작하세요.'
-                    : '테스트 인쇄를 건너뛰었습니다. <strong>알고 계신 프린터 급지 방향(1~4번)</strong>을 아래에서 선택한 뒤, 시험지를 넣고 본 인쇄를 시작하세요.';
+                    : (isEven
+                        ? '테스트 인쇄를 건너뛰었습니다. 알고 계신 <strong>짝수 쪽 양면 출력 순서</strong>를 아래에서 선택한 뒤, 시험지를 넣고 본 인쇄를 시작하세요.'
+                        : '테스트 인쇄를 건너뛰었습니다. <strong>알고 계신 프린터 급지 방향(1~4번)</strong>을 아래에서 선택한 뒤, 시험지를 넣고 본 인쇄를 시작하세요.');
             }
         } else {
             if (testSteps) testSteps.classList.remove('rp-hidden');
@@ -272,18 +285,24 @@ const ReversePrintEngine = (function() {
             if (step1Text) {
                 step1Text.innerHTML = isOdd
                     ? '방금 출력된 테스트 시트 <strong>2장</strong>을 순서대로 겹쳐서 <strong>[그림이 눈에 보이도록]</strong> 트레이에 다시 넣으세요.<br><span style="color:#b45309;font-size:12.5px;">※ 인쇄 창이 열리면 본 인쇄와 동일하게 <b>[양면 인쇄]</b>를 선택해 주세요.</span>'
-                    : '방금 출력된 종이를 그림처럼 손으로 잡고,<br><strong>[그림이 눈에 보이도록]</strong> 트레이에 다시 넣으세요.';
+                    : (isEven
+                        ? '방금 출력된 테스트 시트 <strong>1장</strong>을 <strong>[그림이 눈에 보이도록]</strong> 트레이에 다시 넣으세요.<br><span style="color:#b45309;font-size:12.5px;">※ 인쇄 창이 열리면 본 인쇄와 동일하게 <b>[양면 인쇄]</b>를 선택해 주세요.</span>'
+                        : '방금 출력된 종이를 그림처럼 손으로 잡고,<br><strong>[그림이 눈에 보이도록]</strong> 트레이에 다시 넣으세요.');
             }
             if (step2Text) {
                 step2Text.innerHTML = isOdd
                     ? '아래 [테스트 도장 인쇄] 버튼을 누르면 네모 안에 흰 글씨로 <b>[1], [2], [3]</b> 도장이 양면 인쇄됩니다.'
-                    : '아래 [테스트 도장 인쇄] 버튼을 누르면 올바른 급지 방향 지시문에 빨간 박스가 인쇄됩니다.';
+                    : (isEven
+                        ? '아래 [테스트 도장 인쇄] 버튼을 누르면 네모 안에 흰 글씨로 <b>[1], [2]</b> 도장이 양면 인쇄됩니다.'
+                        : '아래 [테스트 도장 인쇄] 버튼을 누르면 올바른 급지 방향 지시문에 빨간 박스가 인쇄됩니다.');
             }
             if (step3Num) step3Num.textContent = '3';
             if (step3Text) {
                 step3Text.innerHTML = isOdd
                     ? '배출된 2장의 <strong>1번·3번·5번 네모에 찍힌 숫자(1, 2, 3)</strong>를 확인하고 아래에서 결과를 선택하세요.'
-                    : '배출된 종이에서 <strong>빨간 도장 [ ■ ]이 찍힌 지시문 번호</strong>를 아래에서 선택하고,<br>실제 학생 시험지를 그 지시문 방향대로 급지함에 넣으세요.';
+                    : (isEven
+                        ? '배출된 1장의 <strong>1번(앞면)·3번(뒷면) 네모에 찍힌 숫자(1, 2)</strong>를 확인하고 아래에서 결과를 선택하세요.'
+                        : '배출된 종이에서 <strong>빨간 도장 [ ■ ]이 찍힌 지시문 번호</strong>를 아래에서 선택하고,<br>실제 학생 시험지를 그 지시문 방향대로 급지함에 넣으세요.');
             }
         }
 
@@ -339,16 +358,34 @@ const ReversePrintEngine = (function() {
         updateOrderPreview();
     }
 
+    function selectEvenDuplexOrder(mode) {
+        oddDuplexSelected = true;
+        oddDuplexOrder = mode || 'normal';
+        const map = {
+            normal: 'rpEvenModeNormal',
+            swap_skip: 'rpEvenModeSwap'
+        };
+        Object.entries(map).forEach(([k, id]) => {
+            const b = document.getElementById(id);
+            if (b) b.classList.toggle('selected', k === oddDuplexOrder);
+        });
+        const btn = document.getElementById('btnRpProceedFinal');
+        if (btn) btn.disabled = false;
+        updateOrderPreview();
+    }
+
     function updateOrderPreview() {
         const previewEl = document.getElementById('rpOrderPreview');
         if (!previewEl) return;
 
-        const isOdd = isOddMultiPageExam();
-        if ((isOdd && !oddDuplexSelected && !reverseStudentOrder) || (!isOdd && !selectedProbeBox && !reverseStudentOrder)) {
+        const isDuplexTest = isOddMultiPageExam() || isEvenMultiPageExam();
+        if ((isDuplexTest && !oddDuplexSelected && !reverseStudentOrder) || (!isDuplexTest && !selectedProbeBox && !reverseStudentOrder)) {
             previewEl.className = 'rp-order-preview';
-            previewEl.textContent = isOdd
+            previewEl.textContent = isOddMultiPageExam()
                 ? '1번·3번·5번 위치에 찍힌 숫자(1, 2, 3) 결과를 선택하면 출력 순서가 자동으로 맞춰집니다.'
-                : '도장이 찍힌 번호(1~4번)를 선택하면 학생 인쇄 순서가 자동으로 맞춰집니다.';
+                : (isEvenMultiPageExam()
+                    ? '1번·3번 위치에 찍힌 숫자(1, 2) 결과를 선택하면 출력 순서가 자동으로 맞춰집니다.'
+                    : '도장이 찍힌 번호(1~4번)를 선택하면 학생 인쇄 순서가 자동으로 맞춰집니다.');
             return;
         }
 
@@ -364,6 +401,8 @@ const ReversePrintEngine = (function() {
             } else if (oddDuplexOrder === 'swap_force') {
                 oddLine = '<br>🧩 <b>홀수 쪽 재구성(2, 1, 미세점, 3):</b> 모든 쌍을 반전하고 빈 면에도 양면 경로를 강제합니다.';
             }
+        } else if (isEvenMultiPageExam() && oddDuplexOrder !== 'normal') {
+            oddLine = '<br>🧩 <b>짝수 쪽 쌍 반전(2, 1, 4, 3...):</b> 앞·뒷면 쌍을 반전해 조립합니다.';
         }
 
         if (reverseStudentOrder) {
@@ -399,9 +438,9 @@ const ReversePrintEngine = (function() {
      * Stage 3 [본 인쇄 시작] 클릭 시 인터록
      */
     function proceedToFinalPrint() {
-        if (isOddMultiPageExam()) {
+        if (isOddMultiPageExam() || isEvenMultiPageExam()) {
             if (!oddDuplexSelected) {
-                alert('홀수 쪽 양면 테스트 결과를 먼저 선택해주세요.');
+                alert('양면 테스트 결과를 먼저 선택해주세요.');
                 return;
             }
         } else if (!selectedProbeBox) {
@@ -897,6 +936,9 @@ const ReversePrintEngine = (function() {
                 await addStampPageToPdf(pdfDoc, '#16a34a', '#166534', '3');
                 // 마지막 4쪽은 빈 페이지
                 pdfDoc.addPage([A4_PT_W, A4_PT_H]);
+            } else if (isEvenMultiPageExam()) {
+                await addStampPageToPdf(pdfDoc, '#dc2626', '#991b1b', '1');
+                await addStampPageToPdf(pdfDoc, '#2563eb', '#1e40af', '2');
             } else {
                 await addStampPageToPdf(pdfDoc, '#dc2626', '#991b1b', '1');
             }
@@ -911,7 +953,9 @@ const ReversePrintEngine = (function() {
             if (typeof window.showToast === 'function') {
                 window.showToast(isOddMultiPageExam()
                     ? '🔴 홀수 쪽 2장 양면 테스트 도장이 프린터로 전송되었습니다!'
-                    : '🔴 테스트 도장이 프린터로 전송되었습니다!');
+                    : (isEvenMultiPageExam()
+                        ? '🔴 짝수 쪽 1장 양면 테스트 도장이 프린터로 전송되었습니다!'
+                        : '🔴 테스트 도장이 프린터로 전송되었습니다!'));
             }
 
         } catch(err) {
@@ -960,8 +1004,8 @@ const ReversePrintEngine = (function() {
                 ? [...workingPages].reverse()
                 : [...workingPages];
 
-            // 홀수 쪽 양면 짝수 우선(2→1) 프린터 대응: 쌍 단위 스왑
-            if (duplexMode !== 'single' && isOddMultiPageExam() && oddDuplexOrder !== 'normal') {
+            // 양면 짝수 우선(2→1) 프린터 대응: 쌍 단위 스왑 (홀수 쪽 & 짝수 쪽 공통)
+            if (duplexMode !== 'single' && (isOddMultiPageExam() || isEvenMultiPageExam()) && oddDuplexOrder !== 'normal') {
                 for (let i = 0; i + 1 < orderedPagesMeta.length; i += 2) {
                     const a = orderedPagesMeta[i];
                     const b = orderedPagesMeta[i + 1];
@@ -1369,6 +1413,7 @@ const ReversePrintEngine = (function() {
         selectProbeBox: selectProbeBox,
         toggleReverseOrder: toggleReverseOrder,
         selectOddDuplexOrder: selectOddDuplexOrder,
+        selectEvenDuplexOrder: selectEvenDuplexOrder,
         handleTrayCheckChange: handleTrayCheckChange,
         executeTestSheetPrint: executeTestSheetPrint,
         executeStampPrint: executeStampPdf,
