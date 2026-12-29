@@ -3,8 +3,8 @@
 :root {
     /* B안 토큰 층 (2026-12-30): 배치 무변경, 색·버튼 위계만 교체.
        주황 원안 #e07b24는 흰 글자 대비 2.99:1로 미달이라 #b95a14(4.63:1)로 조정 */
-    --bg: #fdf8ef;
-    --surface: #fffdf7;
+    --bg: #faf8f4;
+    --surface: #ffffff;
     --text: #33302a;
     --text-muted: #7a6e5a;
     --border: #f0e2c8;
@@ -30,7 +30,7 @@
     --purple: #8b5cf6;
     --purple-hover: #7c3aed;
     --purple-light: #f5f3ff;
-    --gray-50: #fdf8ef;
+    --gray-50: #faf8f4;
     --gray-100: #f7efe0;
     --gray-200: #f0e2c8;
     --gray-300: #e8d9bd;
@@ -40,8 +40,8 @@
     --card-shadow: 0 3px 10px rgba(180, 130, 60, 0.08);
     --card-hover-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.08);
     --radius-sm: 8px;
-    --radius-md: 18px;
-    --radius-lg: 18px;
+    --radius-md: 14px;
+    --radius-lg: 16px;
 }
 
 * { box-sizing: border-box; }
@@ -53,6 +53,8 @@ body {
     margin: 0;
     padding: 0;
     line-height: 1.5;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
 }
 
 .dashboard-container {
@@ -270,17 +272,19 @@ body {
     font-size: 0.72rem;
     font-weight: 600;
     padding: 2px 7px;
-    border-radius: 20px;
+    border-radius: 6px;
     border: none;
 }
 .edit-card-btn {
     background: transparent;
     border: none;
     border-radius: 6px;
-    width: 26px;
+    min-width: 26px;
     height: 26px;
+    padding: 0 6px;
+    color: var(--text-muted);
     cursor: pointer;
-    opacity: 0.6;
+    opacity: 0.8;
     transition: opacity 0.2s, background 0.2s;
     display: flex;
     align-items: center;
@@ -414,7 +418,7 @@ body {
     max-width: 260px;
     flex: 0 0 250px;
     min-height: 140px;
-    background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary-light-hover) 100%);
+    background: var(--primary-light);
     border: 2px dashed var(--primary) !important;
     border-radius: var(--radius-md);
     padding: 20px 16px;
@@ -448,7 +452,7 @@ body {
 }
 @keyframes pulseCreatingCard {
     0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(185, 90, 20, 0); }
-    50% { transform: scale(1.01); box-shadow: 0 4px 15px rgba(185, 90, 20, 0.15); }
+    50% { transform: scale(1.01); box-shadow: 0 1px 3px rgba(38, 35, 30, 0.12); }
 }
 @keyframes spinCreating {
     to { transform: rotate(360deg); }
@@ -585,12 +589,12 @@ body {
     font-size: 0.72rem;
     font-weight: 700;
     padding: 2px 7px;
-    border-radius: 12px;
+    border-radius: 6px;
 }
 .status-active {
-    background: #ecfdf5;
-    color: #059669;
-    border: 1px solid #a7f3d0;
+    background: var(--success-light);
+    color: var(--success);
+    border: 1px solid #b9d8b4;
 }
 .status-closed {
     background: var(--gray-100);
@@ -1257,7 +1261,7 @@ table.dashboard-table th {
 /* 1. 최상단 모바일 퀵 스캔 히어로 배너 */
 .mobile-hero-banner {
     display: none; /* 데스크톱 기본 숨김 */
-    background: linear-gradient(135deg, var(--text) 0%, var(--gray-900) 100%);
+    background: var(--gray-900);
     border-radius: var(--radius-md);
     padding: 22px 20px;
     margin-bottom: 20px;
@@ -1274,7 +1278,7 @@ table.dashboard-table th {
     right: -40px;
     width: 160px;
     height: 160px;
-    background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, transparent 70%);
+    background: none;
     pointer-events: none;
 }
 .hero-tag {
@@ -1287,7 +1291,7 @@ table.dashboard-table th {
     font-size: 0.8rem;
     font-weight: 700;
     padding: 3px 10px;
-    border-radius: 9999px;
+    border-radius: 6px;
     margin-bottom: 10px;
 }
 .hero-title {
@@ -1322,7 +1326,7 @@ table.dashboard-table th {
 }
 .hero-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+    background: #059669;
     border-radius: 9999px;
     transition: width 0.4s ease;
 }
@@ -1333,14 +1337,14 @@ table.dashboard-table th {
     gap: 8px;
     width: 100%;
     padding: 14px 20px;
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: #047857;
     color: #ffffff;
     font-size: 1.05rem;
     font-weight: 800;
     border-radius: var(--radius-sm);
     text-decoration: none;
     border: none;
-    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+    box-shadow: 0 1px 3px rgba(38, 35, 30, 0.12);
     transition: all 0.2s ease;
 }
 .hero-btn-scan:active {
@@ -1393,19 +1397,19 @@ table.dashboard-table th {
     gap: 8px;
     width: 100%;
     padding: 11px 16px;
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: #047857;
     color: #ffffff;
     font-size: 0.98rem;
     font-weight: 800;
     border-radius: var(--radius-sm);
     text-decoration: none;
     border: none;
-    box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 1px 3px rgba(38, 35, 30, 0.12);
     cursor: pointer;
     transition: all 0.2s ease;
 }
 .btn-scan-main:hover {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    background: #065f46;
 }
 .btn-scan-main:active {
     transform: scale(0.98);
@@ -1628,7 +1632,7 @@ table.dashboard-table th {
     }
     .mini-progress-fill {
         height: 100%;
-        background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+        background: #059669;
         border-radius: 9999px;
         transition: width 0.3s ease;
     }
@@ -1668,14 +1672,14 @@ table.dashboard-table th {
         transform: scale(0.97);
     }
     .track-teacher {
-        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        background: #047857;
         color: #ffffff;
-        box-shadow: 0 3px 10px rgba(16, 185, 129, 0.25);
+        box-shadow: 0 1px 3px rgba(38, 35, 30, 0.12);
     }
     .track-student {
-        background: linear-gradient(135deg, var(--primary) 0%, var(--primary) 100%);
+        background: var(--primary);
         color: #ffffff;
-        box-shadow: 0 3px 10px rgba(185, 90, 20, 0.25);
+        box-shadow: 0 1px 3px rgba(38, 35, 30, 0.12);
     }
     .track-icon {
         font-size: 1.35rem;

@@ -154,12 +154,12 @@ if ($assignId) {
             --slate-300: #e8d9bd;
             --slate-200: #f0e2c8;
             --slate-100: #f7efe0;
-            --slate-50:  #fdf8ef;
+            --slate-50:  #faf8f4;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            background: #f1f5f9;
+            background: #faf8f4;
             color: var(--slate-900);
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
             min-height: 100vh;
@@ -569,7 +569,7 @@ if ($assignId) {
             width: 100%;
             height: 176px;
             padding: 6px;
-            background: #f8fafc;
+            background: #faf8f4;
             border: 1.5px solid var(--slate-300);
             border-radius: 8px;
             position: relative;

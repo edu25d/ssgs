@@ -262,7 +262,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         * { box-sizing: border-box; }
         body { 
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif; 
-            background-color: #f1f5f9; 
+            background-color: #faf8f4;
             margin: 0; 
             padding: 40px 20px; 
             color: #333; 
@@ -311,7 +311,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: #f8fafc;
+            background: #faf8f4;
             border: 1.5px solid #e2e8f0;
             border-radius: 8px;
             padding: 12px 16px;
@@ -408,7 +408,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             font-weight: 700;
         }
         .btn-add-more {
-            background: #f1f5f9;
+            background: #faf8f4;
             border: 1px solid #cbd5e1;
             color: #334155;
             padding: 6px 12px;

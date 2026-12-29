@@ -170,7 +170,7 @@ unset($row);
             --danger-light: #fbeae7;
             --purple: #8b5cf6;
             --purple-light: #f5f3ff;
-            --gray-50: #fdf8ef;
+            --gray-50: #faf8f4;
             --gray-100: #f7efe0;
             --gray-200: #f0e2c8;
             --gray-600: #7a6e5a;
@@ -184,7 +184,7 @@ unset($row);
         * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-            background: #f8fafc;
+            background: #faf8f4;
             color: var(--gray-800);
             margin: 0;
             padding: 20px 16px 60px 16px;
@@ -293,7 +293,7 @@ unset($row);
         .badge-blue { background: var(--primary-light); color: var(--primary); }
         .badge-amber { background: var(--warning-light); color: #b45309; }
         .badge-green { background: var(--success-light); color: #047857; }
-        .badge-gray { background: #f1f5f9; color: #475569; }
+        .badge-gray { background: #faf8f4; color: #475569; }
         .badge-purple { background: var(--purple-light); color: var(--purple); }
         .badge-pulse {
             background: #eff6ff;

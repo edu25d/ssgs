@@ -69,7 +69,7 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
         :root {
             --primary: #b95a14;
             --primary-hover: #a04e10;
-            --gray-50: #fdf8ef;
+            --gray-50: #faf8f4;
             --gray-100: #f7efe0;
             --gray-200: #f0e2c8;
             --gray-600: #7a6e5a;
@@ -78,7 +78,7 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
         * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-            background-color: #f4f6f9;
+            background-color: #faf8f4;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -368,7 +368,7 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
             word-break: break-all;
         }
         .modal-guide-box {
-            background: #f8fafc;
+            background: #faf8f4;
             border: 1px solid #e2e8f0;
             border-radius: 12px;
             padding: 14px 16px;

@@ -128,7 +128,7 @@ if (empty($students) && !empty($dbStudents)) {
             margin: 0;
             padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-            background-color: #f4f6f9;
+            background-color: #faf8f4;
             overflow: hidden;
             height: 100vh;
         }
@@ -217,7 +217,7 @@ if (empty($students) && !empty($dbStudents)) {
             padding: 8px 14px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
-            background: #f8fafc;
+            background: #faf8f4;
             color: #0f172a;
             outline: none;
             cursor: pointer;
@@ -291,7 +291,7 @@ if (empty($students) && !empty($dbStudents)) {
             letter-spacing: -0.01em;
         }
         .badge-unsubmitted {
-            background: #f1f5f9;
+            background: #faf8f4;
             color: #64748b;
             border: 1px solid #e2e8f0;
         }
