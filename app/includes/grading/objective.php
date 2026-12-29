@@ -107,7 +107,9 @@ if (!function_exists('canonicalizeAnswerToken')) {
                 $num = ltrim($num, '0');
                 if ($num === '') $num = '0';
             }
-            return ($neg && $num !== '0') ? '-' . $num : $num;
+            // 00, 0.0은 6단계의 '0' -> '○' 규칙과 맞춘다 (양쪽 동일 적용)
+            if ($num === '0') return '○';
+            return $neg ? '-' . $num : $num;
         }
 
         // 9. 영문 단어 답안 대소문자 통일 (True/true, AB/ab)
