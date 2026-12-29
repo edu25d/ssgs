@@ -242,7 +242,7 @@ try {
             $cy = ($targetRoi['y'] * $scaleY) + ($h / 2);
             
             $newW = $w * 1.15;
-            $newH = $h * 1.15;
+            $newH = $h * 1.30;
             $newX = max(0, min($cx - ($newW / 2), $imgW - 10));
             $newY = max(0, min($cy - ($newH / 2), $imgH - 10));
             $newW = max(10, min($newW, $imgW - $newX));
