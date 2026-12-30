@@ -1,7 +1,5 @@
-# 업로드 폴더: 이미지 등 정적 파일 표시는 허용하되 스크립트 실행은 차단한다.
-RemoveHandler .php .phtml .php3 .php4 .php5 .phps .cgi .pl .asp .aspx .shtml
-RemoveType .php .phtml .php3 .php4 .php5 .phps .cgi .pl .asp .aspx .shtml
+# 업로드 폴더: 이미지 등 정적 파일 표시는 허용하되 스크립트 접근 및 디렉터리 노출은 차단한다.
 <FilesMatch "\.(php|phtml|phar|cgi|pl|asp|aspx|shtml)$">
     Require all denied
 </FilesMatch>
-Options -Indexes -ExecCGI
+Options -Indexes
