@@ -45,7 +45,7 @@ curl_setopt_array($ch, [
     CURLOPT_POST           => true,
     CURLOPT_POSTFIELDS     => http_build_query($postData),
     CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_SSL_VERIFYPEER => false
+    CURLOPT_SSL_VERIFYPEER => true
 ]);
 $response = curl_exec($ch);
 curl_close($ch);
@@ -67,7 +67,7 @@ $chUser = curl_init($userInfoUrl);
 curl_setopt_array($chUser, [
     CURLOPT_HTTPHEADER     => ["Authorization: Bearer {$accessToken}"],
     CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_SSL_VERIFYPEER => false
+    CURLOPT_SSL_VERIFYPEER => true
 ]);
 $userResponse = curl_exec($chUser);
 curl_close($chUser);
@@ -192,7 +192,7 @@ try {
         curl_setopt_array($chVerify, [
             CURLOPT_HTTPHEADER     => ["Authorization: Bearer {$accessToken}"],
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_SSL_VERIFYPEER => false
+            CURLOPT_SSL_VERIFYPEER => true
         ]);
         $verifyRes = json_decode(curl_exec($chVerify), true);
         curl_close($chVerify);

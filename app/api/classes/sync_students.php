@@ -147,7 +147,7 @@ try {
                 ],
                 CURLOPT_POSTFIELDS     => $payload,
                 CURLOPT_TIMEOUT        => 8,
-                CURLOPT_SSL_VERIFYPEER => false
+                CURLOPT_SSL_VERIFYPEER => true
             ]);
             $sheetRes = curl_exec($ch);
             $sheetCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);

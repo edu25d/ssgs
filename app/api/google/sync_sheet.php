@@ -90,7 +90,7 @@ try {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $accessToken],
         CURLOPT_TIMEOUT        => 4,
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $sheetRes = curl_exec($ch);
     $sheetCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
