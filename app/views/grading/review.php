@@ -3245,5 +3245,16 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 <?php require_once __DIR__ . '/reverse_print_modal.php'; ?>
 <script src="/public/assets/js/pdf-lib.min.js"></script>
 <script src="/public/assets/js/reverse_print.js?v=<?= @filemtime(__DIR__ . '/../../public/assets/js/reverse_print.js') ?: '20261229' ?>"></script>
+<script>
+    if (new URLSearchParams(window.location.search).get('open_reverse_print') === '1') {
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                if (typeof ReversePrintEngine !== 'undefined') {
+                    ReversePrintEngine.openModal();
+                }
+            }, 350);
+        });
+    }
+</script>
 </body>
 </html>

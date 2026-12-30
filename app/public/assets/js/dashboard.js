@@ -1214,4 +1214,247 @@ function openClassQrPopup(classId) {
     window.open(url, `ClassQR_Popup_${classId}`, `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=no`);
 }
 
+// =========================================================================
+// 대시보드 평가 목록 탭 / 반 필터 / 반별 묶기(접기·펼치기) / ⋮ 메뉴 / 성취도 분석
+// =========================================================================
+const assignUiState = {
+    tab: 'active',
+    classId: 'all',
+    grouped: localStorage.getItem('ssgs_assign_grouped') === '1',
+    collapsed: JSON.parse(localStorage.getItem('ssgs_assign_collapsed') || '{}')
+};
+
+function setAssignTab(tabKey, btnEl) {
+    assignUiState.tab = tabKey;
+    document.querySelectorAll('.assign-tab-pill').forEach(b => b.classList.toggle('active', b === btnEl || b.dataset.assignTab === tabKey));
+    applyAssignListView();
+}
+
+function setAssignClassFilter(classId, btnEl) {
+    assignUiState.classId = String(classId);
+    document.querySelectorAll('.assign-filter-chip').forEach(b => b.classList.toggle('active', b === btnEl || b.dataset.classId === String(classId)));
+    applyAssignListView();
+}
+
+function toggleAssignGroupByClass() {
+    assignUiState.grouped = !assignUiState.grouped;
+    localStorage.setItem('ssgs_assign_grouped', assignUiState.grouped ? '1' : '0');
+    const sw = document.getElementById('assignGroupSwitch');
+    if (sw) {
+        sw.classList.toggle('on', assignUiState.grouped);
+        sw.setAttribute('aria-pressed', assignUiState.grouped ? 'true' : 'false');
+    }
+    applyAssignListView();
+}
+
+function toggleAssignSection(classId) {
+    assignUiState.collapsed[classId] = !assignUiState.collapsed[classId];
+    localStorage.setItem('ssgs_assign_collapsed', JSON.stringify(assignUiState.collapsed));
+    applyAssignListView();
+}
+
+function applyAssignListView() {
+    renderContainerAssignList('desktopAssignList', '.d1-card', 'desktopAssignEmptyFiltered');
+    renderContainerAssignList('mobileAssignList', '.m4-card', 'mobileAssignEmptyFiltered');
+}
+
+function renderContainerAssignList(containerId, cardSelector, emptyId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    container.querySelectorAll('.assign-sec-head').forEach(el => el.remove());
+
+    const cards = Array.from(container.querySelectorAll(cardSelector));
+    const visibleCards = [];
+    cards.forEach(card => {
+        const matchTab = card.dataset.tab === assignUiState.tab;
+        const matchCls = assignUiState.classId === 'all' || card.dataset.classId === assignUiState.classId;
+        if (matchTab && matchCls) {
+            visibleCards.push(card);
+            card.style.display = '';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+
+    const emptyEl = document.getElementById(emptyId);
+    if (emptyEl) {
+        emptyEl.style.display = visibleCards.length === 0 ? 'block' : 'none';
+    }
+    if (!assignUiState.grouped || visibleCards.length === 0) {
+        return;
+    }
+
+    const groups = new Map();
+    visibleCards.forEach(card => {
+        const cid = card.dataset.classId || '0';
+        if (!groups.has(cid)) {
+            groups.set(cid, { className: card.dataset.className || '학급', items: [] });
+        }
+        groups.get(cid).items.push(card);
+    });
+
+    groups.forEach((grp, cid) => {
+        const isCol = !!assignUiState.collapsed[cid];
+        const totalWait = grp.items.reduce((sum, el) => sum + (parseInt(el.dataset.pending || '0', 10) || 0), 0);
+
+        const secBtn = document.createElement('button');
+        secBtn.type = 'button';
+        secBtn.className = 'assign-sec-head';
+        secBtn.onclick = () => toggleAssignSection(cid);
+        secBtn.innerHTML = `
+            <span class="assign-sec-left">
+                <span>${isCol ? '▸' : '▾'}</span>
+                <span>${escapeHtml(grp.className)}</span>
+                <span style="font-weight:700; color:var(--text-muted);">· ${grp.items.length}건</span>
+            </span>
+            <span class="assign-sec-meta">${totalWait > 0 ? `검수 대기 ${totalWait}명 · ` : ''}${isCol ? '펼치기' : '접기'}</span>
+        `;
+        container.appendChild(secBtn);
+
+        grp.items.forEach(card => {
+            card.style.display = isCol ? 'none' : '';
+            container.appendChild(card);
+        });
+    });
+}
+
+function toggleAssignMoreMenu(event, menuId) {
+    event.stopPropagation();
+    const target = document.getElementById(menuId);
+    if (!target) return;
+    const willOpen = !target.classList.contains('open');
+    closeAllAssignMenus();
+    if (willOpen) target.classList.add('open');
+}
+
+function closeAllAssignMenus() {
+    document.querySelectorAll('.d1-more-menu.open').forEach(m => m.classList.remove('open'));
+}
+document.addEventListener('click', closeAllAssignMenus);
+
+function syncAnswerPubTags(assignId, isChecked) {
+    const deskTag = document.getElementById(`pub-tag-${assignId}`);
+    const mobTag = document.getElementById(`pub-tag-mobile-${assignId}`);
+    if (deskTag) deskTag.style.display = isChecked ? 'inline-flex' : 'none';
+    if (mobTag) mobTag.style.display = isChecked ? 'inline-flex' : 'none';
+}
+
+// 기존 toggleDashboardAnswer 확장: 조건부 '모범답안 공개 중' 태그도 함께 동기화
+const _origToggleDashboardAnswer = toggleDashboardAnswer;
+toggleDashboardAnswer = function(assignId, checkboxEl) {
+    _origToggleDashboardAnswer(assignId, checkboxEl);
+    if (!IS_DEMO_MODE) {
+        syncAnswerPubTags(assignId, checkboxEl.checked);
+    }
+};
+
+function deleteAssignment(assignId, title) {
+    if (blockDemoAction('평가 삭제')) return;
+    if (!confirm(`'${title}' 평가를 삭제하시겠습니까?\n\n수집된 채점 결과와 서버 임시 이미지가 함께 삭제되며 되돌릴 수 없습니다.`)) {
+        return;
+    }
+
+    fetch('/api/templates/delete_assignment.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assign_id: assignId })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            showToast('🗑️ ' + (data.message || '평가가 삭제되었습니다.'));
+            setTimeout(() => location.reload(), 600);
+        } else {
+            alert('❌ 삭제 실패: ' + (data.error || '오류가 발생했습니다.'));
+        }
+    })
+    .catch(() => alert('서버 통신 오류가 발생했습니다.'));
+}
+
+function openResultAnalysisModal(assignId, title, className) {
+    const titleEl = document.getElementById('analysisModalTitle');
+    const subEl = document.getElementById('analysisModalSub');
+    const sumEl = document.getElementById('analysisSummaryCards');
+    const bodyEl = document.getElementById('analysisBody');
+
+    if (titleEl) titleEl.textContent = `${title} · 채점 결과`;
+    if (subEl) subEl.textContent = className || '';
+    if (sumEl) sumEl.innerHTML = '';
+    if (bodyEl) bodyEl.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-muted);">채점 결과를 불러오는 중...</div>';
+
+    if (typeof openModal === 'function') {
+        openModal('resultAnalysisModal');
+    } else {
+        document.getElementById('resultAnalysisModal').style.display = 'flex';
+    }
+
+    fetch(`/api/grading/get_results.php?assign_id=${assignId}`)
+        .then(res => res.json())
+        .then(rows => {
+            if (!Array.isArray(rows) || rows.length === 0) {
+                if (bodyEl) bodyEl.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-muted);">아직 제출된 채점 결과가 없습니다.</div>';
+                return;
+            }
+            const scores = rows.map(r => parseFloat(r.total_score || 0));
+            const avg = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
+            const maxS = Math.max(...scores).toFixed(1);
+            const minS = Math.min(...scores).toFixed(1);
+            const reviewedCnt = rows.filter(r => parseInt(r.is_reviewed || 0, 10) === 1).length;
+
+            if (sumEl) {
+                sumEl.innerHTML = `
+                    <div class="analysis-stat-box"><small>제출 인원</small><strong>${rows.length}명</strong></div>
+                    <div class="analysis-stat-box"><small>학급 평균</small><strong>${avg}점</strong></div>
+                    <div class="analysis-stat-box"><small>최고 / 최저</small><strong>${maxS} / ${minS}</strong></div>
+                    <div class="analysis-stat-box"><small>검수 완료</small><strong>${reviewedCnt} / ${rows.length}</strong></div>
+                `;
+            }
+
+            // 문항별 정답률 집계
+            const qStats = new Map();
+            rows.forEach(r => {
+                const raw = r.raw_results;
+                const items = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
+                items.forEach(it => {
+                    if (!it || !it.q_num) return;
+                    const key = String(it.q_num);
+                    if (!qStats.has(key)) qStats.set(key, { ok: 0, tot: 0 });
+                    const st = qStats.get(key);
+                    st.tot++;
+                    if (parseInt(it.is_correct || 0, 10) === 1 || parseFloat(it.score || 0) > 0 && parseFloat(it.score || 0) >= parseFloat(it.max_score || 999)) {
+                        st.ok++;
+                    }
+                });
+            });
+
+            let html = '<h4 style="margin:6px 0 8px; font-size:0.88rem; color:#4a3520;">문항별 정답률</h4>';
+            if (qStats.size === 0) {
+                html += '<p style="color:var(--text-muted); font-size:0.82rem;">문항 세부 데이터가 아직 없습니다.</p>';
+            } else {
+                html += '<table class="analysis-table"><thead><tr><th>문항</th><th>정답률</th><th>정답 인원</th></tr></thead><tbody>';
+                Array.from(qStats.entries()).sort((a, b) => parseInt(a[0], 10) - parseInt(b[0], 10)).forEach(([qNum, st]) => {
+                    const rate = st.tot > 0 ? Math.round((st.ok / st.tot) * 100) : 0;
+                    html += `<tr><td><b>${escapeHtml(qNum)}번</b></td><td><div style="display:flex;align-items:center;gap:8px;"><div class="d1-p-track" style="width:120px;"><div class="d1-p-fill" style="width:${rate}%"></div></div><b>${rate}%</b></div></td><td>${st.ok} / ${st.tot}명</td></tr>`;
+                });
+                html += '</tbody></table>';
+            }
+            html += `<div style="margin-top:12px; text-align:right;"><a href="/views/grading/review.php?assign_id=${assignId}" class="btn btn-sm btn-primary" style="text-decoration:none;">채점 검수판에서 자세히 보기 ▶</a></div>`;
+            if (bodyEl) bodyEl.innerHTML = html;
+        })
+        .catch(() => {
+            if (bodyEl) bodyEl.innerHTML = '<div style="text-align:center; padding:30px; color:#c0392b;">채점 결과를 불러오는 중 오류가 발생했습니다.</div>';
+        });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const sw = document.getElementById('assignGroupSwitch');
+    if (sw && assignUiState.grouped) {
+        sw.classList.add('on');
+        sw.setAttribute('aria-pressed', 'true');
+    }
+    applyAssignListView();
+});
+
+
 

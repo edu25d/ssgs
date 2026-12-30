@@ -62,6 +62,7 @@ $assignStmt = $pdo->prepare("
     SELECT a.*, t.title AS template_title, c.class_name, c.sheet_id,
            (SELECT COUNT(*) FROM exam_results er WHERE er.assignment_id = a.id) AS submitted_count,
            (SELECT COUNT(*) FROM exam_results er WHERE er.assignment_id = a.id AND er.is_reviewed = 0) AS pending_review_count,
+           (SELECT ROUND(AVG(er.total_score), 1) FROM exam_results er WHERE er.assignment_id = a.id) AS avg_score,
            (SELECT COUNT(*) FROM students s WHERE s.class_id = c.id AND s.is_active = 1) AS total_students
     FROM assignments a
     JOIN templates t ON a.template_id = t.id
@@ -71,6 +72,16 @@ $assignStmt = $pdo->prepare("
 ");
 $assignStmt->execute(['u' => $userId]);
 $assignments = $assignStmt->fetchAll(PDO::FETCH_ASSOC);
+
+$activeAssignCount = 0;
+$archivedAssignCount = 0;
+foreach ($assignments as $a) {
+    if ($a['status'] === 'completed') {
+        $archivedAssignCount++;
+    } else {
+        $activeAssignCount++;
+    }
+}
 
 // [신규] 활성(진행 중) 평가 중 가장 최근 1건 추출 (모바일 퀵 스캔 히어로 배너용)
 $activeHeroAssign = null;
@@ -116,6 +127,21 @@ $baseUrl = getBaseUrl();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>교사 대시보드 - 쌤글라스</title>
+    <!-- 앱 내 성취도 분석 모달 (진행 중 평가 채점 결과) -->
+    <div id="resultAnalysisModal" class="modal">
+        <div class="modal-content modal-lg" style="max-width: 780px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div>
+                    <h3 id="analysisModalTitle" style="margin:0; font-size:1.05rem;">채점 결과 & 성취도 분석</h3>
+                    <small id="analysisModalSub" style="color:var(--text-muted); font-weight:600;"></small>
+                </div>
+                <button type="button" onclick="closeModal('resultAnalysisModal')" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--text-muted);">&times;</button>
+            </div>
+            <div id="analysisSummaryCards" class="analysis-summary-grid"></div>
+            <div id="analysisBody" style="max-height:55vh; overflow-y:auto;"></div>
+        </div>
+    </div>
+
     <script>
         // 에디터 등에서 팝업으로 재로그인한 경우 부모 창에 성공 알림 후 팝업 자동 닫기 (Failsafe)
         if (window.opener && (window.name === 'ssg_reauth_popup' || window.name === 'ssg_login_popup')) {
@@ -346,144 +372,188 @@ $baseUrl = getBaseUrl();
                 </div>
             </form>
 
-            <!-- 데스크톱 전용 모던 정제 테이블 (산만함 제거 & 구글 시트 탭 직행 연동) -->
-            <div class="table-responsive desktop-table-container">
-                <table class="dashboard-table-v3">
-                    <thead>
-                        <tr>
-                            <th style="width: 28%;">평가 정보 & 정책</th>
-                            <th style="width: 25%;">실시간 접수 및 검수</th>
-                            <th style="width: 32%; text-align:center;">수집 채널 및 결과 확인</th>
-                            <th style="width: 15%; text-align:right;">마감 관리</th>
-                        </tr>
-                    </thead>
-                    <tbody id="statusTableBody">
-                        <?php if (empty($assignments)): ?>
-                            <tr><td colspan="4" style="padding:40px; color:var(--text-muted); text-align:center;">현재 진행 중이거나 배정된 평가가 없습니다.</td></tr>
-                        <?php else: ?>
-                            <?php foreach ($assignments as $a): 
-                                $aId = (int)$a['id'];
-                                $singleInputUrl = "{$baseUrl}/views/input/single.php?assign_id={$aId}";
-                                $isClosed = ($a['status'] === 'completed');
-                                $sheetTabUrl = !empty($a['sheet_id']) && !empty($a['sheet_gid'])
-                                    ? "https://docs.google.com/spreadsheets/d/" . rawurlencode($a['sheet_id']) . "/edit#gid=" . rawurlencode($a['sheet_gid'])
-                                    : "/api/google/open_sheet.php?assign_id={$aId}";
-                                $totalStudents = (int)($a['total_students'] ?? 0);
-                                $submittedCount = (int)($a['submitted_count'] ?? 0);
-                                $percent = $totalStudents > 0 ? min(100, round(($submittedCount / $totalStudents) * 100)) : 0;
-                            ?>
-                                <tr id="assign-row-<?= $aId ?>" class="<?= $isClosed ? 'row-closed' : '' ?>">
-                                    <!-- 1. 평가 정보 & 정책 -->
-                                    <td>
-                                        <div class="exam-title-row">
-                                            <span class="class-pill-badge"><?= e($a['class_name']) ?></span>
-                                            <strong class="exam-name-text"><?= e($a['template_title']) ?></strong>
-                                            <?php if ($isClosed): ?>
-                                                <span class="status-pill status-closed">● 마감됨</span>
-                                            <?php elseif ($a['status'] === 'waiting'): ?>
-                                                <span class="status-pill status-waiting">● 대기 중</span>
-                                            <?php else: ?>
-                                                <span class="status-pill status-active">● 진행 중</span>
-                                            <?php endif; ?>
-                                        </div>
-                                        <?php if (!$isClosed): ?>
-                                            <label class="toggle-answer-subtle" title="체크 시 학생 대시보드에 모범 답안이 노출되고, 해제 시 숨겨져 오답 재도전이 가능합니다.">
-                                                <input type="checkbox" id="chkShowAnswer_<?= $aId ?>" onchange="toggleDashboardAnswer(<?= $aId ?>, this)" <?= !empty($a['show_answer']) ? 'checked' : '' ?>>
-                                                <span>학생에게 모범답안 공개 중</span>
-                                            </label>
-                                        <?php endif; ?>
-                                    </td>
-
-                                    <!-- 2. 실시간 접수 및 검수 -->
-                                    <td>
-                                        <?php if ($isClosed): ?>
-                                            <div class="progress-status-box">
-                                                <div class="progress-text-row">
-                                                    <b><?= $submittedCount ?>명 완료</b>
-                                                    <span class="sub-note">구글 시트 보관됨</span>
-                                                </div>
-                                            </div>
-                                        <?php elseif ($a['status'] === 'waiting'): ?>
-                                            <div class="progress-status-box">
-                                                <div class="progress-text-row">
-                                                    <span style="color:var(--text-muted);">제출 대기 중</span>
-                                                </div>
-                                            </div>
-                                        <?php else: ?>
-                                            <div class="progress-status-box">
-                                                <div class="progress-text-row">
-                                                    <b><span id="submitted-count-<?= $aId ?>"><?= $submittedCount ?></span> / <?= $totalStudents ?>명 (<?= $percent ?>%)</b>
-                                                    <span style="color:<?= $a['pending_review_count'] > 0 ? '#dc2626' : 'var(--text-muted)' ?>; font-size:0.75rem;">
-                                                        주관식 대기: <b id="pending-count-<?= $aId ?>"><?= (int)$a['pending_review_count'] ?>명</b>
-                                                    </span>
-                                                </div>
-                                                <div class="progress-bar-track">
-                                                    <div class="progress-bar-fill" id="progress-fill-<?= $aId ?>" style="width: <?= $percent ?>%;"></div>
-                                                </div>
-                                                <a href="/views/grading/review.php?assign_id=<?= $aId ?>" class="review-board-link">
-                                                    채점 검수판 확인하기 ▶
-                                                </a>
-                                            </div>
-                                        <?php endif; ?>
-                                    </td>
-
-                                    <!-- 3. 수집 채널 및 결과 확인 -->
-                                    <td style="text-align: center;">
-                                        <?php if ($isClosed): ?>
-                                            <div style="display:inline-flex; gap:6px; justify-content:center; align-items:center;">
-                                                <a href="<?= e($sheetTabUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn-sheet-tab-link" title="해당 학급 구글 스프레드시트의 이 평가 탭으로 바로 이동합니다">
-                                                    결과 시트 ↗
-                                                </a>
-                                                <a href="/views/grading/print_slips.php?assign_id=<?= $aId ?>" target="_blank" class="btn-sheet-tab-link" style="background:var(--gray-50); color:var(--gray-900); border-color:var(--border-strong);" title="학생 배부용 정오표 일괄 출력">
-                                                    정오표 출력
-                                                </a>
-                                            </div>
-                                        <?php else: ?>
-                                            <div class="collection-btn-group">
-                                                <a href="/views/input/pdf.php?assign_id=<?= $aId ?>" class="btn-collect-pdf" onclick="return handleDemoRestrictedLink(event, 'PDF 일괄 등록')" title="학급별 스캔 PDF 일괄 등록">
-                                                    PDF 일괄 등록
-                                                </a>
-                                                <a href="/views/input/bulk.php?assign_id=<?= $aId ?>" class="btn-collect-scan" onclick="return handleBulkCaptureClick(event, <?= $aId ?>)" title="교사 카메라 일괄 촬영">
-                                                    교사 일괄 촬영
-                                                </a>
-                                                <button type="button" class="btn-collect-share" onclick="openShareSheet(<?= $aId ?>, '<?= htmlspecialchars(addslashes($a['template_title']), ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars(addslashes($a['class_name']), ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars($singleInputUrl, ENT_QUOTES, 'UTF-8') ?>')">
-                                                    학생 제출 (QR)
-                                                </button>
-                                            </div>
-                                        <?php endif; ?>
-                                    </td>
-
-                                    <!-- 4. 마감 관리 -->
-                                    <td style="text-align: right;">
-                                        <?php if ($isClosed): ?>
-                                            <button type="button" class="btn-action-restore" onclick="restoreData(<?= $aId ?>)">
-                                                재수정
-                                            </button>
-                                        <?php else: ?>
-                                            <button type="button" class="btn-action-close" onclick="closeAssignment(<?= $aId ?>)">
-                                                결과 마감
-                                            </button>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
+            <!-- 상단 필터/탭 컨트롤 바 (진행 중 / 보관함 · 반 필터 · 반별 묶어보기) -->
+            <div class="assign-ctrl-bar">
+                <div class="assign-ctrl-left">
+                    <button type="button" class="assign-tab-pill active" data-assign-tab="active" onclick="setAssignTab('active', this)">
+                        진행 중 (<span id="activeTabCount"><?= $activeAssignCount ?></span>)
+                    </button>
+                    <button type="button" class="assign-tab-pill" data-assign-tab="archived" onclick="setAssignTab('archived', this)">
+                        보관함 (<span id="archivedTabCount"><?= $archivedAssignCount ?></span>)
+                    </button>
+                    <span class="assign-vsep"></span>
+                    <div class="assign-class-chips" id="assignClassChips">
+                        <button type="button" class="assign-filter-chip active" data-class-id="all" onclick="setAssignClassFilter('all', this)">전체</button>
+                        <?php foreach ($classes as $c): ?>
+                            <button type="button" class="assign-filter-chip" data-class-id="<?= (int)$c['id'] ?>" onclick="setAssignClassFilter('<?= (int)$c['id'] ?>', this)">
+                                <?= e($c['class_name']) ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <button type="button" class="assign-group-switch" id="assignGroupSwitch" onclick="toggleAssignGroupByClass()" aria-pressed="false">
+                    <span>반별로 묶어보기</span>
+                    <span class="sw-track"><span class="sw-knob"></span></span>
+                </button>
             </div>
 
-            <!-- [신규] 모바일 전용 3-in-1 통합 시험 상태 카드 뷰 -->
-            <div class="mobile-exam-cards">
+            <!-- 데스크톱 전용 D-1 카드 리스트 -->
+            <div class="desktop-assign-list" id="desktopAssignList">
                 <?php if (empty($assignments)): ?>
-                    <div style="background:var(--gray-50); padding:30px; border-radius:12px; text-align:center; border:1px dashed var(--border-strong); color:var(--text-muted); font-size:0.95rem;">
-                        현재 진행 중이거나 배정된 평가가 없습니다.
-                    </div>
+                    <div class="assign-empty-box">현재 진행 중이거나 배정된 평가가 없습니다.</div>
                 <?php else: ?>
-                    <?php foreach ($assignments as $a): 
+                    <?php foreach ($assignments as $a):
                         $aId = (int)$a['id'];
+                        $classId = (int)$a['class_id'];
                         $singleInputUrl = "{$baseUrl}/views/input/single.php?assign_id={$aId}";
                         $isClosed = ($a['status'] === 'completed');
-                        $isWaiting = ($a['status'] === 'waiting');
+                        $tabKey = $isClosed ? 'archived' : 'active';
+                        $sheetTabUrl = !empty($a['sheet_id']) && !empty($a['sheet_gid'])
+                            ? "https://docs.google.com/spreadsheets/d/" . rawurlencode($a['sheet_id']) . "/edit#gid=" . rawurlencode($a['sheet_gid'])
+                            : "/api/google/open_sheet.php?assign_id={$aId}";
+                        $totalStudents = (int)($a['total_students'] ?? 0);
+                        $submittedCount = (int)($a['submitted_count'] ?? 0);
+                        $pendingCount = (int)($a['pending_review_count'] ?? 0);
+                        $percent = $totalStudents > 0 ? min(100, round(($submittedCount / $totalStudents) * 100)) : ($submittedCount > 0 ? 100 : 0);
+                        $isZero = ($submittedCount === 0);
+                        $avgScoreText = ($isZero || $a['avg_score'] === null) ? '평균 —' : '평균 ' . number_format((float)$a['avg_score'], 1) . '점';
+                        $createdShort = !empty($a['created_at']) ? date('m/d', strtotime($a['created_at'])) : '';
+                        $isPub = !empty($a['show_answer']);
+                        $escapedTitle = htmlspecialchars(addslashes($a['template_title']), ENT_QUOTES, 'UTF-8');
+                        $escapedClass = htmlspecialchars(addslashes($a['class_name']), ENT_QUOTES, 'UTF-8');
+                        $escapedShare = htmlspecialchars($singleInputUrl, ENT_QUOTES, 'UTF-8');
+                    ?>
+                        <article id="assign-row-<?= $aId ?>"
+                                 class="d1-card <?= $isClosed ? 'is-archived' : '' ?>"
+                                 data-assign-id="<?= $aId ?>"
+                                 data-tab="<?= $tabKey ?>"
+                                 data-class-id="<?= $classId ?>"
+                                 data-class-name="<?= e($a['class_name']) ?>"
+                                 data-submitted="<?= $submittedCount ?>"
+                                 data-pending="<?= $pendingCount ?>">
+                            <div class="d1-gutter">
+                                <span class="d1-cls"><?= e($a['class_name']) ?></span>
+                                <small class="d1-date"><?= e($createdShort) ?></small>
+                            </div>
+                            <div class="d1-body">
+                                <div class="d1-top">
+                                    <div class="d1-title-wrap">
+                                        <strong class="d1-title"><?= e($a['template_title']) ?></strong>
+                                        <span class="ans-pub-badge" id="pub-tag-<?= $aId ?>" style="display:<?= $isPub ? 'inline-flex' : 'none' ?>;">모범답안 공개 중</span>
+                                    </div>
+                                    <div class="d1-top-right">
+                                        <span class="d1-avg-badge <?= $isZero ? 'is-muted' : '' ?>"><?= e($avgScoreText) ?></span>
+                                        <div class="d1-more-wrap">
+                                            <button type="button" class="d1-more-btn" onclick="toggleAssignMoreMenu(event, 'd1-menu-<?= $aId ?>')" aria-label="평가 메뉴">⋮</button>
+                                            <div class="d1-more-menu" id="d1-menu-<?= $aId ?>" onclick="event.stopPropagation()">
+                                                <label class="d1-menu-item d1-menu-check">
+                                                    <span>모범답안 공개</span>
+                                                    <input type="checkbox" id="chkShowAnswer_<?= $aId ?>" onchange="toggleDashboardAnswer(<?= $aId ?>, this)" <?= $isPub ? 'checked' : '' ?>>
+                                                </label>
+                                                <?php if ($isClosed): ?>
+                                                    <button type="button" class="d1-menu-item" onclick="closeAllAssignMenus(); restoreData(<?= $aId ?>)">진행 중으로 복원</button>
+                                                <?php else: ?>
+                                                    <button type="button" class="d1-menu-item" onclick="closeAllAssignMenus(); closeAssignment(<?= $aId ?>)">보관하기</button>
+                                                <?php endif; ?>
+                                                <button type="button" class="d1-menu-item is-danger" onclick="closeAllAssignMenus(); deleteAssignment(<?= $aId ?>, '<?= $escapedTitle ?>')">평가 삭제</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d1-pipe">
+                                    <div class="d1-status-blk">
+                                        <div class="d1-st-top">
+                                            <b>
+                                                <span id="submitted-count-<?= $aId ?>"><?= $submittedCount ?></span> / <?= $totalStudents ?>명<?= $isZero ? '' : " ({$percent}%)" ?>
+                                            </b>
+                                            <?php if ($isClosed): ?>
+                                                <span class="d1-st-done">보관됨</span>
+                                            <?php elseif ($isZero): ?>
+                                                <span class="d1-st-muted">제출 전</span>
+                                            <?php elseif ($pendingCount > 0): ?>
+                                                <span class="d1-st-wait">검수 대기 <span id="pending-count-<?= $aId ?>"><?= $pendingCount ?></span></span>
+                                            <?php else: ?>
+                                                <span class="d1-st-muted">대기 <span id="pending-count-<?= $aId ?>">0</span></span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="d1-p-track">
+                                            <div class="d1-p-fill" id="progress-fill-<?= $aId ?>" style="width: <?= $percent ?>%;"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="d1-stage-grp">
+                                        <div class="d1-stage-box">
+                                            <span class="d1-st-lbl">수집</span>
+                                            <div class="d1-capsule <?= $isClosed ? 'is-disabled' : '' ?>">
+                                                <?php if ($isClosed): ?>
+                                                    <span class="d1-seg is-dis">PDF</span><span class="d1-sep"></span>
+                                                    <span class="d1-seg is-dis">촬영</span><span class="d1-sep"></span>
+                                                    <span class="d1-seg is-dis">QR</span>
+                                                <?php else: ?>
+                                                    <a href="/views/input/pdf.php?assign_id=<?= $aId ?>" class="d1-seg" onclick="return handleDemoRestrictedLink(event, 'PDF 일괄 등록')">PDF</a>
+                                                    <span class="d1-sep"></span>
+                                                    <a href="/views/input/bulk.php?assign_id=<?= $aId ?>" class="d1-seg" onclick="return handleBulkCaptureClick(event, <?= $aId ?>)">촬영</a>
+                                                    <span class="d1-sep"></span>
+                                                    <button type="button" class="d1-seg" onclick="openShareSheet(<?= $aId ?>, '<?= $escapedTitle ?>', '<?= $escapedClass ?>', '<?= $escapedShare ?>')">QR</button>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+
+                                        <span class="d1-arrow">›</span>
+
+                                        <div class="d1-stage-box">
+                                            <span class="d1-st-lbl">확인</span>
+                                            <?php if ($isClosed): ?>
+                                                <span class="d1-pill is-dis">채점 검수</span>
+                                                <a href="<?= e($sheetTabUrl) ?>" target="_blank" rel="noopener noreferrer" class="d1-pill is-soft">채점 결과 ↗</a>
+                                            <?php elseif ($isZero): ?>
+                                                <span class="d1-pill is-dis">채점 검수</span>
+                                                <span class="d1-pill is-dis">채점 결과</span>
+                                            <?php else: ?>
+                                                <a href="/views/grading/review.php?assign_id=<?= $aId ?>" class="d1-pill <?= $pendingCount > 0 ? 'is-primary' : 'is-soft' ?>">
+                                                    채점 검수<?php if ($pendingCount > 0): ?> <span class="d1-cnt"><?= $pendingCount ?></span><?php endif; ?>
+                                                </a>
+                                                <button type="button" class="d1-pill" onclick="openResultAnalysisModal(<?= $aId ?>, '<?= $escapedTitle ?>', '<?= $escapedClass ?>')">채점 결과</button>
+                                            <?php endif; ?>
+                                        </div>
+
+                                        <span class="d1-arrow">›</span>
+
+                                        <div class="d1-stage-box">
+                                            <span class="d1-st-lbl">인쇄</span>
+                                            <?php if ($isZero): ?>
+                                                <span class="d1-pill is-dis">정오표</span>
+                                                <span class="d1-pill is-dis">채점지 인쇄</span>
+                                            <?php else: ?>
+                                                <a href="/views/grading/print_slips.php?assign_id=<?= $aId ?>" target="_blank" class="d1-pill">정오표</a>
+                                                <?php if ($isClosed): ?>
+                                                    <span class="d1-pill is-dis" title="보관함에서는 복원 후 인쇄할 수 있습니다">채점지 인쇄</span>
+                                                <?php else: ?>
+                                                    <a href="/views/grading/review.php?assign_id=<?= $aId ?>&open_reverse_print=1" class="d1-pill">채점지 인쇄</a>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+                <div class="assign-empty-box" id="desktopAssignEmptyFiltered" style="display:none;">선택한 조건에 해당하는 평가가 없습니다.</div>
+            </div>
+
+            <!-- 모바일 전용 스타일 4 (변형 B) 카드 리스트 -->
+            <div class="mobile-exam-cards" id="mobileAssignList">
+                <?php if (empty($assignments)): ?>
+                    <div class="assign-empty-box">현재 진행 중이거나 배정된 평가가 없습니다.</div>
+                <?php else: ?>
+                    <?php foreach ($assignments as $a):
+                        $aId = (int)$a['id'];
+                        $classId = (int)$a['class_id'];
+                        $singleInputUrl = "{$baseUrl}/views/input/single.php?assign_id={$aId}";
+                        $isClosed = ($a['status'] === 'completed');
+                        $tabKey = $isClosed ? 'archived' : 'active';
                         $sheetTabUrl = !empty($a['sheet_id']) && !empty($a['sheet_gid'])
                             ? "https://docs.google.com/spreadsheets/d/" . rawurlencode($a['sheet_id']) . "/edit#gid=" . rawurlencode($a['sheet_gid'])
                             : "/api/google/open_sheet.php?assign_id={$aId}";
@@ -491,107 +561,107 @@ $baseUrl = getBaseUrl();
                         $submittedCount = (int)$a['submitted_count'];
                         $pendingCount = (int)$a['pending_review_count'];
                         $progressPct = ($totalStudents > 0) ? min(100, round(($submittedCount / $totalStudents) * 100)) : ($submittedCount > 0 ? 100 : 0);
+                        $isZero = ($submittedCount === 0);
+                        $avgScoreText = ($isZero || $a['avg_score'] === null) ? '평균 —' : '평균 ' . number_format((float)$a['avg_score'], 1) . '점';
+                        $createdShort = !empty($a['created_at']) ? date('m/d', strtotime($a['created_at'])) : '';
+                        $isPub = !empty($a['show_answer']);
+                        $escapedTitle = htmlspecialchars(addslashes($a['template_title']), ENT_QUOTES, 'UTF-8');
+                        $escapedClass = htmlspecialchars(addslashes($a['class_name']), ENT_QUOTES, 'UTF-8');
+                        $escapedShare = htmlspecialchars($singleInputUrl, ENT_QUOTES, 'UTF-8');
                     ?>
-                        <div class="exam-status-card <?= $isClosed ? 'is-closed' : '' ?>" id="mobile-assign-card-<?= $aId ?>">
-                            <!-- 1. 상단 통합 헤더 (학급 + 진행상태 + 템플릿명 + 우측 정책설정) -->
-                            <div class="card-top-row">
-                                <div class="card-meta-left">
-                                    <div class="card-badges">
-                                        <span class="badge-class"><?= e($a['class_name']) ?></span>
-                                        <?php if ($isClosed): ?>
-                                            <span class="badge-status status-closed">● 마감 완료</span>
-                                        <?php elseif ($isWaiting): ?>
-                                            <span class="badge-status status-waiting">● 대기 중</span>
-                                        <?php else: ?>
-                                            <span class="badge-status status-active">
-                                                <span class="pulse-dot"></span> 진행 중
-                                            </span>
-                                        <?php endif; ?>
-                                    </div>
-                                    <h3 class="card-exam-title"><?= e($a['template_title']) ?></h3>
+                        <article class="m4-card <?= $isClosed ? 'is-archived' : '' ?>"
+                                 id="mobile-assign-card-<?= $aId ?>"
+                                 data-assign-id="<?= $aId ?>"
+                                 data-tab="<?= $tabKey ?>"
+                                 data-class-id="<?= $classId ?>"
+                                 data-class-name="<?= e($a['class_name']) ?>"
+                                 data-submitted="<?= $submittedCount ?>"
+                                 data-pending="<?= $pendingCount ?>">
+                            <!-- 상단: 학급 칩 + 제목 + 조건부 모범답안 태그 + ⋮ 메뉴 -->
+                            <div class="m4-head">
+                                <div class="m4-title-group">
+                                    <span class="m4-cls-chip"><?= e($a['class_name']) ?></span>
+                                    <strong class="m4-title"><?= e($a['template_title']) ?></strong>
+                                    <span class="ans-pub-badge" id="pub-tag-mobile-<?= $aId ?>" style="display:<?= $isPub ? 'inline-flex' : 'none' ?>;">모범답안 공개 중</span>
                                 </div>
-
-                                <!-- 우측 시험 설정 (정답공개 토글 & 마감/재수정) -->
-                                <div class="card-settings-right">
-                                    <?php if ($isClosed): ?>
-                                        <button type="button" class="btn-setting-restore" onclick="restoreData(<?= $aId ?>)" title="마감 해제 및 성적 재수정 모드로 전환">재수정</button>
-                                    <?php else: ?>
-                                        <label class="toggle-answer-pill" title="체크 시 학생 대시보드에 모범 답안이 노출되고, 해제 시 숨겨집니다.">
-                                            <input type="checkbox" id="chkShowAnswerMobile_<?= $aId ?>" onchange="toggleDashboardAnswer(<?= $aId ?>, this)" <?= !empty($a['show_answer']) ? 'checked' : '' ?> style="accent-color:#7c3aed; cursor:pointer;">
-                                            <span>정답공개</span>
+                                <div class="d1-more-wrap">
+                                    <button type="button" class="d1-more-btn" onclick="toggleAssignMoreMenu(event, 'm4-menu-<?= $aId ?>')" aria-label="평가 메뉴">⋮</button>
+                                    <div class="d1-more-menu" id="m4-menu-<?= $aId ?>" onclick="event.stopPropagation()">
+                                        <?php if (!$isZero): ?>
+                                            <a href="/views/grading/print_slips.php?assign_id=<?= $aId ?>" target="_blank" class="d1-menu-item">정오표 출력</a>
+                                            <?php if (!$isClosed): ?>
+                                                <a href="/views/grading/review.php?assign_id=<?= $aId ?>&open_reverse_print=1" class="d1-menu-item">채점지 인쇄</a>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                        <label class="d1-menu-item d1-menu-check">
+                                            <span>모범답안 공개</span>
+                                            <input type="checkbox" id="chkShowAnswerMobile_<?= $aId ?>" onchange="toggleDashboardAnswer(<?= $aId ?>, this)" <?= $isPub ? 'checked' : '' ?>>
                                         </label>
-                                        <button type="button" class="btn-setting-close" onclick="closeAssignment(<?= $aId ?>)" title="시험 결과를 확정하고 구글 시트로 백업합니다">마감</button>
+                                        <?php if ($isClosed): ?>
+                                            <button type="button" class="d1-menu-item" onclick="closeAllAssignMenus(); restoreData(<?= $aId ?>)">진행 중으로 복원</button>
+                                        <?php else: ?>
+                                            <button type="button" class="d1-menu-item" onclick="closeAllAssignMenus(); closeAssignment(<?= $aId ?>)">보관하기</button>
+                                        <?php endif; ?>
+                                        <button type="button" class="d1-menu-item is-danger" onclick="closeAllAssignMenus(); deleteAssignment(<?= $aId ?>, '<?= $escapedTitle ?>')">평가 삭제</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 메타 2줄: 배정일·평균·대기 + 진행 막대 -->
+                            <div class="m4-meta">
+                                <div class="m4-meta-row">
+                                    <span class="m4-meta-sub"><?= e($createdShort) ?> · <?= e($avgScoreText) ?></span>
+                                    <?php if ($isClosed): ?>
+                                        <span class="d1-st-done">보관됨</span>
+                                    <?php elseif ($isZero): ?>
+                                        <span class="d1-st-muted">제출 전</span>
+                                    <?php elseif ($pendingCount > 0): ?>
+                                        <span class="d1-st-wait">검수 대기 <span class="pending-count-<?= $aId ?>"><?= $pendingCount ?></span></span>
+                                    <?php else: ?>
+                                        <span class="d1-st-muted">대기 <span class="pending-count-<?= $aId ?>">0</span></span>
                                     <?php endif; ?>
                                 </div>
+                                <div class="m4-prog-row">
+                                    <div class="d1-p-track" style="flex:1;"><div class="d1-p-fill" style="width: <?= $progressPct ?>%;"></div></div>
+                                    <span class="m4-prog-txt"><b class="submitted-count-<?= $aId ?>"><?= $submittedCount ?></b>/<?= $totalStudents ?>명<?= $isZero ? '' : " ({$progressPct}%)" ?></span>
+                                </div>
                             </div>
 
-                            <!-- 2. 중단 실시간 진행 현황 게이지 박스 -->
-                            <div class="card-progress-box">
-                                <?php if ($isClosed): ?>
-                                    <div class="closed-desc">
-                                        <span><?= $submittedCount ?>명 전원 제출 완료</span>
-                                        <span>구글 시트 성적부 백업 완료</span>
-                                    </div>
-                                    <div style="margin-top: 10px; display: flex; gap: 8px;">
-                                        <a href="<?= e($sheetTabUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn-sheet-tab-link" style="display:flex; justify-content:center; flex:1; text-decoration:none; padding:8px 10px; border-radius:8px; font-size:0.85rem;">
-                                            결과 시트 ↗
-                                        </a>
-                                        <a href="/views/grading/print_slips.php?assign_id=<?= $aId ?>" target="_blank" class="btn-sheet-tab-link" style="display:flex; justify-content:center; flex:1; text-decoration:none; padding:8px 10px; border-radius:8px; font-size:0.85rem; background:var(--gray-50); color:var(--gray-900); border-color:var(--border-strong);">
-                                            정오표 출력
-                                        </a>
-                                    </div>
-                                <?php else: ?>
-                                    <div class="progress-info-row">
-                                        <span>접수 현황: <b class="count-bold submitted-count-<?= $aId ?>"><?= $submittedCount ?>명 완료</b><?= $totalStudents > 0 ? " / {$totalStudents}명" : "" ?></span>
-                                        <?php if ($totalStudents > 0): ?>
-                                            <span style="color:var(--success); font-weight:800;"><?= $progressPct ?>%</span>
-                                        <?php endif; ?>
-                                    </div>
-                                    <div class="mini-progress-bar">
-                                        <div class="mini-progress-fill" style="width: <?= max(4, $progressPct) ?>%;"></div>
-                                    </div>
-                                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:var(--text-muted); margin-top:5px;">
-                                        <span class="pending-tag <?= $pendingCount > 0 ? 'has-pending' : '' ?>">
-                                            주관식 채점 대기: <b class="pending-count-<?= $aId ?>"><?= $pendingCount ?>명</b>
-                                        </span>
-                                        <span style="font-size:0.72rem; color:var(--text-muted);">실시간 자동 갱신</span>
+                            <!-- 하단 2단 액션 스트립 -->
+                            <div class="m4-strip">
+                                <?php if (!$isClosed): ?>
+                                    <div class="m4-strip-row">
+                                        <span class="m4-strip-lbl">수집</span>
+                                        <div class="d1-capsule m4-capsule-full">
+                                            <a href="/views/input/pdf.php?assign_id=<?= $aId ?>" class="d1-seg" onclick="return handleDemoRestrictedLink(event, 'PDF 일괄 등록')">PDF</a>
+                                            <span class="d1-sep"></span>
+                                            <a href="/views/input/bulk.php?assign_id=<?= $aId ?>" class="d1-seg" onclick="return handleBulkCaptureClick(event, <?= $aId ?>)">촬영</a>
+                                            <span class="d1-sep"></span>
+                                            <button type="button" class="d1-seg" onclick="openShareSheet(<?= $aId ?>, '<?= $escapedTitle ?>', '<?= $escapedClass ?>', '<?= $escapedShare ?>')">QR</button>
+                                        </div>
                                     </div>
                                 <?php endif; ?>
-                            </div>
-
-                            <!-- 3. 하단 액션 존 (투 트랙 수집 채널: 교사 일괄 촬영 vs 학생 개별 제출) -->
-                            <?php if (!$isClosed): ?>
-                                <div class="card-actions-zone">
-                                    <div class="track-grid" style="grid-template-columns: repeat(3, 1fr);">
-                                        <!-- Track 0: 학급 스캔 PDF 일괄 등록 -->
-                                        <a href="/views/input/pdf.php?assign_id=<?= $aId ?>" class="track-btn track-pdf" onclick="return handleDemoRestrictedLink(event, 'PDF 일괄 등록')">
-                                            <span class="track-title">PDF 일괄</span>
-                                            <span class="track-sub">스캔 파일 업로드</span>
-                                        </a>
-
-                                        <!-- Track 1: 교사 일괄 연속 촬영 -->
-                                        <a href="/views/input/bulk.php?assign_id=<?= $aId ?>" class="track-btn track-teacher" onclick="return handleBulkCaptureClick(event, <?= $aId ?>)">
-                                            <span class="track-title">교사 일괄 촬영</span>
-                                            <span class="track-sub">선생님이 연속 스캔</span>
-                                        </a>
-
-                                        <!-- Track 2: 학생 개별 제출 (URL 노출 대신 원터치 바텀시트 안내) -->
-                                        <button type="button" class="track-btn track-student" onclick="openShareSheet(<?= $aId ?>, '<?= htmlspecialchars(addslashes($a['template_title']), ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars(addslashes($a['class_name']), ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars($singleInputUrl, ENT_QUOTES, 'UTF-8') ?>')">
-                                            <span class="track-title">학생 개별 제출</span>
-                                            <span class="track-sub">공유 / QR 안내</span>
-                                        </button>
+                                <div class="m4-strip-row">
+                                    <span class="m4-strip-lbl">확인</span>
+                                    <div class="m4-action-pair">
+                                        <?php if ($isClosed): ?>
+                                            <a href="<?= e($sheetTabUrl) ?>" target="_blank" rel="noopener noreferrer" class="d1-pill is-soft m4-btn-flex">채점 결과 시트 ↗</a>
+                                        <?php elseif ($isZero): ?>
+                                            <span class="d1-pill is-dis m4-btn-flex">채점 검수</span>
+                                            <span class="d1-pill is-dis m4-btn-flex">채점 결과</span>
+                                        <?php else: ?>
+                                            <a href="/views/grading/review.php?assign_id=<?= $aId ?>" class="d1-pill <?= $pendingCount > 0 ? 'is-primary' : 'is-soft' ?> m4-btn-flex">
+                                                채점 검수<?php if ($pendingCount > 0): ?> <span class="d1-cnt"><?= $pendingCount ?></span><?php endif; ?>
+                                            </a>
+                                            <button type="button" class="d1-pill m4-btn-flex" onclick="openResultAnalysisModal(<?= $aId ?>, '<?= $escapedTitle ?>', '<?= $escapedClass ?>')">채점 결과</button>
+                                        <?php endif; ?>
                                     </div>
-
-                                    <!-- 검수 및 채점 관리 풀 너비 버튼 -->
-                                    <a href="/views/grading/review.php?assign_id=<?= $aId ?>" class="btn-card-review">
-                                        실시간 채점 검수판 확인하기 (<span class="submitted-count-<?= $aId ?>"><?= $submittedCount ?>명</span>)
-                                        <span style="margin-left:auto; font-size:0.75rem; color:#a16207;">▶</span>
-                                    </a>
                                 </div>
-                            <?php endif; ?>
-                        </div>
+                            </div>
+                        </article>
                     <?php endforeach; ?>
                 <?php endif; ?>
+                <div class="assign-empty-box" id="mobileAssignEmptyFiltered" style="display:none;">선택한 조건에 해당하는 평가가 없습니다.</div>
             </div>
         </section>
     </div>
@@ -886,6 +956,21 @@ $baseUrl = getBaseUrl();
                     스캔 PDF 일괄 등록으로 이동
                 </a>
             </div>
+        </div>
+    </div>
+
+    <!-- 앱 내 성취도 분석 모달 (진행 중 평가 채점 결과) -->
+    <div id="resultAnalysisModal" class="modal">
+        <div class="modal-content modal-lg" style="max-width: 780px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div>
+                    <h3 id="analysisModalTitle" style="margin:0; font-size:1.05rem;">채점 결과 & 성취도 분석</h3>
+                    <small id="analysisModalSub" style="color:var(--text-muted); font-weight:600;"></small>
+                </div>
+                <button type="button" onclick="closeModal('resultAnalysisModal')" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--text-muted);">&times;</button>
+            </div>
+            <div id="analysisSummaryCards" class="analysis-summary-grid"></div>
+            <div id="analysisBody" style="max-height:55vh; overflow-y:auto;"></div>
         </div>
     </div>
 
