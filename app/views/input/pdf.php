@@ -59,9 +59,14 @@ if ($assignId) {
         $stuStmt = $pdo->prepare("SELECT id, student_hash FROM students WHERE class_id = :class_id AND is_active = 1 ORDER BY order_index ASC, id ASC");
         $stuStmt->execute(['class_id' => $classId]);
         $studentsList = $stuStmt->fetchAll(PDO::FETCH_ASSOC);
+        $dbHashSet = [];
+        foreach ($studentsList as $stu) {
+            $dbHashSet[$stu['student_hash']] = (int)$stu['id'];
+        }
         
         // 2. 구글 스프레드시트에서 실시간 학생 실명 조회 (Phase 3 제로-지식 조인)
         $studentNameLookup = []; // hash => realName
+        $sheetStudentsRaw = [];  // [['name' => ..., 'pin' => ..., 'hash' => ...]]
         if (!empty($sheetId)) {
             $token = getValidAccessToken($pdo, $userId);
             if ($token) {
@@ -83,8 +88,10 @@ if ($assignId) {
                     foreach ($values as $row) {
                         $sName = trim($row[0] ?? '');
                         if (empty($sName)) continue;
+                        $sPin = trim($row[1] ?? '0000') ?: '0000';
                         $sHash = makeStudentHash($classSalt, $sName);
                         $studentNameLookup[$sHash] = $sName;
+                        $sheetStudentsRaw[] = ['name' => $sName, 'pin' => $sPin, 'hash' => $sHash];
                     }
                     if (!empty($studentNameLookup)) {
                         $_SESSION['sheet_student_names'][$classId] = $studentNameLookup;
@@ -95,6 +102,33 @@ if ($assignId) {
         // 구글 시트 일시 조회 실패/타임아웃 시 세션 캐시 폴백
         if (empty($studentNameLookup) && !empty($_SESSION['sheet_student_names'][$classId])) {
             $studentNameLookup = $_SESSION['sheet_student_names'][$classId];
+            foreach ($studentNameLookup as $sHash => $sName) {
+                $sheetStudentsRaw[] = ['name' => $sName, 'pin' => '0000', 'hash' => $sHash];
+            }
+        }
+
+        // 시트에는 존재하지만 DB students 레코드가 누락/비활성화된 경우 자동 보정
+        if (!empty($sheetStudentsRaw) && $classId > 0) {
+            $chkStu = $pdo->prepare("SELECT id FROM students WHERE class_id = :cid AND student_hash = :h");
+            $actStu = $pdo->prepare("UPDATE students SET is_active = 1 WHERE id = :id");
+            $insStu = $pdo->prepare("INSERT INTO students (class_id, student_hash, pin, is_initial_pin, is_active) VALUES (:cid, :h, :pin, 1, 1)");
+            $addedAny = false;
+            foreach ($sheetStudentsRaw as $sr) {
+                if (!isset($dbHashSet[$sr['hash']])) {
+                    $chkStu->execute(['cid' => $classId, 'h' => $sr['hash']]);
+                    $found = $chkStu->fetch(PDO::FETCH_ASSOC);
+                    if ($found) {
+                        $actStu->execute(['id' => $found['id']]);
+                    } else {
+                        $insStu->execute(['cid' => $classId, 'h' => $sr['hash'], 'pin' => $sr['pin']]);
+                    }
+                    $addedAny = true;
+                }
+            }
+            if ($addedAny) {
+                $stuStmt->execute(['class_id' => $classId]);
+                $studentsList = $stuStmt->fetchAll(PDO::FETCH_ASSOC);
+            }
         }
         
         // 3. 학생 데이터 조립

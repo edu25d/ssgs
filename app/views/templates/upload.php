@@ -214,6 +214,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
+            $aiRequested = !empty($_POST['ai_auto_extract']) && isset($_FILES['original_pdf']) && $_FILES['original_pdf']['error'] === UPLOAD_ERR_OK;
+            $aiWarning = ($aiRequested && !$autoAiExtracted)
+                ? 'AI 문항 자동 인식에 실패했거나 인식된 문항이 없습니다. 에디터에서 [AI 영역 다시 인식]을 누르거나 수동으로 영역을 지정해주세요.'
+                : null;
+
             if ($isAjax) {
                 if (ob_get_length()) ob_clean();
                 header('Content-Type: application/json; charset=utf-8');
@@ -221,6 +226,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'success'           => true,
                     'template_id'       => $templateId,
                     'auto_ai_extracted' => $autoAiExtracted,
+                    'ai_warning'        => $aiWarning,
                     'redirect'          => '/views/templates/editor.php?id=' . $templateId . ($autoAiExtracted ? '&ai=1' : '')
                 ], JSON_UNESCAPED_UNICODE);
                 exit;
@@ -676,15 +682,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="container">
         <h2>📤 새 평가지 템플릿 등록</h2>
         
-        <div class="ai-banner">
-            <span class="ai-banner-icon">✨</span>
-            <div>
-                <div class="ai-banner-desc">
-                    한글(.hwp) 문서는 <strong>[PDF로 저장]</strong> 후 등록해주세요.
-                </div>
-            </div>
-        </div>
-        
         <?php if (!empty($errorMessage)): ?>
             <div class="error"><?= e($errorMessage) ?></div>
         <?php endif; ?>
@@ -737,6 +734,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <div class="strip-title">
                                 <span>📑 등록된 시험지 페이지 목록</span>
                                 <span class="badge-count" id="badgePageCount">0쪽</span>
+                                <span id="examFileNameLabel" style="font-size:0.78rem; color:#64748b; font-weight:600; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
                             </div>
                             <button type="button" class="btn-add-more" onclick="document.getElementById('examFileInput').click()">➕ 페이지 추가</button>
                         </div>
@@ -747,12 +745,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <!-- [탭 2] 정답표 등록 콘텐츠 -->
             <div class="tab-content" id="tabContent-anskey">
-                <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 14px 18px; margin-bottom: 18px;">
-                    <div style="font-size: 0.85rem; color: #64748b; line-height: 1.5;">
-                        정답표나 이원목적분류표를 올리면 정답·배점이 자동 입력됩니다. (선택)
-                    </div>
-                </div>
-
                 <div class="ans-subtabs">
                     <button type="button" class="ans-subtab-btn active" id="ansSubtabBtn-file" onclick="switchAnsSubtab('file')">📁 파일 업로드 (PDF / 이미지)</button>
                     <button type="button" class="ans-subtab-btn" id="ansSubtabBtn-text" onclick="switchAnsSubtab('text')">📝 직접 붙여넣기 (표/텍스트 복사)</button>
@@ -765,6 +757,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <span class="dropzone-icon" style="font-size: 2.2rem; margin-bottom: 6px;">📑</span>
                         <div class="dropzone-text" id="ansKeyDropTitle" style="font-size: 1rem;">이원목적분류표 또는 정답표 파일 끌어다 놓기</div>
                         <div class="dropzone-subtext" id="ansKeyDropSub">클릭하여 PDF 문서 또는 정답표 이미지를 선택하세요.</div>
+                    </div>
+
+                    <!-- 정답표 전용 등록 페이지 목록 썸네일 스트립 (시험지 탭과 통일) -->
+                    <div class="pages-strip-container" id="ansKeyPagesStrip">
+                        <div class="strip-header">
+                            <div class="strip-title">
+                                <span>📑 등록된 정답표 페이지 목록</span>
+                                <span class="badge-count" id="badgeAnsKeyPageCount">0쪽</span>
+                                <span id="ansKeyFileNameLabel" style="font-size:0.78rem; color:#64748b; font-weight:600; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+                            </div>
+                            <button type="button" class="btn-card-reset" onclick="clearAnswerKey()">🗑️ 등록 취소</button>
+                        </div>
+                        <div class="pages-grid" id="ansKeyPagesGrid"></div>
                     </div>
                 </div>
 
@@ -1340,11 +1345,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             pastedAnswerKeyText = val;
             if (val) {
                 selectedAnswerKeyFile = null; // 텍스트 입력 시 파일은 초기화
+                renderAnsKeyPagesPreview([]);
                 const linesCount = val.split('\n').filter(l => l.trim().length > 0).length;
                 ansKeyCardTitle.textContent = `입력된 정답표 텍스트 (${linesCount}행)`;
                 ansKeyCardDesc.textContent = `직접 붙여넣은 텍스트가 시험지 문항에 자동 바인딩됩니다.`;
                 ansKeyStatusCard.style.display = 'flex';
-                tabBadgeAnskey.textContent = '등록됨 ✅';
+                tabBadgeAnskey.textContent = '텍스트';
                 tabBadgeAnskey.className = 'tab-badge badge-registered';
             } else {
                 if (!selectedAnswerKeyFile) {
@@ -1355,16 +1361,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         });
 
-        function handleAnsKeyFile(file) {
+        function renderAnsKeyPagesPreview(previews, fileName = '') {
+            const strip = document.getElementById('ansKeyPagesStrip');
+            const grid = document.getElementById('ansKeyPagesGrid');
+            const badge = document.getElementById('badgeAnsKeyPageCount');
+            const nameLabel = document.getElementById('ansKeyFileNameLabel');
+            if (!strip || !grid || !badge) return;
+
+            grid.innerHTML = '';
+            if (!previews || previews.length === 0) {
+                strip.style.display = 'none';
+                badge.textContent = '0쪽';
+                if (nameLabel) nameLabel.textContent = '';
+                return;
+            }
+            strip.style.display = 'block';
+            badge.textContent = `${previews.length}쪽`;
+            if (nameLabel) {
+                nameLabel.textContent = fileName ? `· ${fileName}` : '';
+                nameLabel.title = fileName || '';
+            }
+
+            previews.forEach((p, idx) => {
+                const card = document.createElement('div');
+                card.className = 'page-card';
+                const safeName = fileName || '';
+                card.innerHTML = `
+                    <div class="page-thumb-wrap">
+                        <img src="${p.url}" class="page-thumb" alt="정답표 ${idx + 1}쪽">
+                    </div>
+                    <div class="page-info">
+                        <span class="page-badge">${idx + 1}쪽</span>
+                        <span style="font-size:0.72rem; color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:92px;" title="${safeName}">${safeName}</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        async function handleAnsKeyFile(file) {
             selectedAnswerKeyFile = file;
             pastedAnswerKeyText = '';
             ansKeyTextarea.value = '';
+            ansKeyStatusCard.style.display = 'none';
 
-            ansKeyCardTitle.textContent = `선택된 정답표: ${file.name}`;
-            ansKeyCardDesc.textContent = `크기: ${(file.size / 1024).toFixed(1)} KB | 시험지와 함께 자동 분석되어 정답·배점이 채워집니다.`;
-            ansKeyStatusCard.style.display = 'flex';
+            const ext = file.name.split('.').pop().toLowerCase();
+            const previews = [];
 
-            tabBadgeAnskey.textContent = '등록됨 ✅';
+            try {
+                if (file.type === 'application/pdf' || ext === 'pdf') {
+                    showLoading("정답표 PDF 미리보기 생성 중...", file.name);
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                        const page = await pdf.getPage(pageNum);
+                        const viewport = page.getViewport({ scale: 1.0 });
+                        const canvas = document.createElement('canvas');
+                        canvas.width = viewport.width;
+                        canvas.height = viewport.height;
+                        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                        previews.push({ url: canvas.toDataURL('image/jpeg', 0.85) });
+                    }
+                    hideLoading();
+                } else if (file.type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+                    previews.push({ url: URL.createObjectURL(file) });
+                }
+            } catch (err) {
+                hideLoading();
+                console.error('정답표 미리보기 오류:', err);
+            }
+
+            renderAnsKeyPagesPreview(previews, file.name);
+            tabBadgeAnskey.textContent = previews.length > 0 ? `${previews.length}쪽` : '등록됨';
             tabBadgeAnskey.className = 'tab-badge badge-registered';
         }
 
@@ -1374,6 +1442,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ansKeyFileInput.value = '';
             ansKeyTextarea.value = '';
             ansKeyStatusCard.style.display = 'none';
+            renderAnsKeyPagesPreview([]);
             tabBadgeAnskey.textContent = '선택';
             tabBadgeAnskey.className = 'tab-badge';
         }
@@ -1503,10 +1572,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             const pageCount = examPagesQueue.length;
             badgePageCount.innerText = `${pageCount}쪽`;
             tabBadgeExam.innerText = `${pageCount}쪽`;
+            const examNameLabel = document.getElementById('examFileNameLabel');
 
             if (pageCount === 0) {
                 examPagesStrip.style.display = "none";
+                if (examNameLabel) examNameLabel.textContent = '';
                 return;
+            }
+
+            const firstSrc = (originalExamPdfFile && originalExamPdfFile.name)
+                ? originalExamPdfFile.name
+                : (examPagesQueue[0] && examPagesQueue[0].sourceName ? examPagesQueue[0].sourceName : '');
+            if (examNameLabel) {
+                examNameLabel.textContent = firstSrc ? `· ${firstSrc}` : '';
+                examNameLabel.title = firstSrc;
             }
 
             examPagesStrip.style.display = "block";
@@ -1516,6 +1595,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 card.className = "page-card";
                 card.draggable = true;
                 card.dataset.index = index;
+                const srcName = page.sourceName || firstSrc || '';
 
                 card.innerHTML = `
                     <div class="page-thumb-wrap">
@@ -1529,6 +1609,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <button type="button" class="btn-tool" onclick="deleteExamPage(${index})" title="삭제">🗑️</button>
                         </div>
                     </div>
+                    ${srcName ? `<div style="font-size:0.71rem; color:#64748b; padding:0 6px 5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${srcName}">${srcName}</div>` : ''}
                 `;
 
                 // 드래그 앤 드롭 순서 변경 리스너
@@ -1667,6 +1748,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 if (result.success && result.redirect) {
+                    if (result.ai_warning) {
+                        alert(result.ai_warning);
+                    }
                     location.href = result.redirect;
                 } else {
                     hideLoading();

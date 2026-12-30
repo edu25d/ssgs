@@ -81,7 +81,7 @@ if (!empty($sheetId)) {
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $token],
-            CURLOPT_TIMEOUT        => 4,
+            CURLOPT_TIMEOUT        => 8,
             CURLOPT_SSL_VERIFYPEER => false
         ]);
         $response = curl_exec($ch);
@@ -97,8 +97,14 @@ if (!empty($sheetId)) {
                 $sHash = makeStudentHash($classSalt, $sName);
                 $studentNameLookup[$sHash] = $sName;
             }
+            if (!empty($studentNameLookup)) {
+                $_SESSION['sheet_student_names'][$classId] = $studentNameLookup;
+            }
         }
     }
+}
+if (empty($studentNameLookup) && !empty($_SESSION['sheet_student_names'][$classId])) {
+    $studentNameLookup = $_SESSION['sheet_student_names'][$classId];
 }
 
 // exam_results 쿼리 (학생 실명 대신 가명 student_hash 조회)
@@ -126,7 +132,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             color: #0f172a;
             padding: 12px 20px; 
             margin: 0; 
-            padding-bottom: 130px; 
+            padding-bottom: 40px; 
         }
 
         /* 1줄 통합 슬림 헤더 */
@@ -428,16 +434,22 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             margin: 4px 0;
         }
 
-        /* 💡 상단 고정 헤더 패널 (스크롤 시에도 문항 탭과 모범답안 벤치마크 바가 항상 화면 상단에 고정) */
+        /* 💡 상단 고정 헤더 패널 (옵션 C: 필터 + 문항 번호 통합 고정 바) */
         .sticky-header-panel {
             position: sticky;
             top: 0;
             z-index: 500;
             background: #f8fafc;
-            padding-top: 4px;
-            padding-bottom: 4px;
+            padding: 6px 0;
             border-bottom: 1.5px solid #e2e8f0;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
+        }
+        .sticky-controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         /* 탭 네비게이션 래퍼 */
@@ -446,7 +458,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             align-items: center;
             gap: 6px;
             position: relative;
-            margin-bottom: 6px;
+            flex: 1 1 420px;
+            min-width: 0;
         }
         .tab-scroll-btn {
             width: 28px;
@@ -628,15 +641,15 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         td:first-child { 
             border-left: 1.5px solid #e2e8f0; 
             border-radius: 8px 0 0 8px; 
-            width: 14%; 
+            width: 15%; 
             text-align: center; 
             line-height: 1.3; 
         }
-        td:nth-child(2) { text-align: left; padding: 6px 12px; width: 62%; } 
+        td:nth-child(2) { text-align: left; padding: 6px 10px; width: 59%; } 
         td:last-child { 
             border-right: 1.5px solid #e2e8f0; 
             border-radius: 0 8px 8px 0; 
-            width: 24%; 
+            width: 26%; 
             text-align: center; 
         }
         
@@ -751,7 +764,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             padding: 4px;
             cursor: pointer;
             transition: all 0.15s ease;
-            min-height: 102px;
+            min-height: 82px;
         }
         .sub-crop-pane:hover {
             border-color: #94a3b8;
@@ -763,10 +776,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.3) !important;
         }
 
-        /* 📸 크롭 이미지: 높이 98px로 최적화 (현재의 60% 수준) */
+        /* 📸 크롭 이미지: 한 화면 밀도를 높이기 위해 78px로 컴팩트 최적화 */
         .crop-img-large { 
             max-width: 100%; 
-            height: 98px; 
+            height: 78px; 
             border-radius: 4px; 
             display: block; 
             object-fit: contain;
@@ -1029,6 +1042,232 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             flex-shrink: 0;
             margin-left: auto;
         }
+
+        /* 옵션 C: 2단 워크스페이스 (좌측 1열 검수 + 우측 슬림 문제 원문/모범답안 카드) */
+        .review-workspace {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+        }
+        .review-main-col {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        .review-side-card {
+            width: 460px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 62px;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 14px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: calc(100vh - 80px);
+            overflow-y: auto;
+        }
+        .side-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .side-section-title {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-zoom-prompt {
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .btn-zoom-prompt:hover { background: #e2e8f0; color: #0f172a; }
+        .side-prompt-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 120px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .side-prompt-box:hover { border-color: #94a3b8; }
+        #sidePromptCanvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            display: block;
+        }
+        .side-prompt-empty {
+            font-size: 0.8rem;
+            color: #64748b;
+            text-align: center;
+            padding: 18px 8px;
+        }
+        .side-benchmark-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #2563eb;
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .side-nav-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-side-nav {
+            flex: 1 1 0;
+            padding: 8px 10px;
+            border-radius: 7px;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.15s;
+            text-align: center;
+        }
+        .btn-side-nav:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+        .btn-side-nav.primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+        .btn-side-nav.primary:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+        .btn-side-nav:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .side-shortcut-box {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.75rem;
+            line-height: 1.5;
+        }
+
+        /* 1열 리스트 맨 아래 다음 문항 전환 카드 */
+        .list-end-nav-card {
+            margin-top: 10px;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+        }
+        .list-end-nav-info {
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #475569;
+        }
+        .list-end-nav-btns {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .btn-list-end-next {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 0.86rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .btn-list-end-next:hover:not(:disabled) { background: #1d4ed8; }
+        .btn-list-end-next:disabled { background: #cbd5e1; cursor: not-allowed; }
+        .btn-list-end-prev {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-list-end-prev:hover:not(:disabled) { background: #f1f5f9; }
+        .btn-list-end-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* 문제 원문 크게 보기 모달 */
+        #promptLightboxModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        #promptLightboxModal.open { display: flex; }
+        .prompt-lightbox-card {
+            background: #ffffff;
+            border-radius: 12px;
+            max-width: 92vw;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        }
+        .prompt-lightbox-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 800;
+            font-size: 0.92rem;
+        }
+        .prompt-lightbox-body {
+            overflow: auto;
+            padding: 12px;
+            background: #f1f5f9;
+            text-align: center;
+        }
+        .prompt-lightbox-body img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        @media (min-width: 1121px) {
+            #benchmarkBar { display: none !important; }
+        }
+        @media (max-width: 1120px) {
+            .review-workspace { flex-direction: column; }
+            .review-side-card { width: 100%; position: static; max-height: none; }
+        }
     </style>
 </head>
 <body>
@@ -1050,26 +1289,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             </div>
         </div>
 
-        <div class="nav-center">
-            <div class="segmented-control">
-                <button type="button" class="seg-btn active" id="btnModeQ" onclick="switchViewMode('question')">📝 문항별</button>
-                <button type="button" class="seg-btn" id="btnModeS" onclick="switchViewMode('student')">👤 학생별</button>
-            </div>
-            <button type="button" class="chip-filter" id="btnSubjectiveOnly" onclick="toggleFilter()">
-                <span>✍️ 주관식만</span>
-            </button>
-            <button type="button" class="chip-filter warn-chip" id="btnNeedsReviewOnly" onclick="toggleNeedsReviewFilter()" style="display:none;" title="AI 오인식 가능성이 높은 유사 답안만 모아 봅니다">
-                <span>⚠️ 확인 필요</span>
-                <b id="needsReviewFilterCount">0</b>
-            </button>
-        </div>
-
         <div class="nav-right">
-            <!-- 미판독 발생 시 동적 펄스 뱃지 노출 -->
-            <button type="button" id="btnPendingBadge" class="badge-pending-pulse" onclick="regradePending()" style="display:none;" title="미판독 문항을 즉시 AI 재채점합니다">
-                <span>⚡ 미판독 <b id="pendingCount">0</b>건 [채점]</span>
-            </button>
-
             <!-- 정답 공개 토글 스위치 -->
             <label class="toggle-switch-label" title="학생에게 모범 답안을 공개할지 여부를 설정합니다">
                 <input type="checkbox" id="chkShowAnswer" onchange="toggleAnswerVisibility()" <?= $showAnswer ? 'checked' : '' ?>>
@@ -1104,31 +1324,86 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         </div>
     </header>
 
-    <!-- 💡 상단 고정 헤더 패널 (스크롤 시에도 문항 탭과 모범답안 벤치마크 바가 항상 화면 상단에 고정) -->
+    <!-- 💡 상단 통합 고정 헤더 패널 (옵션 C: 모드/필터 + 문항 번호 바를 스크롤 시에도 항상 고정) -->
     <div class="sticky-header-panel">
-        <div class="sub-tabs-wrapper">
-            <button type="button" class="tab-scroll-btn" onclick="scrollTabs(-1)" title="이전 문항 스크롤">‹</button>
-            <div class="sub-tabs" id="subTabsContainer"></div>
-            <button type="button" class="tab-scroll-btn" onclick="scrollTabs(1)" title="다음 문항 스크롤">›</button>
+        <div class="sticky-controls-row">
+            <div class="nav-center">
+                <div class="segmented-control">
+                    <button type="button" class="seg-btn active" id="btnModeQ" onclick="switchViewMode('question')">📝 문항별</button>
+                    <button type="button" class="seg-btn" id="btnModeS" onclick="switchViewMode('student')">👤 학생별</button>
+                </div>
+                <button type="button" class="chip-filter" id="btnSubjectiveOnly" onclick="toggleFilter()">
+                    <span>✍️ 주관식만</span>
+                </button>
+                <button type="button" class="chip-filter warn-chip" id="btnNeedsReviewOnly" onclick="toggleNeedsReviewFilter()" style="display:none;" title="AI 오인식 가능성이 높은 유사 답안만 모아 봅니다">
+                    <span>⚠️ 확인 필요</span>
+                    <b id="needsReviewFilterCount">0</b>
+                </button>
+                <button type="button" id="btnPendingBadge" class="badge-pending-pulse" onclick="regradePending()" style="display:none;" title="미판독 문항을 즉시 AI 재채점합니다">
+                    <span id="pendingBadgeLabel">⚡ 미판독 <b id="pendingCount">0</b>건 [채점]</span>
+                </button>
+            </div>
+            <div class="sub-tabs-wrapper">
+                <button type="button" class="tab-scroll-btn" onclick="scrollTabs(-1)" title="이전 문항 스크롤">‹</button>
+                <div class="sub-tabs" id="subTabsContainer"></div>
+                <button type="button" class="tab-scroll-btn" onclick="scrollTabs(1)" title="다음 문항 스크롤">›</button>
+            </div>
         </div>
-        <div id="benchmarkBar" class="benchmark-bar" style="display:none;"></div>
+        <div id="benchmarkBar" class="benchmark-bar" style="display:none; margin-top:6px;"></div>
     </div>
 
-    <table id="reviewTable">
-        <tbody id="studentList"></tbody>
-    </table>
-
-    <!-- 하단 듀얼 내비게이션 & 단축키 가이드 바 -->
-    <div id="bottomShortcutBar">
-        <div class="bot-nav-wrap">
-            <button type="button" class="btn-bot-nav" id="btnPrevQ" onclick="navigateFilter(-1)" title="이전 문항 (단축키 [ 또는 PageUp)">‹ 이전</button>
-            <div class="bot-scrubber" id="botScrubber"></div>
-            <button type="button" class="btn-bot-nav" id="btnNextQ" onclick="navigateFilter(1)" title="다음 문항 (단축키 ] 또는 PageDown)">다음 ›</button>
+    <div class="review-workspace">
+        <div class="review-main-col">
+            <table id="reviewTable">
+                <tbody id="studentList"></tbody>
+            </table>
+            <div id="listEndNavCard" class="list-end-nav-card" style="display:none;">
+                <div class="list-end-nav-info" id="listEndNavInfo"></div>
+                <div class="list-end-nav-btns">
+                    <button type="button" class="btn-list-end-prev" id="endPrevQBtn" onclick="navigateFilter(-1)">‹ 이전</button>
+                    <button type="button" class="btn-list-end-next" id="endNextQBtn" onclick="navigateFilter(1)">다음 문항으로 이동 →</button>
+                </div>
+            </div>
         </div>
-        <div class="bot-shortcut-wrap">
-            <div id="shortcutKeyText"></div>
-            <span style="color: #475569; font-size: 11px;">|</span>
-            <span style="color: #94a3b8; font-size: 11.5px; white-space:nowrap;">[ / ] 문항 이동</span>
+
+        <!-- 우측 슬림 고정 카드: 문제 원문 보기 + 기준 모범답안 + 다음 문항 이동 -->
+        <aside class="review-side-card" id="reviewSideCard">
+            <div>
+                <div class="side-section-header">
+                    <span class="side-section-title">📄 문제 원문 보기</span>
+                    <button type="button" class="btn-zoom-prompt" id="btnZoomPrompt" onclick="openPromptLightbox()" style="display:none;">🔍 크게 보기</button>
+                </div>
+                <div class="side-prompt-box" id="sidePromptBox" onclick="openPromptLightbox()" title="클릭하여 원본 시험지 크게 보기">
+                    <canvas id="sidePromptCanvas" style="display:none;"></canvas>
+                    <div id="sidePromptEmpty" class="side-prompt-empty">문항을 선택하면 시험지 원문이 표시됩니다.</div>
+                </div>
+            </div>
+
+            <div class="side-benchmark-box" id="sideBenchmarkBox">
+                <div style="font-size:0.82rem; color:#64748b;">문항을 선택하면 기준 모범답안이 표시됩니다.</div>
+            </div>
+
+            <div class="side-nav-actions">
+                <button type="button" class="btn-side-nav" id="sidePrevQBtn" onclick="navigateFilter(-1)" title="이전 문항 (단축키 [ 또는 PageUp)">‹ 이전</button>
+                <button type="button" class="btn-side-nav primary" id="sideNextQBtn" onclick="navigateFilter(1)" title="다음 문항 (단축키 ] 또는 PageDown)">다음 문항 ›</button>
+            </div>
+
+            <div class="side-shortcut-box">
+                <div id="shortcutKeyText"></div>
+                <div style="color:#94a3b8; margin-top:3px; font-size:0.72rem;">[ / ] 문항 이동 · Shift+방향키 크롭 확장</div>
+            </div>
+        </aside>
+    </div>
+
+    <div id="promptLightboxModal" onclick="closePromptLightbox(event)">
+        <div class="prompt-lightbox-card" onclick="event.stopPropagation()">
+            <div class="prompt-lightbox-head">
+                <span id="promptLightboxTitle">📄 시험지 원문 보기</span>
+                <button type="button" class="btn-zoom-prompt" onclick="closePromptLightbox()">✕ 닫기</button>
+            </div>
+            <div class="prompt-lightbox-body">
+                <img id="promptLightboxImg" src="" alt="시험지 원문">
+            </div>
         </div>
     </div>
 
@@ -1501,9 +1776,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             });
         }
         const badge = document.getElementById('btnPendingBadge');
-        const countEl = document.getElementById('pendingCount');
-        if (badge && countEl) {
-            countEl.textContent = pendingCount;
+        const labelEl = document.getElementById('pendingBadgeLabel');
+        if (badge && labelEl) {
+            labelEl.innerHTML = `⚡ 미판독 <b id="pendingCount">${pendingCount}</b>건 [채점]`;
             badge.style.display = (pendingCount > 0) ? 'inline-flex' : 'none';
         }
     }
@@ -1560,9 +1835,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             return;
         }
         const btn = document.getElementById('btnPendingBadge');
+        const labelEl = document.getElementById('pendingBadgeLabel');
         if (btn) {
             btn.disabled = true;
-            btn.innerHTML = "<span>⏳ AI 채점 중...</span>";
+            if (labelEl) labelEl.textContent = "⏳ AI 채점 중...";
         }
 
         fetch('/api/grading/regrade_pending.php', {
@@ -1730,14 +2006,168 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
     }
 
-    // 💡 최상단 모범답안 & 배점 벤치마크 바 렌더링
+    // 💡 최상단 모범답안 & 우측 슬림 카드 동기화 렌더링
+    let currentPromptImageUrl = '';
+
+    function renderSidePromptPreview() {
+        const canvas = document.getElementById('sidePromptCanvas');
+        const emptyEl = document.getElementById('sidePromptEmpty');
+        const zoomBtn = document.getElementById('btnZoomPrompt');
+        if (!canvas || !emptyEl) return;
+
+        if (viewMode !== 'question' || !selectedFilterKey) {
+            canvas.style.display = 'none';
+            emptyEl.style.display = 'block';
+            emptyEl.textContent = (viewMode === 'student')
+                ? '학생별 보기에서는 문항별 원문 미리보기가 숨겨집니다.'
+                : '문항을 선택하면 시험지 원문이 표시됩니다.';
+            if (zoomBtn) zoomBtn.style.display = 'none';
+            currentPromptImageUrl = '';
+            return;
+        }
+
+        const targetRoi = Array.isArray(templateRois)
+            ? templateRois.find(r => {
+                const rawId = String(r.id || '');
+                const disp = String(r.display_num || rawId);
+                const pId = disp.includes('-') ? disp.split('-')[0].trim() : rawId.split('-')[0].trim();
+                return pId === String(selectedFilterKey);
+            })
+            : null;
+
+        const pageNum = targetRoi ? Math.max(1, parseInt(targetRoi.page || 1, 10)) : 1;
+        const pageMeta = (Array.isArray(templatePages) && templatePages[pageNum - 1]) ? templatePages[pageNum - 1] : null;
+        const imgPath = (pageMeta && pageMeta.image_path) ? pageMeta.image_path : templateImagePath;
+
+        if (!imgPath) {
+            canvas.style.display = 'none';
+            emptyEl.style.display = 'block';
+            emptyEl.textContent = '등록된 시험지 원문 이미지가 없습니다.';
+            if (zoomBtn) zoomBtn.style.display = 'none';
+            currentPromptImageUrl = '';
+            return;
+        }
+
+        currentPromptImageUrl = imgPath;
+        if (zoomBtn) zoomBtn.style.display = 'inline-block';
+
+        const img = new Image();
+        img.onload = () => {
+            const natW = img.naturalWidth || img.width;
+            const natH = img.naturalHeight || img.height;
+            if (!natW || !natH) return;
+
+            let sx = 0, sy = 0, sw = natW, sh = Math.min(natH, Math.round(natW * 0.72));
+            if (targetRoi && (targetRoi.w || targetRoi.num_roi)) {
+                const numRoi = targetRoi.num_roi || {};
+                const anchorX = (numRoi.x !== undefined) ? numRoi.x : (targetRoi.x || 0);
+                const anchorY = (numRoi.y !== undefined) ? numRoi.y : (targetRoi.y || 0);
+                const ansX = targetRoi.x || anchorX;
+                const ansY = targetRoi.y || anchorY;
+                const ansW = targetRoi.w || 220;
+                const ansH = targetRoi.h || 100;
+
+                // 2단 시험지 여부 판별 후, 현재 문항이 속한 단(좌/우) 폭으로 가로 영역 설정
+                const isTwoCol = Array.isArray(templateRois) && templateRois.some(r => parseInt(r.page || 1, 10) === pageNum && ((r.num_roi && r.num_roi.x !== undefined ? r.num_roi.x : (r.x || 0)) > natW * 0.48))
+                    && templateRois.some(r => parseInt(r.page || 1, 10) === pageNum && ((r.num_roi && r.num_roi.x !== undefined ? r.num_roi.x : (r.x || 0)) < natW * 0.45));
+
+                if (isTwoCol) {
+                    const isRightCol = anchorX > natW * 0.47;
+                    sx = isRightCol ? Math.max(0, Math.floor(natW * 0.47)) : Math.max(0, Math.floor(anchorX - 36));
+                    var maxEx = isRightCol ? Math.min(natW, Math.ceil(natW * 0.98)) : Math.min(natW, Math.ceil(natW * 0.52));
+                } else {
+                    sx = Math.max(0, Math.floor(Math.min(anchorX, ansX) - 40));
+                    var maxEx = Math.min(natW, Math.ceil(Math.max(ansX + ansW + 120, natW * 0.94)));
+                }
+
+                // 위쪽은 문제 번호 바로 위 28px만 포함, 아래쪽은 같은 단의 다음 문항 시작 직전까지
+                sy = Math.max(0, Math.floor(Math.min(anchorY, ansY) - 28));
+                let nextY = natH;
+                if (Array.isArray(templateRois)) {
+                    templateRois.forEach(r => {
+                        if (parseInt(r.page || 1, 10) !== pageNum) return;
+                        const rX = (r.num_roi && r.num_roi.x !== undefined) ? r.num_roi.x : (r.x || 0);
+                        const rY = (r.num_roi && r.num_roi.y !== undefined) ? r.num_roi.y : (r.y || 0);
+                        if (isTwoCol) {
+                            const sameCol = (anchorX > natW * 0.47) === (rX > natW * 0.47);
+                            if (!sameCol) return;
+                        }
+                        if (rY > anchorY + 40 && rY < nextY) {
+                            nextY = rY;
+                        }
+                    });
+                }
+
+                const defaultBottom = Math.max(ansY + ansH + 220, sy + natH * 0.24);
+                const ey = Math.min(natH, Math.ceil(nextY < natH ? Math.max(ansY + ansH + 20, nextY - 14) : defaultBottom));
+                sw = Math.max(240, maxEx - sx);
+                sh = Math.max(160, ey - sy);
+            }
+
+            const targetW = 430;
+            const scale = targetW / sw;
+            canvas.width = targetW;
+            canvas.height = Math.round(sh * scale);
+
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+            // 답안 ROI 위치에 은은한 안내 테두리 표시
+            if (targetRoi && targetRoi.w && targetRoi.h) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(37, 99, 235, 0.55)';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([4, 3]);
+                ctx.strokeRect(
+                    (targetRoi.x - sx) * scale,
+                    (targetRoi.y - sy) * scale,
+                    targetRoi.w * scale,
+                    targetRoi.h * scale
+                );
+                ctx.restore();
+            }
+
+            canvas.style.display = 'block';
+            emptyEl.style.display = 'none';
+        };
+        img.onerror = () => {
+            canvas.style.display = 'none';
+            emptyEl.style.display = 'block';
+            emptyEl.textContent = '시험지 원문을 불러올 수 없습니다.';
+        };
+        img.src = imgPath;
+    }
+
+    function openPromptLightbox() {
+        if (!currentPromptImageUrl) return;
+        const modal = document.getElementById('promptLightboxModal');
+        const imgEl = document.getElementById('promptLightboxImg');
+        const titleEl = document.getElementById('promptLightboxTitle');
+        if (!modal || !imgEl) return;
+        imgEl.src = currentPromptImageUrl;
+        if (titleEl) titleEl.textContent = `📄 ${selectedFilterKey}번 시험지 원문 전체 보기`;
+        modal.classList.add('open');
+    }
+
+    function closePromptLightbox() {
+        const modal = document.getElementById('promptLightboxModal');
+        if (modal) modal.classList.remove('open');
+    }
+
     function updateBenchmarkBar() {
         const bar = document.getElementById('benchmarkBar');
-        if (!bar) return;
+        const sideBox = document.getElementById('sideBenchmarkBox');
+        renderSidePromptPreview();
 
         if (viewMode !== 'question' || !selectedFilterKey || displayRows.length === 0) {
-            bar.style.display = 'none';
-            bar.innerHTML = '';
+            if (bar) {
+                bar.style.display = 'none';
+                bar.innerHTML = '';
+            }
+            if (sideBox) {
+                sideBox.innerHTML = `<div style="font-size:0.82rem; color:#64748b;">${viewMode === 'student' ? '학생별 보기 모드입니다.' : '문항을 선택하면 기준 모범답안이 표시됩니다.'}</div>`;
+            }
             return;
         }
 
@@ -1761,69 +2191,88 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         let criteriaHtml = '';
         const criteriaText = pMeta.criteria || (sampleBox.subItems[0] && sampleBox.subItems[0].criteria);
         if (criteriaText) {
-            criteriaHtml = `<div style="width:100%; font-size:0.84rem; color:#475569; margin-top:4px; padding-top:4px; border-top:1px dashed #e2e8f0;">
+            criteriaHtml = `<div style="width:100%; font-size:0.82rem; color:#475569; margin-top:4px; padding-top:4px; border-top:1px dashed #cbd5e1;">
                 <b>💡 루브릭(채점 기준):</b> ${criteriaText}
             </div>`;
         }
 
-        bar.innerHTML = `
-            <div class="benchmark-info-left">
-                <div class="benchmark-title">
-                    <span>📌 ${selectedFilterKey}번 기준 모범답안</span>
-                    <span style="font-size:0.85rem; color:#64748b; font-weight:normal;">(총 배점 ${sampleBox.totalMaxScore}점)</span>
+        if (sideBox) {
+            sideBox.innerHTML = `
+                <div class="benchmark-title" style="justify-content:space-between; width:100%;">
+                    <span>📌 ${selectedFilterKey}번 모범답안</span>
+                    <span style="font-size:0.8rem; color:#64748b; font-weight:700;">배점 ${sampleBox.totalMaxScore}점 · ${displayRows.length}명</span>
                 </div>
-                <div class="benchmark-answers-group">
-                    ${answersHtml}
+                <div class="benchmark-answers-group">${answersHtml}</div>
+                ${partialBadgeHtml ? `<div>${partialBadgeHtml}</div>` : ''}
+                ${criteriaHtml}
+            `;
+        }
+
+        if (bar) {
+            bar.innerHTML = `
+                <div class="benchmark-info-left">
+                    <div class="benchmark-title">
+                        <span>📌 ${selectedFilterKey}번 기준 모범답안</span>
+                        <span style="font-size:0.85rem; color:#64748b; font-weight:normal;">(총 배점 ${sampleBox.totalMaxScore}점)</span>
+                    </div>
+                    <div class="benchmark-answers-group">${answersHtml}</div>
+                    ${partialBadgeHtml}
                 </div>
-                ${partialBadgeHtml}
-            </div>
-            <div style="display:flex; align-items:center; gap:10px;">
-                <span style="font-size:0.78rem; color:#475569; background:#f1f5f9; padding:2px 8px; border-radius:5px; border:1px solid #cbd5e1; font-weight:600;" title="손글씨가 칸을 벗어났을 때 크롭 영역을 확장합니다">
-                    🔍 Shift+방향키: 크롭 확장
-                </span>
-                <span style="font-size:0.82rem; color:#64748b; font-weight:700;">
-                    응시 인원: ${displayRows.length}명
-                </span>
-            </div>
-            ${criteriaHtml}
-        `;
-        bar.style.display = 'flex';
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="font-size:0.82rem; color:#64748b; font-weight:700;">응시 인원: ${displayRows.length}명</span>
+                </div>
+                ${criteriaHtml}
+            `;
+            bar.style.display = 'flex';
+        }
     }
 
     function updateBottomBarNav(list, currentKey) {
-        const scrubber = document.getElementById('botScrubber');
-        const prevBtn = document.getElementById('btnPrevQ');
-        const nextBtn = document.getElementById('btnNextQ');
-        if (!scrubber) return;
-
-        scrubber.innerHTML = '';
         const curIdx = list.indexOf(String(currentKey));
+        const hasPrev = curIdx > 0;
+        const hasNext = curIdx >= 0 && curIdx < list.length - 1;
+        const nextKey = hasNext ? list[curIdx + 1] : null;
+        const prevKey = hasPrev ? list[curIdx - 1] : null;
+        const unitLabel = (viewMode === 'question') ? '번' : '';
 
-        if (prevBtn) {
-            prevBtn.disabled = (curIdx <= 0);
-            prevBtn.style.opacity = (curIdx <= 0) ? '0.4' : '1';
+        const sidePrev = document.getElementById('sidePrevQBtn');
+        const sideNext = document.getElementById('sideNextQBtn');
+        if (sidePrev) {
+            sidePrev.disabled = !hasPrev;
+            sidePrev.textContent = hasPrev ? `‹ ${prevKey}${unitLabel}` : '‹ 이전';
         }
-        if (nextBtn) {
-            nextBtn.disabled = (curIdx < 0 || curIdx >= list.length - 1);
-            nextBtn.style.opacity = (curIdx < 0 || curIdx >= list.length - 1) ? '0.4' : '1';
+        if (sideNext) {
+            sideNext.disabled = !hasNext;
+            sideNext.textContent = hasNext
+                ? (viewMode === 'question' ? `다음 (${nextKey}번) ›` : `다음 (${nextKey}) ›`)
+                : '마지막 항목';
         }
 
-        list.forEach(key => {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = `bot-scrub-chip ${String(key) === String(currentKey) ? 'active' : ''}`;
-            chip.textContent = (viewMode === 'question') ? `${key}번` : key;
-            chip.onclick = () => {
-                selectedFilterKey = (viewMode === 'question') ? key : (parseInt(key, 10) || key);
-                saveState();
-                refreshTabsAndView(true);
-            };
-            scrubber.appendChild(chip);
-        });
-
-        const activeChip = scrubber.querySelector('.bot-scrub-chip.active');
-        if (activeChip) {
-            activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        const endCard = document.getElementById('listEndNavCard');
+        const endInfo = document.getElementById('listEndNavInfo');
+        const endPrev = document.getElementById('endPrevQBtn');
+        const endNext = document.getElementById('endNextQBtn');
+        if (endCard) {
+            if (list.length > 0 && currentKey) {
+                endCard.style.display = 'flex';
+                if (endInfo) {
+                    endInfo.textContent = (viewMode === 'question')
+                        ? `${currentKey}번 문항 (${displayRows.length}명) 검수 끝`
+                        : `현재 학생 (${displayRows.length}문항) 검수 끝`;
+                }
+                if (endPrev) {
+                    endPrev.disabled = !hasPrev;
+                    endPrev.textContent = hasPrev ? `‹ ${prevKey}${unitLabel}` : '‹ 이전';
+                }
+                if (endNext) {
+                    endNext.disabled = !hasNext;
+                    endNext.textContent = hasNext
+                        ? (viewMode === 'question' ? `다음 문항 (${nextKey}번)으로 이동 →` : `다음 학생으로 이동 →`)
+                        : '모든 문항 검수 완료';
+                }
+            } else {
+                endCard.style.display = 'none';
+            }
         }
     }
 
@@ -1864,13 +2313,21 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     function refreshTabsAndView(resetFocus = false) {
         const container = document.getElementById('subTabsContainer');
         container.innerHTML = '';
+
+        const btnQ = document.getElementById('btnModeQ');
+        const btnS = document.getElementById('btnModeS');
+        if (btnQ) btnQ.classList.toggle('active', viewMode === 'question');
+        if (btnS) btnS.classList.toggle('active', viewMode === 'student');
         
         if (filteredData.length === 0) {
             displayRows = [];
-            updateBenchmarkBar();
+            updateBottomBarNav([], null);
+            try { updateBenchmarkBar(); } catch (e) { console.error('updateBenchmarkBar error:', e); }
             renderTable();
             return;
         }
+
+        let navKeyList = [];
 
         if (viewMode === 'question') {
             const parentMap = new Map();
@@ -1938,8 +2395,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 container.appendChild(btn);
             });
 
-            const qKeyList = questions.map(q => String(q.parentId));
-            updateBottomBarNav(qKeyList, selectedFilterKey);
+            navKeyList = questions.map(q => String(q.parentId));
 
             // 문제 박스 단위 그룹핑 (학생별로 1개 행)
             if (selectedFilterKey) {
@@ -1997,8 +2453,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 container.appendChild(btn);
             });
 
-            const sKeyList = students.map(s => s.db_id);
-            updateBottomBarNav(sKeyList, selectedFilterKey);
+            navKeyList = students.map(s => s.db_id);
 
             if (selectedFilterKey) {
                 const parentGroupMap = new Map();
@@ -2034,7 +2489,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             }
         }
 
-        updateBenchmarkBar();
+        updateBottomBarNav(navKeyList, selectedFilterKey);
+        try { updateBenchmarkBar(); } catch (e) { console.error('updateBenchmarkBar error:', e); }
         renderTable();
         
         // 활성 탭 자동 중앙 스크롤
@@ -2297,18 +2753,16 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         });
     }
 
-    // 포커스 카드 스마트 자동 스크롤 함수 (상단 고정 헤더 및 하단 고정 바 가림 방지)
+    // 포커스 카드 스마트 자동 스크롤 함수 (상단 고정 헤더 가림 방지)
     function scrollToFocusedRow(targetRow) {
         if (!targetRow) return;
         requestAnimationFrame(() => {
             const rect = targetRow.getBoundingClientRect();
-            const bottomBar = document.getElementById('bottomShortcutBar');
-            const bottomBarHeight = (bottomBar && bottomBar.offsetHeight) ? bottomBar.offsetHeight : 46;
-            const safeBottomMargin = 70; // 하단 바 위 70px 여유 공간 확보 (카드 하단 잘림 방지)
-            const bottomCutoff = window.innerHeight - bottomBarHeight - safeBottomMargin;
+            const safeBottomMargin = 32;
+            const bottomCutoff = window.innerHeight - safeBottomMargin;
 
             const stickyHeader = document.querySelector('.sticky-header-panel');
-            const topOffset = stickyHeader ? (stickyHeader.getBoundingClientRect().bottom + 14) : 130;
+            const topOffset = stickyHeader ? (stickyHeader.getBoundingClientRect().bottom + 14) : 90;
 
             if (rect.bottom > bottomCutoff) {
                 // 카드가 화면 하단 바에 가려지거나 너무 아래에 위치한 경우: 화면을 아래로 스크롤하여 카드를 위로 올림
