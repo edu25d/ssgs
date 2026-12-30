@@ -143,36 +143,62 @@ try {
         foreach ($results as $res) {
             $studentId = (int)$res['student_id'];
             $hashKey = substr(hash('sha256', (string)$studentId . '_' . (string)$assignId), 0, 10);
+            $pageFileMap = [];
 
-            // 단일 쪽 파일: {studentId}.jpg
-            $singlePath = $origDir . '/' . $studentId . '.jpg';
-            if (file_exists($singlePath)) {
-                $qKey = "{$studentId}_1";
-                $uploadQueue[] = [
-                    'key'      => $qKey,
-                    'path'     => $singlePath,
-                    'name'     => sprintf("%s_s_%s.jpg", $examName, $hashKey),
-                    'parentId' => $examFolderId
-                ];
-                $studentPageMeta[$studentId][1] = $qKey;
-            }
-
-            // 다쪽 파일: {studentId}_p{pNum}.jpg
-            $multiFiles = glob($origDir . '/' . $studentId . '_p*.jpg');
-            if (!empty($multiFiles)) {
-                foreach ($multiFiles as $mPath) {
-                    if (preg_match('/_p(\d+)\.jpg$/', basename($mPath), $m)) {
-                        $pNum = (int)$m[1];
-                        $qKey = "{$studentId}_{$pNum}";
-                        $uploadQueue[] = [
-                            'key'      => $qKey,
-                            'path'     => $mPath,
-                            'name'     => sprintf("%s_s_%s_p%d.jpg", $examName, $hashKey, $pNum),
-                            'parentId' => $examFolderId
-                        ];
-                        $studentPageMeta[$studentId][$pNum] = $qKey;
+            // 3-1. raw_results에 저장된 실제 image_path 우선 수집 (난수 토큰/구버전 모두 대응)
+            $rawArr = is_string($res['raw_results'] ?? null)
+                ? json_decode($res['raw_results'], true)
+                : ($res['raw_results'] ?? []);
+            $rawItems = is_array($rawArr) ? ($rawArr['items'] ?? $rawArr) : [];
+            if (is_array($rawItems)) {
+                foreach ($rawItems as $it) {
+                    if (!is_array($it)) continue;
+                    $imgPath = (string)($it['image_path'] ?? '');
+                    if ($imgPath === '' || strpos($imgPath, '/public/uploads/originals/') !== 0) continue;
+                    $localPath = APP_ROOT . $imgPath;
+                    if (file_exists($localPath)) {
+                        $pNum = max(1, (int)($it['page'] ?? 1));
+                        if (!isset($pageFileMap[$pNum])) {
+                            $pageFileMap[$pNum] = $localPath;
+                        }
                     }
                 }
+            }
+
+            // 3-2. 디스크 파일명 패턴 폴백 (구버전 {studentId}.jpg / {studentId}_p{n}.jpg + 난수 {studentId}_{token}.jpg)
+            $candidates = array_merge(
+                file_exists($origDir . '/' . $studentId . '.jpg') ? [$origDir . '/' . $studentId . '.jpg'] : [],
+                glob($origDir . '/' . $studentId . '_*.jpg') ?: [],
+                file_exists($origDir . '/student_restored_' . $studentId . '.jpg') ? [$origDir . '/student_restored_' . $studentId . '.jpg'] : [],
+                glob($origDir . '/student_restored_' . $studentId . '_*.jpg') ?: []
+            );
+            foreach ($candidates as $cPath) {
+                if (!is_file($cPath)) continue;
+                $bName = basename($cPath);
+                if (preg_match('/_p(\d+)\.jpg$/', $bName, $m)) {
+                    $pNum = (int)$m[1];
+                } else {
+                    $pNum = 1;
+                }
+                if (!isset($pageFileMap[$pNum])) {
+                    $pageFileMap[$pNum] = $cPath;
+                }
+            }
+
+            ksort($pageFileMap);
+            $isMulti = count($pageFileMap) > 1;
+            foreach ($pageFileMap as $pNum => $fPath) {
+                $qKey = "{$studentId}_{$pNum}";
+                $driveName = ($isMulti || preg_match('/_p\d+\.jpg$/', basename($fPath)))
+                    ? sprintf("%s_s_%s_p%d.jpg", $examName, $hashKey, $pNum)
+                    : sprintf("%s_s_%s.jpg", $examName, $hashKey);
+                $uploadQueue[] = [
+                    'key'      => $qKey,
+                    'path'     => $fPath,
+                    'name'     => $driveName,
+                    'parentId' => $examFolderId
+                ];
+                $studentPageMeta[$studentId][$pNum] = $qKey;
             }
         }
     }
