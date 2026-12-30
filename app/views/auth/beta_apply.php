@@ -19,7 +19,7 @@ $prefillEmail = trim((string)($_GET['email'] ?? ''));
         :root {
             --primary: #b95a14;
             --primary-hover: #a04e10;
-            --gray-50: #fdf8ef;
+            --gray-50: #faf8f4;
             --gray-100: #f7efe0;
             --gray-200: #f0e2c8;
             --gray-600: #7a6e5a;
@@ -28,7 +28,7 @@ $prefillEmail = trim((string)($_GET['email'] ?? ''));
         * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-            background-color: #f4f6f9;
+            background-color: #faf8f4;
             display: flex;
             justify-content: center;
             align-items: center;

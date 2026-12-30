@@ -80,7 +80,7 @@ try {
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-            background: #f1f5f9;
+            background: #faf8f4;
             color: var(--gray-800);
             margin: 0;
             padding: 16px;
@@ -159,7 +159,7 @@ try {
             margin-top: 24px;
         }
         .guide-mini-card {
-            background: #f8fafc;
+            background: #faf8f4;
             border: 1px solid #e2e8f0;
             border-radius: var(--radius-sm);
             padding: 14px 16px;
