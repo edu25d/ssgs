@@ -253,6 +253,17 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             color: #2563eb;
             border-color: #93c5fd;
         }
+        .chip-filter.warn-chip {
+            border-color: #fcd34d;
+            background: #fffbeb;
+            color: #b45309;
+        }
+        .chip-filter.warn-chip:hover { background: #fef3c7; }
+        .chip-filter.warn-chip.active {
+            background: #f59e0b;
+            color: #ffffff;
+            border-color: #d97706;
+        }
 
         .nav-right {
             display: flex;
@@ -662,6 +673,14 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         tr.pending td:first-child { border-left-color: #cbd5e1 !important; }
         tr.pending td:last-child { border-right-color: #cbd5e1 !important; }
 
+        tr.needs-review td {
+            background-color: #fffbeb !important;
+            border-top-color: #fcd34d !important;
+            border-bottom-color: #fcd34d !important;
+        }
+        tr.needs-review td:first-child { border-left: 4px solid #f59e0b !important; }
+        tr.needs-review td:last-child { border-right-color: #fcd34d !important; }
+
         /* Level 1: 학생 단위 (대문항 전체) 포커스 스타일 */
         tr.focused-box td {
             border-top: 2px solid #2563eb !important;
@@ -699,6 +718,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .badge-correct { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
         .badge-incorrect { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
         .badge-partial { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+        .badge-review { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
 
         .badge-appeal {
             display: inline-block;
@@ -815,6 +835,12 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
         .ai-recognition-overlay.is-incorrect {
             background: rgba(185, 28, 28, 0.9);
+        }
+        .ai-recognition-overlay.is-review {
+            background: rgba(180, 83, 9, 0.94);
+        }
+        .ai-recognition-overlay.is-review b {
+            color: #fef08a;
         }
 
         /* 크롭 확장 버튼 */
@@ -1032,6 +1058,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             <button type="button" class="chip-filter" id="btnSubjectiveOnly" onclick="toggleFilter()">
                 <span>✍️ 주관식만</span>
             </button>
+            <button type="button" class="chip-filter warn-chip" id="btnNeedsReviewOnly" onclick="toggleNeedsReviewFilter()" style="display:none;" title="AI 오인식 가능성이 높은 유사 답안만 모아 봅니다">
+                <span>⚠️ 확인 필요</span>
+                <b id="needsReviewFilterCount">0</b>
+            </button>
         </div>
 
         <div class="nav-right">
@@ -1128,7 +1158,89 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     
     let viewMode = savedState.viewMode || 'question';    
     let showSubjectiveOnly = false; // 진입 시 항상 전체 문항 기본 표시
+    let showNeedsReviewOnly = false;
     let selectedFilterKey = savedState.selectedFilterKey || null; 
+
+    // 한글 자모 분해 및 손글씨 혼동 자모 가중치 기반 유사 답안 판별 (1단계: 규칙 기반)
+    const HANGUL_CHOSEONG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+    const HANGUL_JUNGSEONG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+    const HANGUL_JONGSEONG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+    // 손글씨/OCR에서 형태가 겹쳐 자주 혼동되는 자모 쌍 (치환 비용 0.4)
+    const CONFUSABLE_JAMO_PAIRS = [
+        ['ㅁ', 'ㅇ'], ['ㄴ', 'ㄷ'], ['ㄷ', 'ㄹ'], ['ㄴ', 'ㄹ'],
+        ['ㅂ', 'ㅍ'], ['ㅂ', 'ㅁ'], ['ㅅ', 'ㅈ'], ['ㅈ', 'ㅊ'],
+        ['ㅅ', 'ㅊ'], ['ㅇ', 'ㅎ'], ['ㄱ', 'ㅋ'], ['ㄱ', 'ㄴ'],
+        ['ㅏ', 'ㅑ'], ['ㅓ', 'ㅕ'], ['ㅗ', 'ㅛ'], ['ㅜ', 'ㅠ'],
+        ['ㅐ', 'ㅔ'], ['ㅒ', 'ㅖ']
+    ];
+    const CONFUSABLE_JAMO_SET = new Set(
+        CONFUSABLE_JAMO_PAIRS.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`])
+    );
+
+    function normalizeAnswerForSimilarity(str) {
+        return String(str || '').replace(/[\s()[\]{}.,!?'"·\-_]/g, '').toLowerCase();
+    }
+
+    function decomposeHangulJamo(str) {
+        const clean = normalizeAnswerForSimilarity(str);
+        const jamo = [];
+        for (const ch of clean) {
+            const code = ch.charCodeAt(0);
+            if (code >= 0xAC00 && code <= 0xD7A3) {
+                const offset = code - 0xAC00;
+                const cho = Math.floor(offset / 588);
+                const jung = Math.floor((offset % 588) / 28);
+                const jong = offset % 28;
+                jamo.push(HANGUL_CHOSEONG[cho], HANGUL_JUNGSEONG[jung]);
+                if (jong > 0) jamo.push(HANGUL_JONGSEONG[jong]);
+            } else {
+                jamo.push(ch);
+            }
+        }
+        return jamo;
+    }
+
+    function weightedJamoDistance(aArr, bArr) {
+        const m = aArr.length;
+        const n = bArr.length;
+        const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+        for (let i = 0; i <= m; i++) dp[i][0] = i;
+        for (let j = 0; j <= n; j++) dp[0][j] = j;
+        for (let i = 1; i <= m; i++) {
+            for (let j = 1; j <= n; j++) {
+                const a = aArr[i - 1];
+                const b = bArr[j - 1];
+                let subCost = 1.0;
+                if (a === b) subCost = 0;
+                else if (CONFUSABLE_JAMO_SET.has(`${a}|${b}`)) subCost = 0.4;
+                dp[i][j] = Math.min(
+                    dp[i - 1][j] + 1.0,
+                    dp[i][j - 1] + 1.0,
+                    dp[i - 1][j - 1] + subCost
+                );
+            }
+        }
+        return dp[m][n];
+    }
+
+    function isSimilarShortAnswer(recognized, expected) {
+        const recClean = normalizeAnswerForSimilarity(recognized);
+        const expRaw = String(expected || '').trim();
+        if (!recClean || !expRaw || expRaw === '미지정') return false;
+        if (recClean === '미기재' || recClean === '판독불가' || recClean === '판독대기') return false;
+
+        const candidates = expRaw.split(/[,/;|]/).map(s => normalizeAnswerForSimilarity(s)).filter(Boolean);
+        return candidates.some(cand => {
+            if (!/[가-힣]/.test(cand)) return false; // 숫자·기호·영문 단답은 제외
+            if (recClean === cand) return false;
+            if (Math.abs(recClean.length - cand.length) >= 2) return false;
+
+            const dist = weightedJamoDistance(decomposeHangulJamo(recClean), decomposeHangulJamo(cand));
+            const maxAllowed = cand.length <= 2 ? 0.5 : 1.0;
+            return dist <= maxAllowed;
+        });
+    }
     let selectedSubFilter = savedState.selectedSubFilter || 'all'; 
     
     // 포커스 상태 관리:
@@ -1277,6 +1389,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             const recognizedText = (item.rawText || item.recognized_text || '').trim();
             const isAiPending = (item.type !== 'subjective') && (recognizedText === '판독대기' || recognizedText === 'AI 채점 중...' || (statusCode === -1 && !recognizedText));
             const isUnread = (item.type !== 'subjective') && !isAiPending && (!recognizedText || recognizedText === '미기재' || recognizedText === '판독불가');
+            const itemType = (resolvedSubId ? 'sub_item' : (item.type || 'objective'));
+            const itemAnswer = item.answer || item.model_answer || '미지정';
+            const isManuallyEdited = Boolean(item.is_manually_edited);
+            const needsReview = (statusCode === 0) && !isManuallyEdited && itemType !== 'subjective' && itemType !== 'essay' && itemType !== 'matching_line' && isSimilarShortAnswer(recognizedText, itemAnswer);
 
             resultsMap.set(itemId, {
                 db_id: dbRow.id,
@@ -1287,18 +1403,20 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 parentId: parentId,
                 sub_id: resolvedSubId || null,
                 page: parseInt(item.page || 1, 10),
-                type: (resolvedSubId ? 'sub_item' : (item.type || 'objective')),
+                type: itemType,
                 score: maxScore,
                 currentScore: currentScore,
                 statusCode: statusCode,
                 status: statusStr,
-                answer: item.answer || item.model_answer || '미지정',
+                answer: itemAnswer,
                 criteria: item.criteria || '',
                 rawText: recognizedText,
                 detected_pairs: item.detected_pairs || [],
                 has_partial_score: Boolean(item.has_partial_score),
                 isAiPending: isAiPending,
                 isUnread: isUnread,
+                isManuallyEdited: isManuallyEdited,
+                needsReview: needsReview,
                 crop_image_url: item.crop_url || item.crop_image_url || '',
                 appeal: !item.appeal_resolved && !!item.appeal,
                 appeal_reason: item.appeal_reason || '확인 요청'
@@ -1512,15 +1630,42 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         applyFiltersAndRefresh(true);
     }
 
+    function toggleNeedsReviewFilter() {
+        showNeedsReviewOnly = !showNeedsReviewOnly;
+        const btnRev = document.getElementById('btnNeedsReviewOnly');
+        if (btnRev) btnRev.classList.toggle('active', showNeedsReviewOnly);
+        applyFiltersAndRefresh(true);
+    }
+
+    function updateNeedsReviewBadge() {
+        let revCount = 0;
+        if (Array.isArray(rawRowsData)) {
+            rawRowsData.forEach(r => {
+                if (r.needsReview) revCount++;
+            });
+        }
+        const btnRev = document.getElementById('btnNeedsReviewOnly');
+        const countEl = document.getElementById('needsReviewFilterCount');
+        if (btnRev && countEl) {
+            countEl.textContent = revCount;
+            btnRev.style.display = (revCount > 0 || showNeedsReviewOnly) ? 'inline-flex' : 'none';
+            btnRev.classList.toggle('active', showNeedsReviewOnly);
+        }
+    }
+
     function applyFiltersAndRefresh(resetFocus = false) {
         filteredData = rawRowsData.filter(r => {
             if (showSubjectiveOnly) {
                 const t = r.type || 'objective';
                 if (t !== 'subjective' && t !== 'short_answer' && t !== 'essay') return false;
             }
+            if (showNeedsReviewOnly && !r.needsReview) {
+                return false;
+            }
             return true;
         });
         updatePendingBadge();
+        updateNeedsReviewBadge();
         refreshTabsAndView(resetFocus);
     }
 
@@ -1540,6 +1685,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         let anyIncorrect = false;
         let anyPending = false;
         let anyPartial = false;
+        let anyNeedsReview = false;
         let hasAppeal = false;
         let appealReason = '';
 
@@ -1551,6 +1697,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             } else if (sub.statusCode === 0) {
                 allCorrect = false;
                 anyIncorrect = true;
+                if (sub.needsReview) anyNeedsReview = true;
             } else if (sub.statusCode === 2) {
                 allCorrect = false;
                 anyPartial = true;
@@ -1568,6 +1715,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         box.totalCurrentScore = Math.round(totalCur * 10) / 10;
         box.hasAppeal = hasAppeal;
         box.appealReason = appealReason || '확인 요청';
+        box.needsReview = anyNeedsReview && totalCur === 0 && !anyPending;
 
         if (anyPending) {
             box.status = 'pending';
@@ -1938,7 +2086,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         displayRows.forEach((box, index) => {
             const tr = document.createElement('tr');
             tr.id = `row-${index}`;
-            tr.className = box.status; 
+            tr.className = (box.status === 'incorrect' && box.needsReview) ? 'needs-review' : box.status; 
             
             const isCurrent = (index === currentRowIndex);
             if (isCurrent) {
@@ -1967,6 +2115,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             let boxStatusBadge = '';
             if (box.status === 'correct') {
                 boxStatusBadge = `<span class="badge-status badge-correct">✅ 정답 (${box.totalCurrentScore}점)</span>`;
+            } else if (box.status === 'incorrect' && box.needsReview) {
+                boxStatusBadge = `<span class="badge-status badge-review">⚠️ 확인 필요 (0점 보류)</span>`;
             } else if (box.status === 'incorrect') {
                 boxStatusBadge = `<span class="badge-status badge-incorrect">❌ 오답 (0점)</span>`;
             } else if (box.status === 'partial') {
@@ -2001,6 +2151,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 let statusBadgeHtml = '';
                 if (sub.status === 'correct') {
                     statusBadgeHtml = `<span class="badge-status badge-correct sub-status-overlay">정답 (${sub.currentScore}점)</span>`;
+                } else if (sub.status === 'incorrect' && sub.needsReview) {
+                    statusBadgeHtml = `<span class="badge-status badge-review sub-status-overlay">확인 필요 (0점 보류)</span>`;
                 } else if (sub.status === 'incorrect') {
                     statusBadgeHtml = `<span class="badge-status badge-incorrect sub-status-overlay">오답 (0점)</span>`;
                 } else if (sub.status === 'partial') {
@@ -2021,9 +2173,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                         aiOverlayHtml = `<div class="ai-recognition-overlay"><span>🤖 AI 채점 중...</span></div>`;
                     } else if (sub.rawText) {
                         const isMatch = (sub.status === 'correct');
-                        const isMismatch = (sub.status === 'incorrect');
-                        const overlayClass = isMatch ? 'is-correct' : (isMismatch ? 'is-incorrect' : '');
-                        const resText = isMatch ? '일치' : (isMismatch ? '불일치' : '');
+                        const isReview = (sub.status === 'incorrect' && sub.needsReview);
+                        const isMismatch = (sub.status === 'incorrect' && !isReview);
+                        const overlayClass = isMatch ? 'is-correct' : (isReview ? 'is-review' : (isMismatch ? 'is-incorrect' : ''));
+                        const resText = isMatch ? '일치' : (isReview ? '유사' : (isMismatch ? '불일치' : ''));
                         aiOverlayHtml = `
                             <div class="ai-recognition-overlay ${overlayClass}">
                                 <span>인식: <b>${sub.rawText}</b></span>
@@ -2260,6 +2413,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 sub.statusCode = -1;
             }
             sub.appeal = false;
+            sub.isManuallyEdited = true;
+            sub.needsReview = false;
 
             // rawRowsData 원본 동기화
             const rawIdx = rawRowsData.findIndex(r => r.db_id === box.db_id && r.item_id === sub.item_id);
@@ -2268,6 +2423,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 rawRowsData[rawIdx].status = sub.status;
                 rawRowsData[rawIdx].statusCode = sub.statusCode;
                 rawRowsData[rawIdx].appeal = false;
+                rawRowsData[rawIdx].isManuallyEdited = true;
+                rawRowsData[rawIdx].needsReview = false;
             }
 
             // DB 저장 API 호출
@@ -2286,6 +2443,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         });
 
         updateBoxSummary(box);
+        updateNeedsReviewBadge();
 
         // 일괄 채점 완료 후 즉시 다음 학생의 L1(학생 전체 포커스)으로 자동 이동!
         if (boxIndex + 1 < displayRows.length) {
@@ -2309,6 +2467,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 
         sub.currentScore = score;
         sub.appeal = false;
+        sub.isManuallyEdited = true;
+        sub.needsReview = false;
         
         if (forceStatus) {
             sub.status = forceStatus;
@@ -2320,6 +2480,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
 
         updateBoxSummary(box);
+        updateNeedsReviewBadge();
 
         // rawRowsData 원본 동기화
         const rawIdx = rawRowsData.findIndex(r => r.db_id === box.db_id && r.item_id === sub.item_id);
@@ -2328,6 +2489,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             rawRowsData[rawIdx].status = sub.status;
             rawRowsData[rawIdx].statusCode = sub.statusCode;
             rawRowsData[rawIdx].appeal = false;
+            rawRowsData[rawIdx].isManuallyEdited = true;
+            rawRowsData[rawIdx].needsReview = false;
         }
 
         // DB 저장 비동기 호출
