@@ -43,7 +43,7 @@ if ($oldFolderId && $oldFolderId !== $newFolderId) {
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $token],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $res = json_decode(curl_exec($ch), true);
     curl_close($ch);
@@ -57,7 +57,7 @@ if ($oldFolderId && $oldFolderId !== $newFolderId) {
                 CURLOPT_CUSTOMREQUEST => 'PATCH',
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $token],
-                CURLOPT_SSL_VERIFYPEER => false
+                CURLOPT_SSL_VERIFYPEER => true
             ]);
             curl_exec($mCh);
             curl_close($mCh);

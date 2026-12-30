@@ -19,7 +19,7 @@ function getValidAccessToken($pdo, $userId) {
     $ch = curl_init('https://www.googleapis.com/oauth2/v1/tokeninfo?access_token=' . $user['google_access_token']);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $res = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -40,7 +40,7 @@ function getValidAccessToken($pdo, $userId) {
                 'grant_type'    => 'refresh_token'
             ]),
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_SSL_VERIFYPEER => false
+            CURLOPT_SSL_VERIFYPEER => true
         ]);
         $response = json_decode(curl_exec($ch), true);
         curl_close($ch);
@@ -74,7 +74,7 @@ function createDriveFolder($accessToken, $folderName, $parentId = null) {
             'Authorization: Bearer ' . $accessToken,
             'Content-Type: application/json'
         ],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $res = json_decode(curl_exec($ch), true);
     curl_close($ch);
@@ -95,7 +95,7 @@ function getDriveFolderIdByName($accessToken, $parentId, $folderName) {
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $res = json_decode(curl_exec($ch), true);
     curl_close($ch);
@@ -132,7 +132,7 @@ function createDriveSpreadsheet($accessToken, $title, $parentId) {
             'Authorization: Bearer ' . $accessToken,
             'Content-Type: application/json'
         ],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $res = json_decode(curl_exec($ch), true);
     curl_close($ch);
@@ -162,7 +162,7 @@ function copyMasterSheetToFolder($accessToken, $masterSheetId, $folderId, $class
             "Authorization: Bearer " . $accessToken,
             "Content-Type: application/json"
         ],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $response = curl_exec($ch);
     curl_close($ch);
@@ -205,7 +205,7 @@ function uploadDriveFile($accessToken, $filePath, $fileName, $parentId) {
             'Content-Type: multipart/related; boundary=' . $boundary,
             'Content-Length: ' . strlen($body)
         ],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
 
     $res = json_decode(curl_exec($ch), true);
@@ -274,7 +274,7 @@ function uploadDriveFilesParallel($accessToken, array $fileQueue, $batchSize = 4
                     'Content-Type: multipart/related; boundary=' . $boundary,
                     'Content-Length: ' . strlen($body)
                 ],
-                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_CONNECTTIMEOUT => 15,
                 CURLOPT_TIMEOUT        => 60
             ]);
@@ -321,7 +321,7 @@ function getDriveFileIdByName($accessToken, $parentId, $fileName) {
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $res = json_decode(curl_exec($ch), true);
     curl_close($ch);
@@ -341,7 +341,7 @@ function downloadDriveFile($accessToken, $fileId, $savePath) {
         CURLOPT_FILE => $fp,
         CURLOPT_TIMEOUT => 60,
         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
 
     curl_exec($ch);
@@ -361,7 +361,7 @@ function getOrCopyTemplateSheetId($accessToken, $targetSpreadsheetId, $templateT
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $res = json_decode(curl_exec($ch), true);
     curl_close($ch);
@@ -385,7 +385,7 @@ function getOrCopyTemplateSheetId($accessToken, $targetSpreadsheetId, $templateT
     curl_setopt_array($mCh, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $mRaw = curl_exec($mCh);
     $mHttpCode = curl_getinfo($mCh, CURLINFO_HTTP_CODE);
@@ -421,7 +421,7 @@ function getOrCopyTemplateSheetId($accessToken, $targetSpreadsheetId, $templateT
             'Authorization: Bearer ' . $accessToken,
             'Content-Type: application/json'
         ],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $cRaw = curl_exec($cCh);
     $cRes = json_decode($cRaw, true);
@@ -443,7 +443,7 @@ function duplicateSheetToExam($accessToken, $spreadsheetId, $templateSheetId, $e
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $res = json_decode(curl_exec($ch), true);
     curl_close($ch);
@@ -481,7 +481,7 @@ function duplicateSheetToExam($accessToken, $spreadsheetId, $templateSheetId, $e
             'Authorization: Bearer ' . $accessToken,
             'Content-Type: application/json'
         ],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $bRes = json_decode(curl_exec($bCh), true);
     curl_close($bCh);
@@ -515,7 +515,7 @@ function duplicateSheetToExam($accessToken, $spreadsheetId, $templateSheetId, $e
                 'Authorization: Bearer ' . $accessToken,
                 'Content-Type: application/json'
             ],
-            CURLOPT_SSL_VERIFYPEER => false
+            CURLOPT_SSL_VERIFYPEER => true
         ]);
         curl_exec($uCh);
         curl_close($uCh);
@@ -540,7 +540,7 @@ function setDriveFileAnyoneReadable($accessToken, $fileId) {
             'Content-Type: application/json'
         ],
         CURLOPT_TIMEOUT        => 5,
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -966,7 +966,7 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
             'Authorization: Bearer ' . $accessToken,
             'Content-Type: application/json'
         ],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $response = json_decode(curl_exec($uCh), true);
     curl_close($uCh);
@@ -1435,7 +1435,7 @@ function writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $examDa
             'Authorization: Bearer ' . $accessToken,
             'Content-Type: application/json'
         ],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     curl_exec($bCh);
     curl_close($bCh);
@@ -1454,7 +1454,7 @@ function readExamScoresFromSheet($accessToken, $spreadsheetId, $examName) {
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $res = json_decode(curl_exec($ch), true);
     curl_close($ch);
@@ -1506,7 +1506,7 @@ function updateDriveFile($accessToken, $fileId, $filePath) {
             'Content-Type: ' . $mimeType,
             'Content-Length: ' . strlen($fileData)
         ],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
 
     $res = json_decode(curl_exec($ch), true);
@@ -1547,7 +1547,7 @@ function renameDriveItem($accessToken, $fileId, $newName) {
             'Authorization: Bearer ' . $accessToken,
             'Content-Type: application/json'
         ],
-        CURLOPT_SSL_VERIFYPEER => false
+        CURLOPT_SSL_VERIFYPEER => true
     ]);
     $res = json_decode(curl_exec($ch), true);
     curl_close($ch);

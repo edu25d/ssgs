@@ -318,7 +318,7 @@ CRITICAL ANSWER KEY GUIDANCE (공식 정답표 정보):
                 CURLOPT_POSTFIELDS     => json_encode($payload),
                 CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
                 CURLOPT_TIMEOUT        => 20,
-                CURLOPT_SSL_VERIFYPEER => false
+                CURLOPT_SSL_VERIFYPEER => true
             ]);
 
             $response = curl_exec($ch);
