@@ -70,11 +70,12 @@ if (!function_exists('canonicalizeAnswerToken')) {
             return $circleSylMap[$str];
         }
 
-        // 6. OX 기호 정규화
-        if (preg_match('/^[○O0o]$/u', $str) || $str === '동그라미' || $str === '참' || $str === '맞음') {
+        // 6. OX 기호 정규화 (이모지 variation selector 제거 후 비교)
+        $oxCandidate = preg_replace('/[\x{FE0E}\x{FE0F}]/u', '', $str);
+        if (preg_match('/^[○◯〇⭕OｏoＯ0]$/u', $oxCandidate) || $oxCandidate === '동그라미' || $oxCandidate === '참' || $oxCandidate === '맞음') {
             return '○';
         }
-        if (preg_match('/^[✕Xx✗]$/u', $str) || $str === '거짓' || $str === '틀림') {
+        if (preg_match('/^[✕×✖✗✘❌❎XxＸｘ]$/u', $oxCandidate) || $oxCandidate === '거짓' || $oxCandidate === '틀림') {
             return '✕';
         }
 
