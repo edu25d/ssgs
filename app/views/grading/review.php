@@ -1172,11 +1172,15 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         ['ㅂ', 'ㅍ'], ['ㅂ', 'ㅁ'], ['ㅅ', 'ㅈ'], ['ㅈ', 'ㅊ'],
         ['ㅅ', 'ㅊ'], ['ㅇ', 'ㅎ'], ['ㄱ', 'ㅋ'], ['ㄱ', 'ㄴ'],
         ['ㅏ', 'ㅑ'], ['ㅓ', 'ㅕ'], ['ㅗ', 'ㅛ'], ['ㅜ', 'ㅠ'],
-        ['ㅐ', 'ㅔ'], ['ㅒ', 'ㅖ']
+        ['ㅐ', 'ㅔ'], ['ㅒ', 'ㅖ'], ['ㄴ', 'ㅇ']
     ];
     const CONFUSABLE_JAMO_SET = new Set(
         CONFUSABLE_JAMO_PAIRS.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`])
     );
+
+    function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
 
     function normalizeAnswerForSimilarity(str) {
         return String(str || '').replace(/[\s()[\]{}.,!?'"·\-_]/g, '').toLowerCase();
@@ -1715,7 +1719,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         box.totalCurrentScore = Math.round(totalCur * 10) / 10;
         box.hasAppeal = hasAppeal;
         box.appealReason = appealReason || '확인 요청';
-        box.needsReview = anyNeedsReview && totalCur === 0 && !anyPending;
+        box.needsReview = anyNeedsReview && !anyPending;
 
         if (anyPending) {
             box.status = 'pending';
@@ -1748,7 +1752,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 
         let answersHtml = '';
         sampleBox.subItems.forEach(sub => {
-            answersHtml += `<span class="benchmark-answer-tag"><b>[${sub.item_id}번]</b> 정답: ${sub.answer} (${sub.score}점)</span>`;
+            answersHtml += `<span class="benchmark-answer-tag"><b>[${sub.item_id}번]</b> 정답: ${escapeHtml(sub.answer)} (${sub.score}점)</span>`;
         });
 
         let partialBadgeHtml = '';
@@ -1762,7 +1766,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         const criteriaText = pMeta.criteria || (sampleBox.subItems[0] && sampleBox.subItems[0].criteria);
         if (criteriaText) {
             criteriaHtml = `<div style="width:100%; font-size:0.84rem; color:#475569; margin-top:4px; padding-top:4px; border-top:1px dashed #e2e8f0;">
-                <b>💡 루브릭(채점 기준):</b> ${criteriaText}
+                <b>💡 루브릭(채점 기준):</b> ${escapeHtml(criteriaText)}
             </div>`;
         }
 
@@ -1992,7 +1996,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 btn.className = `sub-tab-pill student-pill ${isActive ? 'active' : ''}`;
                 btn.id = `tab-item-${s.db_id}`;
                 btn.title = s.studentName;
-                btn.innerHTML = `<span class="pill-num">${s.studentName}</span>`;
+                btn.innerHTML = `<span class="pill-num">${escapeHtml(s.studentName)}</span>`;
                 btn.onclick = () => { selectedFilterKey = s.db_id; saveState(); refreshTabsAndView(true); };
                 container.appendChild(btn);
             });
@@ -2086,7 +2090,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         displayRows.forEach((box, index) => {
             const tr = document.createElement('tr');
             tr.id = `row-${index}`;
-            tr.className = (box.status === 'incorrect' && box.needsReview) ? 'needs-review' : box.status; 
+            tr.className = box.needsReview ? `${box.status} needs-review` : box.status;
             
             const isCurrent = (index === currentRowIndex);
             if (isCurrent) {
@@ -2106,7 +2110,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             let leftHeaderTitle = '';
             if (viewMode === 'question') {
                 const subBadge = hasMultipleSub ? `<span style="font-size:0.8em; color:#7c3aed; font-weight:700;">(소문항 ${box.subItems.length}개)</span>` : '';
-                leftHeaderTitle = `<div>${box.studentName} ${subBadge}</div>`;
+                leftHeaderTitle = `<div>${escapeHtml(box.studentName)} ${subBadge}</div>`;
             } else {
                 const subBadge = hasMultipleSub ? `<span style="font-size:0.8em; color:#7c3aed; font-weight:700;">(소문항 ${box.subItems.length}개)</span>` : '';
                 leftHeaderTitle = `<div>${box.parentId}번 ${subBadge}</div>`;
@@ -2120,14 +2124,15 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             } else if (box.status === 'incorrect') {
                 boxStatusBadge = `<span class="badge-status badge-incorrect">❌ 오답 (0점)</span>`;
             } else if (box.status === 'partial') {
-                boxStatusBadge = `<span class="badge-status badge-partial">△ 부분 (${box.totalCurrentScore}점)</span>`;
+                boxStatusBadge = `<span class="badge-status badge-partial">△ 부분 (${box.totalCurrentScore}점)</span>`
+                    + (box.needsReview ? ` <span class="badge-status badge-review">⚠️ 확인 필요</span>` : '');
             } else {
                 boxStatusBadge = `<span class="badge-status badge-pending">⏳ 검수대기</span>`;
             }
 
             let appealHtml = '';
             if (box.hasAppeal) {
-                appealHtml = `<div style="margin-top:3px;"><span class="badge-appeal">🙋 "${box.appealReason}"</span></div>`;
+                appealHtml = `<div style="margin-top:3px;"><span class="badge-appeal">🙋 "${escapeHtml(box.appealReason)}"</span></div>`;
             }
 
             // 중앙 열: 박스 겹치기를 완전히 제거하고 크롭 이미지를 큼직하게 극대화한 플랫 뷰
@@ -2166,7 +2171,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 // AI 인식값 (세로 공간 0px 소모! 우측 하단 플로팅 오버레이 칩)
                 let aiOverlayHtml = '';
                 if (sub.type === 'matching_line') {
-                    const pairsText = sub.rawText || '미인식';
+                    const pairsText = escapeHtml(sub.rawText || '미인식');
                     aiOverlayHtml = `<div class="ai-recognition-overlay"><span>선잇기: <b>${pairsText}</b></span></div>`;
                 } else if (sub.type !== 'subjective' && sub.type !== 'essay') {
                     if (sub.isAiPending) {
@@ -2179,7 +2184,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                         const resText = isMatch ? '일치' : (isReview ? '유사' : (isMismatch ? '불일치' : ''));
                         aiOverlayHtml = `
                             <div class="ai-recognition-overlay ${overlayClass}">
-                                <span>인식: <b>${sub.rawText}</b></span>
+                                <span>인식: <b>${escapeHtml(sub.rawText)}</b></span>
                                 ${resText ? `<span style="font-size:0.75em; opacity:0.9;">(${resText})</span>` : ''}
                             </div>
                         `;
