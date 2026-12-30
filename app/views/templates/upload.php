@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $uploadDir = APP_ROOT . "/template/images/{$username}/";
         if (!is_dir($uploadDir)) {
-            @mkdir($uploadDir, 0777, true);
+            @mkdir($uploadDir, 0755, true);
         }
 
         $pagesData = [];

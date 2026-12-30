@@ -373,8 +373,8 @@ try {
 
     $uploadDir   = APP_ROOT . '/public/uploads/crops/' . $assignmentId;
     $originalDir = APP_ROOT . '/public/uploads/originals/' . $assignmentId;
-    if (!is_dir($uploadDir))   @mkdir($uploadDir, 0777, true);
-    if (!is_dir($originalDir)) @mkdir($originalDir, 0777, true);
+    if (!is_dir($uploadDir))   @mkdir($uploadDir, 0755, true);
+    if (!is_dir($originalDir)) @mkdir($originalDir, 0755, true);
 
     // ==========================================
     // [3단계] 학생별 제출 이미지 처리 루프 (다쪽 라우팅 크롭)
@@ -414,8 +414,9 @@ try {
             $w = imagesx($srcImage);
             $h = imagesy($srcImage);
 
-            // 원본 파일명: 1쪽 단일이면 {studentId}.jpg, 다쪽이면 {studentId}_p{pNum}.jpg
-            $origFileName = $isMultiPageStudent ? sprintf("%d_p%d.jpg", $studentId, $pNum) : sprintf("%d.jpg", $studentId);
+            // 원본 파일명: 1쪽 단일이면 {studentId}_{token}.jpg, 다쪽이면 {studentId}_{token}_p{pNum}.jpg
+            $origToken = bin2hex(random_bytes(8));
+            $origFileName = $isMultiPageStudent ? sprintf("%d_%s_p%d.jpg", $studentId, $origToken, $pNum) : sprintf("%d_%s.jpg", $studentId, $origToken);
             $origSavePath = $originalDir . '/' . $origFileName;
 
             // 단말기에서 이미 마스킹된 이미지를 디스크에 저장
@@ -508,7 +509,8 @@ try {
             }
             
             $safeItemKey = str_replace(['-', ' '], ['_', ''], $itemId);
-            $fileName = sprintf("student_%d_item_%s_p%d_%s.jpg", $studentId, $safeItemKey, $targetPage, uniqid());
+            $cropToken = bin2hex(random_bytes(8));
+            $fileName = sprintf("student_%d_item_%s_p%d_%s.jpg", $studentId, $safeItemKey, $targetPage, $cropToken);
             $savePath = $uploadDir . '/' . $fileName;
             imagejpeg($cropRes, $savePath, 75);
             $cropUrl = '/public/uploads/crops/' . $assignmentId . '/' . $fileName;

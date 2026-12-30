@@ -591,7 +591,7 @@ function buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $
     }
 
     $tmpDir = sys_get_temp_dir() . '/ssg_qcrops_' . uniqid();
-    if (!is_dir($tmpDir)) @mkdir($tmpDir, 0777, true);
+    if (!is_dir($tmpDir)) @mkdir($tmpDir, 0755, true);
 
     $uploadQueue = [];
     $metaList = [];

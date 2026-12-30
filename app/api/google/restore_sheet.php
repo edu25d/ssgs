@@ -73,8 +73,8 @@ try {
 
     $cropDir     = APP_ROOT . "/public/uploads/crops/{$assignmentId}/";
     $originalDir = APP_ROOT . "/public/uploads/originals/{$assignmentId}/";
-    if (!is_dir($cropDir))     @mkdir($cropDir, 0777, true);
-    if (!is_dir($originalDir)) @mkdir($originalDir, 0777, true);
+    if (!is_dir($cropDir))     @mkdir($cropDir, 0755, true);
+    if (!is_dir($originalDir)) @mkdir($originalDir, 0755, true);
 
     $roiList = json_decode($assignment['roi_data'], true) ?: [];
     $pdo->beginTransaction();
@@ -144,7 +144,8 @@ try {
 
         foreach ($pageDriveMap as $pNum => $dFileId) {
             $isMulti = count($pageDriveMap) > 1;
-            $origFileName = $isMulti ? "student_restored_{$studentId}_p{$pNum}.jpg" : "student_restored_{$studentId}.jpg";
+            $origToken = bin2hex(random_bytes(8));
+            $origFileName = $isMulti ? "student_restored_{$studentId}_{$origToken}_p{$pNum}.jpg" : "student_restored_{$studentId}_{$origToken}.jpg";
             $savePath = $originalDir . $origFileName;
 
             if (!downloadDriveFile($accessToken, $dFileId, $savePath)) {
@@ -204,7 +205,7 @@ try {
                     $compositeSubCrops[] = $arCropRes;
                 }
                 $safeItemKey = str_replace(['-', ' '], ['_', ''], $itemId);
-                $repFileName = sprintf("student_%d_item_%s_p%d_%s.jpg", $studentId, $safeItemKey, $targetPage, uniqid());
+                $repFileName = sprintf("student_%d_item_%s_p%d_%s.jpg", $studentId, $safeItemKey, $targetPage, bin2hex(random_bytes(8)));
                 $repSavePath = $cropDir . $repFileName;
                 if (!empty($compositeSubCrops)) {
                     $pad = 6;
@@ -250,7 +251,7 @@ try {
                 }
 
                 $safeItemKey = str_replace(['-', ' '], ['_', ''], $itemId);
-                $cropFileName = sprintf("student_%d_item_%s_p%d_%s.jpg", $studentId, $safeItemKey, $targetPage, uniqid());
+                $cropFileName = sprintf("student_%d_item_%s_p%d_%s.jpg", $studentId, $safeItemKey, $targetPage, bin2hex(random_bytes(8)));
                 imagejpeg($cropRes, $cropDir . $cropFileName, 90);
                 imagedestroy($cropRes);
 

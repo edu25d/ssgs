@@ -39,7 +39,7 @@ try {
         $username = $_SESSION['username'] ?? ('user_' . $userId);
         $uploadDir = APP_ROOT . "/template/images/{$username}/";
         if (!is_dir($uploadDir)) {
-            @mkdir($uploadDir, 0777, true);
+            @mkdir($uploadDir, 0755, true);
         }
 
         $tmpSaveName = "ans_key_" . uniqid() . '.' . $ext;

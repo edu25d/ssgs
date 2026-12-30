@@ -105,7 +105,7 @@ try {
         
         $cacheDir = APP_ROOT . '/public/uploads/temp_cache';
         if (!is_dir($cacheDir)) {
-            @mkdir($cacheDir, 0777, true);
+            @mkdir($cacheDir, 0755, true);
         }
         
         $physicalPath = $cacheDir . '/' . $driveFileId . '.jpg';

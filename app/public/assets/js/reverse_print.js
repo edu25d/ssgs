@@ -46,12 +46,19 @@ const ReversePrintEngine = (function() {
                         student_id: sId,
                         studentName: row.studentName || ('학생 ' + sId),
                         total_score: 0,
-                        items: []
+                        items: [],
+                        pageOriginalUrls: {}
                     });
                 }
                 const entry = studentMap.get(sId);
                 entry.items.push(row);
                 entry.total_score += parseFloat(row.currentScore || 0);
+                if (row.image_path && !String(row.image_path).startsWith('drive:')) {
+                    const pNum = parseInt(row.page || 1, 10) || 1;
+                    if (!entry.pageOriginalUrls[pNum]) {
+                        entry.pageOriginalUrls[pNum] = row.image_path;
+                    }
+                }
             });
         } 
         // 2. initialDbRows 폴백
@@ -63,6 +70,16 @@ const ReversePrintEngine = (function() {
                     const raw = typeof dbRow.raw_results === 'string' ? JSON.parse(dbRow.raw_results) : (dbRow.raw_results || []);
                     parsedItems = Array.isArray(raw) ? raw : (raw.items || []);
                 } catch(e) { parsedItems = []; }
+
+                const pageOriginalUrls = Object.assign({}, dbRow.page_original_urls || {});
+                parsedItems.forEach(it => {
+                    if (it && it.image_path && !String(it.image_path).startsWith('drive:')) {
+                        const pNum = parseInt(it.page || 1, 10) || 1;
+                        if (!pageOriginalUrls[pNum]) {
+                            pageOriginalUrls[pNum] = it.image_path;
+                        }
+                    }
+                });
 
                 const sHash = dbRow.student_hash || '';
                 const name = (window.studentNameLookup && window.studentNameLookup[sHash]) || dbRow.student_name || ('학생 ' + sId);
@@ -80,7 +97,9 @@ const ReversePrintEngine = (function() {
                     student_id: sId,
                     studentName: name,
                     total_score: Math.round(totScore * 10) / 10,
-                    items: parsedItems
+                    items: parsedItems,
+                    pageOriginalUrls: pageOriginalUrls,
+                    original_url: dbRow.original_url || pageOriginalUrls[1] || null
                 });
             });
         }
@@ -1335,12 +1354,16 @@ const ReversePrintEngine = (function() {
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-                    // 1. 학생 자필 원본 스캔본 이미지 로드
-                    // 원본 경로: /public/uploads/originals/{assignmentId}/{studentId}.jpg
-                    // 다쪽일 경우: /public/uploads/originals/{assignmentId}/{studentId}_p{pageNum}.jpg
-                    let originalUrl = pagesMeta.length > 1
+                    // 1. 학생 자필 원본 스캔본 이미지 로드 (저장된 URL 우선, 구버전 파일명 폴백)
+                    let savedUrl = (st.pageOriginalUrls && st.pageOriginalUrls[pageNum])
+                        || (pageNum === 1 ? st.original_url : null);
+                    if (!savedUrl && Array.isArray(st.items)) {
+                        const matchedItem = st.items.find(it => it && (parseInt(it.page || 1, 10) === pageNum) && it.image_path && !String(it.image_path).startsWith('drive:'));
+                        if (matchedItem) savedUrl = matchedItem.image_path;
+                    }
+                    let originalUrl = savedUrl || (pagesMeta.length > 1
                         ? `/public/uploads/originals/${window.assignId}/${st.student_id}_p${pageNum}.jpg`
-                        : `/public/uploads/originals/${window.assignId}/${st.student_id}.jpg`;
+                        : `/public/uploads/originals/${window.assignId}/${st.student_id}.jpg`);
 
                     const bgImg = await loadImageSafe(originalUrl);
                     if (bgImg) {

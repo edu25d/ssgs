@@ -48,7 +48,24 @@ try {
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     foreach ($rows as &$row) {
-        $row['raw_results'] = json_decode($row['raw_results'] ?? '[]', true);
+        $decoded = json_decode($row['raw_results'] ?? '[]', true);
+        $row['raw_results'] = $decoded;
+        $items = is_array($decoded) ? ($decoded['items'] ?? $decoded) : [];
+        $pageOriginalUrls = [];
+        if (is_array($items)) {
+            foreach ($items as $it) {
+                if (!is_array($it)) continue;
+                $imgPath = (string)($it['image_path'] ?? '');
+                if ($imgPath === '' || strpos($imgPath, 'drive:') === 0) continue;
+                $pNum = (int)($it['page'] ?? 1);
+                if ($pNum < 1) $pNum = 1;
+                if (!isset($pageOriginalUrls[$pNum])) {
+                    $pageOriginalUrls[$pNum] = $imgPath;
+                }
+            }
+        }
+        $row['page_original_urls'] = $pageOriginalUrls;
+        $row['original_url'] = $pageOriginalUrls[1] ?? (reset($pageOriginalUrls) ?: null);
     }
 
     header('Content-Type: application/json; charset=utf-8');
