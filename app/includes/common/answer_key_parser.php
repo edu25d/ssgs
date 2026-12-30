@@ -430,8 +430,8 @@ if (!function_exists('normalizeAnswerEntry')) {
         // 2. 소문항 분할 정답 감지
         // 패턴 0 (순서 나열형): ㉡ → ㉣ → ㉰ → ㉮, ㄴ -> ㄹ -> ㄷ -> ㄱ, 가 → 나 → 다 등
         // 패턴 A(기호+값)보다 먼저 검사해야 마지막 기호(예: ㉮)가 누락되거나 화살표('→')가 답으로 들어가는 오동작을 방지함
-        if (preg_match('/(?:->|→|➔|➜|➡)/u', $rawAnswerTrim) && !preg_match('/[\(\（]\d+[\)\）]/u', $rawAnswerTrim)) {
-            $arrowParts = preg_split('/\s*(?:->|→|➔|➜|➡)\s*/u', $rawAnswerTrim);
+        if (preg_match('/(?:->|→|➔|➜|➡|⟶|⇒|➝|➞|⇨|▶)/u', $rawAnswerTrim) && !preg_match('/[\(\（]\d+[\)\）]/u', $rawAnswerTrim)) {
+            $arrowParts = preg_split('/\s*(?:->|→|➔|➜|➡|⟶|⇒|➝|➞|⇨|▶)\s*/u', $rawAnswerTrim);
             $arrowParts = array_values(array_filter(array_map('trim', $arrowParts), static function ($v) {
                 return $v !== '';
             }));
@@ -463,8 +463,13 @@ if (!function_exists('normalizeAnswerEntry')) {
             $allChoice = true;
             $allShortCandidate = true;
 
+            $hasArrowOnlyVal = false;
             foreach ($mSym[2] as $sIdx => $rawVal) {
                 $val = trim($rawVal);
+                if ($val === '' || preg_match('/^[\s\-=><→➔➜➡⟶⇒➝➞⇨▶·,~:]+$/u', $val)) {
+                    $hasArrowOnlyVal = true;
+                    break;
+                }
                 if (preg_match('/^[○O0o✕Xx✗]$/u', $val)) {
                     // ox
                 } else {
@@ -482,13 +487,15 @@ if (!function_exists('normalizeAnswerEntry')) {
                 $subAnswers[$sIdx + 1] = $val;
             }
 
-            $isSubjectiveCriteria = (bool)preg_match('/쓰시오|서술|설명|까닭|이유/u', $criteria);
+            if (!$hasArrowOnlyVal) {
+                $isSubjectiveCriteria = (bool)preg_match('/쓰시오|서술|설명|까닭|이유/u', $criteria);
 
-            $subType = $allOx ? 'short_ox'
-                : ($allChoice || $allSym ? 'objective'
-                : ($allShortCandidate && !$isSubjectiveCriteria ? 'short_answer' : 'subjective'));
+                $subType = $allOx ? 'short_ox'
+                    : ($allChoice || $allSym ? 'objective'
+                    : ($allShortCandidate && !$isSubjectiveCriteria ? 'short_answer' : 'subjective'));
 
-            return buildSubItemEntry($qNum, $rawAnswerTrim, $score, $criteria, $subAnswers, $subType);
+                return buildSubItemEntry($qNum, $rawAnswerTrim, $score, $criteria, $subAnswers, $subType);
+            }
         }
 
         // 패턴 B: (1) 육지의 물 (2) 바닷물  또는 (1) ○ (2) ○ (3) ✕  또는 (1) ㉡ (2) ㉠ (Q9, Q10, Q12)
