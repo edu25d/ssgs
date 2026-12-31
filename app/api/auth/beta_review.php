@@ -13,9 +13,7 @@ if (($_SESSION['user_role'] ?? '') !== 'internal') {
     jsonError('내부 관리자(internal) 권한이 필요합니다.', 403);
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    jsonError('POST 요청만 허용됩니다.', 405);
-}
+requirePostAndCsrf();
 
 $input  = getJsonInput();
 $appId  = (int)($input['application_id'] ?? 0);

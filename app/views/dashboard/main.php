@@ -323,6 +323,7 @@ $baseUrl = getBaseUrl();
 
             <!-- 새 평가 배정 폼 (콤팩트 인라인 바: 약 550px) -->
             <form action="/api/templates/assign.php" method="POST" class="assign-form-compact-bar" onsubmit="return handleAssignSubmit(event)">
+                <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
                 <div class="assign-inline-row">
                     <span class="assign-inline-label">새 평가 배정:</span>
                     
@@ -776,6 +777,7 @@ $baseUrl = getBaseUrl();
         <div class="modal-content">
             <h3>학급 정보 수정</h3>
             <form action="/api/classes/update.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
                 <input type="hidden" name="class_id" id="editClassId">
                 <div style="text-align:left; margin-bottom:15px;">
                     <label style="font-weight:bold; display:block; margin-bottom:5px;">학급명</label>

@@ -122,8 +122,10 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
     <meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'>
 
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
 
     <title><?= e($template['title']) ?> - ROI 지정 및 정답 설정</title>
+    <script src="/public/js/csrf.js"></script>
 
     <style>
         :root {

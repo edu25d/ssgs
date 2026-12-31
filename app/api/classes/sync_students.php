@@ -11,6 +11,7 @@ require_once APP_ROOT . '/includes/common/response.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('학생 명단 동기화');
+requirePostAndCsrf();
 require_once APP_ROOT . '/includes/common/privacy_helper.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 

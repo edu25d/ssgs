@@ -116,7 +116,9 @@ if ($assignId) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title><?= htmlspecialchars($examTitle) ?> - OMR 일괄 연속 촬영기</title>
+    <script src="/public/js/csrf.js"></script>
     <style>
         :root {
             --primary: #b95a14;
