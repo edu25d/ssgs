@@ -11,6 +11,11 @@ require_once APP_ROOT . '/includes/common/upstage.php';
 header('Content-Type: application/json; charset=utf-8');
 
 $userId = requireTeacherAuth();
+if (($_SESSION['user_role'] ?? '') !== 'internal') {
+    http_response_code(403);
+    echo json_encode(['error' => '관리자 전용 진단 도구입니다.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 $templateId = (int)($_GET['id'] ?? 0);
 
 try {

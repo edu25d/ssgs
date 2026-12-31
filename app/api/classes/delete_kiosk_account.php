@@ -9,6 +9,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('키오스크 ID 삭제');
+requirePostAndCsrf();
 
 $accountId = (int)($_POST['account_id'] ?? 0);
 if (!$accountId) {

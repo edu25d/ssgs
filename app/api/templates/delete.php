@@ -10,6 +10,7 @@ require_once APP_ROOT . '/includes/common/response.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('템플릿 삭제');
+requirePostAndCsrf();
 
 $inputData  = getJsonInput();
 $templateId = (int)($inputData['template_id'] ?? ($_POST['template_id'] ?? 0));

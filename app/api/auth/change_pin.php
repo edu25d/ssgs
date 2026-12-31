@@ -15,6 +15,7 @@ $studentId = $_SESSION['student_id'] ?? null;
 if (!$studentId) {
     jsonError('학생 로그인이 필요합니다.', 401);
 }
+requirePostAndCsrf();
 
 $input = getJsonInput();
 if (empty($input)) {

@@ -122,7 +122,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title><?= e($templateName) ?><?= $className ? ' (' . e($className) . ')' : '' ?> - 채점 검수</title>
+    <script src="/public/js/csrf.js"></script>
     <link rel="stylesheet" href="/public/assets/css/dashboard.css">
     <link rel="stylesheet" href="/public/assets/css/reverse_print.css?v=<?= @filemtime(__DIR__ . '/../../public/assets/css/reverse_print.css') ?: '20261229' ?>">
     <style>
@@ -3375,7 +3377,15 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         const imgEl = document.getElementById(`cropImg-${boxIndex}-${subIdx}`);
         if (imgEl) imgEl.style.opacity = '0.5';
 
-        fetch(`/api/grading/expand_crop.php?db_id=${box.db_id}&item_id=${encodeURIComponent(sub.item_id)}&direction=${direction}`)
+        fetch('/api/grading/expand_crop.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                db_id: box.db_id,
+                item_id: sub.item_id,
+                direction: direction
+            })
+        })
             .then(res => res.json())
             .then(data => {
                 if (imgEl) imgEl.style.opacity = '1';

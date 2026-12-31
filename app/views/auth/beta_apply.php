@@ -277,7 +277,9 @@ $prefillEmail = trim((string)($_GET['email'] ?? ''));
             <div class="footer-links">
                 <a href="/views/auth/login.php">← 로그인 화면으로 돌아가기</a>
                 &nbsp;·&nbsp;
-                <a href="/api/auth/demo_login.php">👀 먼저 체험 모드(데모) 둘러보기</a>
+                <form method="POST" action="/api/auth/demo_login.php" style="display:inline; margin:0;">
+                    <button type="submit" style="background:none; border:none; padding:0; color:inherit; font:inherit; cursor:pointer; text-decoration:underline;">👀 먼저 체험 모드(데모) 둘러보기</button>
+                </form>
             </div>
         </div>
 
@@ -287,7 +289,9 @@ $prefillEmail = trim((string)($_GET['email'] ?? ''));
             <p>
                 승인 후 입력하신 구글 이메일(<b id="submittedEmail"></b>)로 로그인하실 수 있습니다.
             </p>
-            <a href="/api/auth/demo_login.php" class="btn-demo">👀 로그인 없이 체험하기 (데모)</a>
+            <form method="POST" action="/api/auth/demo_login.php" style="margin:0;">
+                <button type="submit" class="btn-demo" style="width:100%; border:none; cursor:pointer; font-family:inherit;">👀 로그인 없이 체험하기 (데모)</button>
+            </form>
             <a href="/views/auth/login.php" class="btn-back">로그인 화면으로 돌아가기</a>
         </div>
     </div>

@@ -4,9 +4,11 @@
  * 교사/키오스크 세션 완전 파기 및 로그인 화면 리다이렉트
  */
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once dirname(__DIR__, 2) . '/config/db.php';
+require_once APP_ROOT . '/includes/common/auth.php';
+require_once APP_ROOT . '/includes/common/response.php';
+
+requirePostAndCsrf();
 
 $_SESSION = [];
 

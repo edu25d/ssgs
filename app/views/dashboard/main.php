@@ -126,7 +126,9 @@ $baseUrl = getBaseUrl();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title>교사 대시보드 - 쌤글라스</title>
+    <script src="/public/js/csrf.js"></script>
 
     <script>
         // 에디터 등에서 팝업으로 재로그인한 경우 부모 창에 성공 알림 후 팝업 자동 닫기 (Failsafe)
@@ -184,7 +186,10 @@ $baseUrl = getBaseUrl();
             <div>
                 <strong>체험용 데모 모드 (일부 제한)</strong> — 샘플 학급과 채점 검수 화면, 템플릿 등록을 체험하실 수 있습니다. (삭제·학급 변경·AI 채점 실행은 제한됩니다)
             </div>
-            <a href="/api/auth/logout.php" style="background:var(--primary-hover); color:#fff; padding:6px 12px; border-radius:8px; text-decoration:none; font-weight:700; font-size:0.84rem;">데모 종료</a>
+            <form method="POST" action="/api/auth/logout.php" style="display:inline; margin:0;">
+                <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
+                <button type="submit" style="background:var(--primary-hover); color:#fff; padding:6px 12px; border-radius:8px; border:none; cursor:pointer; font-weight:700; font-size:0.84rem; font-family:inherit;">데모 종료</button>
+            </form>
         </div>
         <?php endif; ?>
 
@@ -212,7 +217,10 @@ $baseUrl = getBaseUrl();
                     <?php endif; ?>
                     <span class="header-sep">·</span>
                 <?php endif; ?>
-                <a href="/api/auth/logout.php" class="header-logout-btn"><?= isDemoUser() ? '체험 종료' : '로그아웃' ?></a>
+                <form method="POST" action="/api/auth/logout.php" style="display:inline; margin:0;">
+                    <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
+                    <button type="submit" class="header-logout-btn" style="background:none; border:none; cursor:pointer; font-family:inherit;"><?= isDemoUser() ? '체험 종료' : '로그아웃' ?></button>
+                </form>
             </div>
         </header>
 
@@ -863,7 +871,10 @@ $baseUrl = getBaseUrl();
                     </div>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
-                    <a href="/api/google/disconnect.php" class="btn btn-sm btn-outline-danger" onclick="return confirm('구글 드라이브 연결을 해제하시겠습니까?');">연동 해제</a>
+                    <form method="POST" action="/api/google/disconnect.php" style="display:inline; margin:0;" onsubmit="return confirm('구글 드라이브 연결을 해제하시겠습니까?');">
+                        <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">연동 해제</button>
+                    </form>
                     <div style="display:flex; gap:8px;">
                         <button type="button" class="btn btn-sm btn-primary" onclick="closeModal('driveSettingsModal'); openFolderModal();">작업 폴더 변경</button>
                         <button type="button" class="btn btn-sm btn-secondary" onclick="closeModal('driveSettingsModal')">닫기</button>

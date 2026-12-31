@@ -112,7 +112,9 @@ if (empty($students) && !empty($dbStudents)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title><?= e($className) ?> 키오스크 입력기 - 쌤글라스</title>
+    <script src="/public/js/csrf.js"></script>
     <style>
         :root {
             --primary: #b95a14;
@@ -631,7 +633,12 @@ async function execLogout() {
         const data = await res.json();
 
         if (data.success) {
-            location.href = '/api/auth/logout.php';
+            const outRes = await fetch('/api/auth/logout.php', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' }
+            });
+            const outData = await outRes.json().catch(() => ({}));
+            location.href = outData.redirect || '/index.php';
         } else {
             errorMsg.textContent = data.message || '비밀번호가 일치하지 않습니다.';
             errorMsg.style.display = 'block';

@@ -9,6 +9,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('키오스크 비밀번호 설정');
+requirePostAndCsrf();
 
 $isJson = (!empty($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
        || (!empty($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false);

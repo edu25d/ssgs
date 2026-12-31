@@ -9,6 +9,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('구글 드라이브 연동 해제');
+requirePostAndCsrf();
 
 try {
     $stmt = $pdo->prepare("

@@ -19,7 +19,9 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title>📋 평가지 템플릿 보관함 - 쌤글라스</title>
+    <script src="/public/js/csrf.js"></script>
     <link rel="stylesheet" href="/public/assets/css/dashboard.css">
     <style>
         .template-grid {

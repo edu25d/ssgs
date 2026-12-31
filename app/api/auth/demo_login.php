@@ -8,6 +8,8 @@
 require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/auth.php';
 
+requirePostAndCsrf(false);
+
 try {
     // 기존 세션 정리 (키오스크/학생 등 타 세션 충돌 방지)
     unset($_SESSION['kiosk_class_id'], $_SESSION['student_id']);

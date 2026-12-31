@@ -156,7 +156,9 @@ unset($row);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title><?= e($studentName) ?> 학생의 공부방 - 쌤글라스</title>
+    <script src="/public/js/csrf.js"></script>
     <style>
         :root {
             --primary: #b95a14;

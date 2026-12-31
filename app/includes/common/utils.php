@@ -38,3 +38,76 @@ if (!function_exists('safeExceptionMessage')) {
         return $e->getMessage();
     }
 }
+
+if (!function_exists('getCsrfToken')) {
+    /**
+     * 세션 기반 CSRF 토큰을 반환한다. 없으면 새로 생성한다.
+     */
+    function getCsrfToken(): string {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        return $_SESSION['csrf_token'];
+    }
+}
+
+if (!function_exists('verifyCsrfToken')) {
+    /**
+     * 요청 헤더(X-CSRF-Token), POST 폼 필드, 또는 JSON 바디의 CSRF 토큰을 검증한다.
+     */
+    function verifyCsrfToken(?string $token = null): bool {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        $sessionToken = $_SESSION['csrf_token'] ?? '';
+        if (!is_string($sessionToken) || $sessionToken === '') {
+            return false;
+        }
+        if ($token === null) {
+            $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? null);
+            if ($token === null) {
+                $raw = file_get_contents('php://input');
+                if ($raw !== false && $raw !== '') {
+                    $decoded = json_decode($raw, true);
+                    if (is_array($decoded) && isset($decoded['csrf_token'])) {
+                        $token = (string)$decoded['csrf_token'];
+                    }
+                }
+            }
+        }
+        return is_string($token) && $token !== '' && hash_equals($sessionToken, $token);
+    }
+}
+
+if (!function_exists('requirePostAndCsrf')) {
+    /**
+     * POST 메서드 및 CSRF 토큰을 강제한다.
+     */
+    function requirePostAndCsrf(bool $checkCsrf = true): void {
+        $isApi = (function_exists('isApiRequest') && isApiRequest())
+            || (!empty($_SERVER['HTTP_X_CSRF_TOKEN']))
+            || (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+            || (isset($_SERVER['HTTP_SEC_FETCH_DEST']) && $_SERVER['HTTP_SEC_FETCH_DEST'] === 'empty');
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            if ($isApi && function_exists('jsonError')) {
+                jsonError('허용되지 않은 요청 방식입니다. (POST 필요)', 405);
+            }
+            http_response_code(405);
+            echo "<script>alert('허용되지 않은 요청 방식입니다.'); history.back();</script>";
+            exit;
+        }
+
+        if ($checkCsrf && !verifyCsrfToken()) {
+            if ($isApi && function_exists('jsonError')) {
+                jsonError('보안 토큰(CSRF)이 유효하지 않습니다. 페이지를 새로고침 해주세요.', 403, ['csrf_error' => true]);
+            }
+            http_response_code(403);
+            echo "<script>alert('보안 토큰이 만료되었거나 유효하지 않습니다. 페이지를 새로고침 후 다시 시도해주세요.'); history.back();</script>";
+            exit;
+        }
+    }
+}
