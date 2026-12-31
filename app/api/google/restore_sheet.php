@@ -28,8 +28,12 @@ if (!$assignmentId) {
     jsonError('과제 ID가 누락되었습니다.');
 }
 
+@set_time_limit(180);
+
 $lockName = "ssg_assign_lifecycle_{$assignmentId}";
 $lockAcquired = false;
+$createdFiles = [];
+$commitUncertain = false;
 
 try {
     $lockStmt = $pdo->prepare("SELECT GET_LOCK(:ln, 0)");
@@ -105,14 +109,13 @@ try {
     if (!is_dir($originalDir)) @mkdir($originalDir, 0755, true);
 
     $roiList = json_decode($assignment['roi_data'], true) ?: [];
-    $pdo->beginTransaction();
 
     // 클래스 솔트 조회 (restore_sheet.php student_hash 조회용)
     $classSaltStmt = $pdo->prepare("SELECT class_salt FROM classes WHERE id = ?");
     $classSaltStmt->execute([$assignment['class_id']]);
     $classSalt = (string)$classSaltStmt->fetchColumn();
 
-    $restoredCount = 0;
+    $preparedStudents = [];
     $failedStudents = [];
 
     foreach ($studentRows as $student) {
@@ -188,6 +191,7 @@ try {
             if (!downloadDriveFile($accessToken, $dFileId, $savePath)) {
                 continue;
             }
+            $createdFiles[] = $savePath;
 
             $img = @imagecreatefromjpeg($savePath);
             if ($img) {
@@ -265,7 +269,9 @@ try {
                         imagedestroy($subCr);
                         $curX += $sW + $pad;
                     }
-                    imagejpeg($combinedRes, $repSavePath, 85);
+                    if (imagejpeg($combinedRes, $repSavePath, 85)) {
+                        $createdFiles[] = $repSavePath;
+                    }
                     imagedestroy($combinedRes);
                 }
                 $cropUrl = "/public/uploads/crops/{$assignmentId}/" . $repFileName;
@@ -292,7 +298,10 @@ try {
 
                 $safeItemKey = str_replace(['-', ' '], ['_', ''], $itemId);
                 $cropFileName = sprintf("student_%d_item_%s_p%d_%s.jpg", $studentId, $safeItemKey, $targetPage, bin2hex(random_bytes(8)));
-                imagejpeg($cropRes, $cropDir . $cropFileName, 90);
+                $cropSavePath = $cropDir . $cropFileName;
+                if (imagejpeg($cropRes, $cropSavePath, 90)) {
+                    $createdFiles[] = $cropSavePath;
+                }
                 imagedestroy($cropRes);
 
                 $cropUrl = "/public/uploads/crops/{$assignmentId}/" . $cropFileName;
@@ -338,32 +347,48 @@ try {
         }
         $restoredIsReviewed = $hasPendingItem ? 0 : 1;
 
-        // 이전 결과 삭제 후 재삽입
-        $delStmt = $pdo->prepare("DELETE FROM exam_results WHERE assignment_id = :assign_id AND student_id = :student_id");
-        $delStmt->execute(['assign_id' => $assignmentId, 'student_id' => $studentId]);
-
-        $insStmt = $pdo->prepare("
-            INSERT INTO exam_results (assignment_id, student_id, total_score, is_reviewed, raw_results, submitted_at) 
-            VALUES (:assign_id, :student_id, :total_score, :is_reviewed, :raw_results, NOW())
-        ");
-        $insStmt->execute([
-            'assign_id'   => $assignmentId,
+        $preparedStudents[] = [
             'student_id'  => $studentId,
             'total_score' => $student['total_score'],
             'is_reviewed' => $restoredIsReviewed,
             'raw_results' => json_encode($reconstructedResults, JSON_UNESCAPED_UNICODE)
-        ]);
-        $restoredCount++;
+        ];
     }
 
+    $restoredCount = count($preparedStudents);
     if ($restoredCount === 0) {
         throw new Exception("복원 가능한 학생 데이터가 0건입니다. (" . implode(', ', array_slice($failedStudents, 0, 5)) . ")");
     }
 
-    $statusStmt = $pdo->prepare("UPDATE assignments SET status = 'in_progress' WHERE id = :assign_id");
-    $statusStmt->execute(['assign_id' => $assignmentId]);
+    // 모든 다운로드/크롭 준비 완료 후 짧은 DB 트랜잭션으로 일괄 반영 (InnoDB Deadlock 방지)
+    $pdo->beginTransaction();
 
+    $statusStmt = $pdo->prepare("UPDATE assignments SET status = 'in_progress' WHERE id = :assign_id AND status = 'completed'");
+    $statusStmt->execute(['assign_id' => $assignmentId]);
+    if ($statusStmt->rowCount() === 0) {
+        throw new Exception("평가 상태가 변경되어 복원을 완료할 수 없습니다. (이미 복원되었거나 보관 완료 상태가 아님)");
+    }
+
+    $delStmt = $pdo->prepare("DELETE FROM exam_results WHERE assignment_id = :assign_id AND student_id = :student_id");
+    $insStmt = $pdo->prepare("
+        INSERT INTO exam_results (assignment_id, student_id, total_score, is_reviewed, raw_results, submitted_at) 
+        VALUES (:assign_id, :student_id, :total_score, :is_reviewed, :raw_results, NOW())
+    ");
+
+    foreach ($preparedStudents as $ps) {
+        $delStmt->execute(['assign_id' => $assignmentId, 'student_id' => $ps['student_id']]);
+        $insStmt->execute([
+            'assign_id'   => $assignmentId,
+            'student_id'  => $ps['student_id'],
+            'total_score' => $ps['total_score'],
+            'is_reviewed' => $ps['is_reviewed'],
+            'raw_results' => $ps['raw_results']
+        ]);
+    }
+
+    $commitUncertain = true;
     $pdo->commit();
+    $commitUncertain = false;
 
     $totalRows = count($studentRows);
     $msg = empty($failedStudents)
@@ -378,7 +403,14 @@ try {
 
 } catch (Exception $e) {
     if (isset($pdo) && $pdo->inTransaction()) {
-        $pdo->rollBack();
+        try {
+            $pdo->rollBack();
+        } catch (Throwable $ignore) {}
+    }
+    if (!$commitUncertain && !empty($createdFiles)) {
+        foreach ($createdFiles as $cf) {
+            if (is_file($cf)) @unlink($cf);
+        }
     }
     jsonError('복원 실패: ' . safeExceptionMessage($e));
 } finally {
