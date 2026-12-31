@@ -76,7 +76,7 @@ try {
     }
 
     if (($assignInfo['status'] ?? '') === 'completed') {
-        throw new Exception("이미 보관(마감) 완료된 평가입니다.");
+        throw new Exception("이미 보관이 완료된 평가입니다.");
     }
 
     $examName      = $assignInfo['exam_name'];
@@ -147,7 +147,7 @@ try {
     $results = $resStmt->fetchAll(PDO::FETCH_ASSOC);
 
     if (empty($results)) {
-        throw new Exception("마감할 채점 결과 데이터가 존재하지 않습니다.");
+        throw new Exception("아직 제출된 답안이 없어 보관할 수 없습니다.");
     }
 
     // 구글 시트 실명 매핑 주입 (실명 미매칭 시 가명 폴백 금지 — 즉시 중단)
@@ -367,14 +367,14 @@ try {
         'id'        => $assignId
     ]);
 
-    $doneMsg = '평가가 성공적으로 마감되었으며, 학생 시험지 원본이 구글 드라이브에 안전하게 비식별 백업되고 서버 디스크에서 파기되었습니다.';
+    $doneMsg = '평가가 성공적으로 보관되었으며, 학생 시험지 원본이 구글 드라이브에 안전하게 비식별 백업되고 서버 디스크에서 파기되었습니다.';
     if (!empty($cropWarnings)) {
         $doneMsg .= ' (주의: ' . implode(' ', $cropWarnings) . ')';
     }
     jsonSuccess(['warnings' => $cropWarnings], $doneMsg);
 
 } catch (Exception $e) {
-    jsonError('마감 오류: ' . safeExceptionMessage($e));
+    jsonError('보관 오류: ' . safeExceptionMessage($e));
 } finally {
     if ($lockAcquired) {
         try {

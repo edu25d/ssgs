@@ -871,8 +871,19 @@ function hideTaskLoadingOverlay() {
 }
 
 function closeAssignment(assignId) {
-    if (blockDemoAction('결과 마감')) return;
+    if (blockDemoAction('평가 보관')) return;
     if (inFlightAssignTasks.has(String(assignId))) return;
+
+    const card = document.getElementById(`assign-row-${assignId}`) || document.getElementById(`mobile-assign-card-${assignId}`);
+    const subCount = card ? parseInt(card.dataset.submitted || '0', 10) : 1;
+    const title = card?.querySelector('.d1-title, .m4-title')?.textContent?.trim() || '이 평가';
+    if (subCount === 0) {
+        if (confirm(`'${title}'에 아직 제출된 답안이 없어 보관할 기록이 없습니다.\n\n대신 이 평가를 삭제할까요?`)) {
+            deleteAssignment(assignId, title, true);
+        }
+        return;
+    }
+
     const msg = "정말로 이 평가를 보관하시겠습니까?\n\n보관 시 모든 채점 결과가 구글 시트로 백업되며, 서버에 저장된 채점 데이터와 이미지 원본은 보안을 위해 완전 파기됩니다.";
     if (!confirm(msg)) return;
 
@@ -891,8 +902,8 @@ function closeAssignment(assignId) {
             transitionAssignCardState(assignId, 'archived');
             showToast(data.message || '보관함으로 이동되었습니다.');
         } else {
-            const rawErr = String(data.message || data.error || '알 수 없는 오류가 발생했습니다.').replace(/^(마감 오류:\s*)+/, '');
-            alert('❌ 마감 오류: ' + rawErr);
+            const rawErr = String(data.message || data.error || '알 수 없는 오류가 발생했습니다.').replace(/^((보관|마감) 오류:\s*)+/, '');
+            alert('❌ 보관 오류: ' + rawErr);
         }
     })
     .catch(err => {
@@ -1671,10 +1682,10 @@ toggleDashboardAnswer = function(assignId, checkboxEl) {
     }
 };
 
-function deleteAssignment(assignId, title) {
+function deleteAssignment(assignId, title, skipConfirm = false) {
     if (blockDemoAction('평가 삭제')) return;
     if (inFlightAssignTasks.has(String(assignId))) return;
-    if (!confirm(`'${title}' 평가를 삭제하시겠습니까?\n\n수집된 채점 결과와 서버 임시 이미지가 함께 삭제되며 되돌릴 수 없습니다.`)) {
+    if (!skipConfirm && !confirm(`'${title}' 평가를 삭제하시겠습니까?\n\n수집된 채점 결과와 서버 임시 이미지가 함께 삭제되며 되돌릴 수 없습니다.`)) {
         return;
     }
 
