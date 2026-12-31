@@ -6303,7 +6303,8 @@ if (document.readyState === 'loading') {
 
 
 
-            const baseScore = targetScore - currentTotal;
+            const displayTotal = Math.round(currentTotal * 100) / 100;
+            const displayBase = Math.round((targetScore - currentTotal) * 100) / 100;
 
             const baseScoreEl = document.getElementById('summaryBaseScore');
 
@@ -6311,19 +6312,19 @@ if (document.readyState === 'loading') {
 
             document.getElementById('summaryCount').innerText = rois.length;
 
-            document.getElementById('summaryTotalScore').innerText = currentTotal;
+            document.getElementById('summaryTotalScore').innerText = displayTotal;
 
 
 
-                        if (baseScore < 0) {
+                        if (displayBase < 0) {
                 baseScoreEl.className = 'base-score exceeded';
-                baseScoreEl.innerText = `초과 (${Math.abs(baseScore)}점)`;
-            } else if (baseScore === 0) {
+                baseScoreEl.innerText = `초과 (${Math.round(Math.abs(displayBase) * 100) / 100}점)`;
+            } else if (displayBase === 0) {
                 baseScoreEl.className = 'base-score matched';
                 baseScoreEl.innerText = `0점 (만점 일치)`;
             } else {
                 baseScoreEl.className = 'base-score';
-                baseScoreEl.innerText = `${baseScore}점`;
+                baseScoreEl.innerText = `${displayBase}점`;
             }
             const mobBadge = document.getElementById('mobileRoiBadge');
             if (mobBadge) mobBadge.innerText = rois.length;
