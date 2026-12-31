@@ -23,11 +23,65 @@ function handleDemoRestrictedLink(event, featureName) {
 }
 
 function handleAssignSubmit(event) {
+    if (event) event.preventDefault();
     if (blockDemoAction('새 평가 배정')) {
-        if (event) event.preventDefault();
         return false;
     }
-    return true;
+
+    const form = event ? event.target : document.querySelector('form[action="/api/templates/assign.php"]');
+    if (!form) return false;
+
+    const templateId = form.querySelector('#assignTemplateSelect')?.value || '';
+    const checkedClasses = form.querySelectorAll('.class-checkbox:checked');
+    if (!templateId || checkedClasses.length === 0) {
+        alert('평가지 템플릿과 1개 이상의 학급을 선택해주세요.');
+        return false;
+    }
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.dataset.origText = submitBtn.textContent;
+        submitBtn.textContent = '배정 중...';
+    }
+
+    const classIds = Array.from(checkedClasses).map(el => parseInt(el.value, 10)).filter(id => id > 0);
+    fetch('/api/templates/assign.php', {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            template_id: parseInt(templateId, 10),
+            class_ids: classIds
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = submitBtn.dataset.origText || '평가 시작';
+        }
+        if (data && data.success) {
+            form.reset();
+            if (typeof updateSelectLabel === 'function') updateSelectLabel();
+            if (typeof onTemplateSelectChange === 'function') onTemplateSelectChange('');
+            showToast('✅ ' + (data.message || '평가가 배정되었습니다.'));
+            safeReloadIfIdle('✅ 평가가 배정되었습니다. 진행 중인 보관 작업이 끝나면 목록이 자동 갱신됩니다.');
+        } else {
+            alert('❌ 배정 실패: ' + ((data && (data.error || data.message)) || '오류가 발생했습니다.'));
+        }
+    })
+    .catch(() => {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = submitBtn.dataset.origText || '평가 시작';
+        }
+        alert('평가 배정 중 서버 통신 오류가 발생했습니다.');
+    });
+
+    return false;
 }
 
 // --- [토스트 및 클립보드 복사] ---
@@ -220,7 +274,7 @@ function openKioskEditModal(classId, className, teacherUsername) {
 function closeKioskModal() {
     closeModal('kioskEditModal');
     if (kioskModified) {
-        location.reload();
+        safeReloadIfIdle('키오스크 설정이 저장되었습니다. 진행 중인 보관 작업이 끝나면 자동 갱신됩니다.');
     }
 }
 
@@ -461,19 +515,19 @@ async function handleCreateClassSubmit(e) {
         if (data && data.success) {
             showToast('학급이 성공적으로 생성되었습니다.');
             setTimeout(() => {
-                location.reload();
+                safeReloadIfIdle('학급이 생성되었습니다. 진행 중인 보관 작업이 끝나면 자동 갱신됩니다.');
             }, 600);
         } else {
             const errMsg = (data && (data.error || data.message))
                 ? (data.error || data.message)
                 : '학급 생성 중 오류가 발생했습니다.';
             alert(errMsg);
-            location.reload();
+            safeReloadIfIdle();
         }
     } catch (err) {
         console.error('학급 생성 에러:', err);
         alert('학급 생성 중 통신 오류가 발생했습니다. 페이지를 새로고침하여 상태를 확인해 주세요.');
-        location.reload();
+        safeReloadIfIdle();
     } finally {
         isCreatingClass = false;
         if (submitBtn) {
@@ -522,7 +576,7 @@ async function deleteClass() {
             closeModal('editClassModal');
             showToast(data.message || '학급이 삭제되었습니다.');
             setTimeout(() => {
-                location.reload();
+                safeReloadIfIdle('학급이 삭제되었습니다. 진행 중인 보관 작업이 끝나면 자동 갱신됩니다.');
             }, 400);
         } else {
             alert('삭제 오류: ' + (data.error || data.message || '알 수 없는 오류가 발생했습니다.'));
@@ -607,14 +661,186 @@ function updateSelectLabel() {
     }
 }
 
-// --- [결과 마감 및 복원 모던 진행 표시 UI] ---
+// --- [카드 단위 비차단 진행 잠금 UI (보관·복원·삭제)] ---
+const inFlightAssignTasks = new Map(); // assignId -> label
+let pendingReloadAfterTasks = false;
+
+function safeReloadIfIdle(pendingNotice) {
+    if (inFlightAssignTasks.size > 0) {
+        pendingReloadAfterTasks = true;
+        if (pendingNotice) showToast(pendingNotice);
+        return false;
+    }
+    location.reload();
+    return true;
+}
+
+window.addEventListener('beforeunload', (e) => {
+    if (inFlightAssignTasks.size > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+
+// 보관/복원 작업 중 내부 이동 링크 클릭 시 동기적으로 새 탭 열기 (로그아웃 링크 제외)
+document.addEventListener('click', (e) => {
+    if (inFlightAssignTasks.size === 0) return;
+    if (e.defaultPrevented) return;
+    const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link) return;
+    const href = (link.getAttribute('href') || '').trim();
+    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+    if (href.includes('logout.php')) return;
+    if (link.target === '_blank') return;
+
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+});
+
+function setAssignCardBusy(assignId, isBusy, label = '처리 중...') {
+    const idKey = String(assignId);
+    const cards = document.querySelectorAll(`.d1-card[data-assign-id="${idKey}"], .m4-card[data-assign-id="${idKey}"]`);
+
+    if (isBusy) {
+        inFlightAssignTasks.set(idKey, label);
+    } else {
+        inFlightAssignTasks.delete(idKey);
+        if (inFlightAssignTasks.size === 0 && pendingReloadAfterTasks) {
+            pendingReloadAfterTasks = false;
+            setTimeout(() => location.reload(), 450);
+        }
+    }
+
+    cards.forEach(card => {
+        card.classList.toggle('is-busy', isBusy);
+        card.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+
+        const existingBanner = card.querySelector('.assign-busy-banner');
+        if (isBusy) {
+            if (existingBanner) {
+                const textEl = existingBanner.querySelector('.assign-busy-text');
+                if (textEl) textEl.textContent = label;
+            } else {
+                const banner = document.createElement('div');
+                banner.className = 'assign-busy-banner';
+                banner.innerHTML = `<span class="assign-busy-spinner" aria-hidden="true"></span><span class="assign-busy-text"></span>`;
+                banner.querySelector('.assign-busy-text').textContent = label;
+                const host = card.querySelector('.d1-title-wrap') || card.querySelector('.m4-title-group') || card.querySelector('.d1-body') || card;
+                host.appendChild(banner);
+            }
+        } else if (existingBanner) {
+            existingBanner.remove();
+        }
+    });
+}
+
+function updateAssignTabCounts() {
+    const activeCount = document.querySelectorAll('#desktopAssignList .d1-card[data-tab="active"]').length;
+    const archivedCount = document.querySelectorAll('#desktopAssignList .d1-card[data-tab="archived"]').length;
+    const activeEl = document.getElementById('activeTabCount');
+    const archivedEl = document.getElementById('archivedTabCount');
+    if (activeEl) activeEl.textContent = String(activeCount);
+    if (archivedEl) archivedEl.textContent = String(archivedCount);
+}
+
+function transitionAssignCardState(assignId, targetTab) {
+    const idKey = String(assignId);
+    const isArchived = (targetTab === 'archived');
+    const cards = document.querySelectorAll(`.d1-card[data-assign-id="${idKey}"], .m4-card[data-assign-id="${idKey}"]`);
+
+    cards.forEach(card => {
+        card.dataset.tab = targetTab;
+        card.classList.toggle('is-archived', isArchived);
+
+        // 메뉴 버튼 전환 (보관하기 <-> 진행 중으로 복원)
+        const menuItems = card.querySelectorAll('.d1-more-menu button.d1-menu-item:not(.is-danger)');
+        menuItems.forEach(btn => {
+            if (isArchived) {
+                btn.textContent = '진행 중으로 복원';
+                btn.setAttribute('onclick', `closeAllAssignMenus(); restoreData(${idKey})`);
+            } else {
+                btn.textContent = '보관하기';
+                btn.setAttribute('onclick', `closeAllAssignMenus(); closeAssignment(${idKey})`);
+            }
+        });
+
+        // 상태 뱃지 갱신
+        const statusHost = card.querySelector('.d1-st-top') || card.querySelector('.m4-meta-row');
+        if (statusHost) {
+            const oldBadge = statusHost.querySelector('.d1-st-done, .d1-st-wait, .d1-st-muted');
+            if (oldBadge) {
+                const newBadge = document.createElement('span');
+                if (isArchived) {
+                    newBadge.className = 'd1-st-done';
+                    newBadge.textContent = '보관됨';
+                } else {
+                    const pending = parseInt(card.dataset.pending || '0', 10);
+                    const submitted = parseInt(card.dataset.submitted || '0', 10);
+                    if (submitted === 0) {
+                        newBadge.className = 'd1-st-muted';
+                        newBadge.textContent = '제출 전';
+                    } else if (pending > 0) {
+                        newBadge.className = 'd1-st-wait';
+                        newBadge.innerHTML = `검수 대기 <span id="pending-count-${idKey}">${pending}</span>`;
+                    } else {
+                        newBadge.className = 'd1-st-muted';
+                        newBadge.innerHTML = `대기 <span id="pending-count-${idKey}">0</span>`;
+                    }
+                }
+                oldBadge.replaceWith(newBadge);
+            }
+        }
+
+        // 수집 캡슐 비활성/활성 토글
+        const capsule = card.querySelector('.d1-capsule');
+        if (capsule) {
+            capsule.classList.toggle('is-disabled', isArchived);
+            if (isArchived) {
+                capsule.innerHTML = `<span class="d1-seg is-dis">PDF</span><span class="d1-sep"></span><span class="d1-seg is-dis">촬영</span><span class="d1-sep"></span><span class="d1-seg is-dis">QR</span>`;
+            } else {
+                capsule.innerHTML = `<a href="/views/input/pdf.php?assign_id=${idKey}" class="d1-seg" onclick="return handleDemoRestrictedLink(event, 'PDF 일괄 등록')">PDF</a><span class="d1-sep"></span><a href="/views/input/bulk.php?assign_id=${idKey}" class="d1-seg" onclick="return handleBulkCaptureClick(event, ${idKey})">촬영</a>`;
+            }
+        }
+
+        // 채점 검수 링크 비활성/활성 토글
+        if (isArchived) {
+            const reviewLink = card.querySelector('a[href*="/views/grading/review.php"]');
+            if (reviewLink) {
+                const disSpan = document.createElement('span');
+                disSpan.className = reviewLink.classList.contains('m4-btn-flex') ? 'd1-pill is-dis m4-btn-flex' : 'd1-pill is-dis';
+                disSpan.textContent = '채점 검수';
+                reviewLink.replaceWith(disSpan);
+            }
+        } else {
+            const firstDis = card.querySelector('.d1-stage-box:nth-of-type(2) .d1-pill.is-dis, .m4-action-pair .d1-pill.is-dis');
+            if (firstDis) {
+                const a = document.createElement('a');
+                a.href = `/views/grading/review.php?assign_id=${idKey}`;
+                a.className = firstDis.classList.contains('m4-btn-flex') ? 'd1-pill is-soft m4-btn-flex' : 'd1-pill is-soft';
+                a.textContent = '채점 검수';
+                firstDis.replaceWith(a);
+            }
+        }
+    });
+
+    updateAssignTabCounts();
+    applyAssignListView();
+}
+
+function removeAssignCard(assignId) {
+    const idKey = String(assignId);
+    document.querySelectorAll(`.d1-card[data-assign-id="${idKey}"], .m4-card[data-assign-id="${idKey}"]`).forEach(el => el.remove());
+    updateAssignTabCounts();
+    applyAssignListView();
+}
+
 function showTaskLoadingOverlay(title, descList) {
     const existing = document.getElementById('taskLoadingOverlay');
     if (existing) existing.remove();
 
     const overlay = document.createElement('div');
     overlay.id = 'taskLoadingOverlay';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(15,23,42,0.75);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.75);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
 
     const descHtml = descList.map((item, idx) => `
         <div id="loadingStep_${idx}" style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#94a3b8;">
@@ -636,6 +862,7 @@ function showTaskLoadingOverlay(title, descList) {
             @keyframes spinOverlay { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         </style>
     `;
+    document.body.appendChild(overlay);
 }
 
 function hideTaskLoadingOverlay() {
@@ -645,14 +872,12 @@ function hideTaskLoadingOverlay() {
 
 function closeAssignment(assignId) {
     if (blockDemoAction('결과 마감')) return;
-    const msg = "정말로 이 평가를 마감하시겠습니까?\n\n마감 시 모든 채점 결과가 구글 시트로 백업되며, 서버에 저장된 채점 데이터와 이미지 원본은 보안을 위해 완전 파기됩니다.";
+    if (inFlightAssignTasks.has(String(assignId))) return;
+    const msg = "정말로 이 평가를 보관하시겠습니까?\n\n보관 시 모든 채점 결과가 구글 시트로 백업되며, 서버에 저장된 채점 데이터와 이미지 원본은 보안을 위해 완전 파기됩니다.";
     if (!confirm(msg)) return;
 
-    showTaskLoadingOverlay("평가 결과 마감 및 보안 백업", [
-        "구글 드라이브 비식별 가명 파일 초고속 병렬 백업",
-        "구글 시트 문항 점수 및 원본 하이퍼링크 기록",
-        "서버 로컬 원본 및 크롭 이미지 안전 파기 (Zero-PII)"
-    ]);
+    setAssignCardBusy(assignId, true, '보관 및 백업 진행 중...');
+    showToast('보관 및 구글 드라이브 백업을 시작했습니다. 다른 작업은 계속하실 수 있습니다.');
 
     fetch('/api/google/sync_sheet.php', {
         method: 'POST',
@@ -661,30 +886,114 @@ function closeAssignment(assignId) {
     })
     .then(res => res.json())
     .then(data => {
-        hideTaskLoadingOverlay();
+        setAssignCardBusy(assignId, false);
         if (data.success) {
-            alert("✅ " + (data.message || "마감 처리가 완료되었습니다."));
-            location.reload();
+            transitionAssignCardState(assignId, 'archived');
+            showToast(data.message || '보관함으로 이동되었습니다.');
         } else {
-            alert("❌ 마감 오류: " + (data.message || data.error || "알 수 없는 오류가 발생했습니다."));
+            alert('❌ 마감 오류: ' + (data.message || data.error || '알 수 없는 오류가 발생했습니다.'));
         }
     })
     .catch(err => {
-        hideTaskLoadingOverlay();
+        setAssignCardBusy(assignId, false);
         console.error(err);
-        alert("서버와 통신하는 중 오류가 발생했습니다.");
+        alert('서버와 통신하는 중 오류가 발생했습니다.');
     });
+}
+
+function showMissingImageRestoreModal(assignId, missingList, unmatchedList) {
+    const existing = document.getElementById('missingRestoreModal');
+    if (existing) existing.remove();
+
+    const listHtml = missingList.map(m => {
+        const pagesText = Array.isArray(m.missing_pages) && m.missing_pages.length > 0
+            ? `${m.missing_pages.join(', ')}쪽 누락`
+            : '원본 누락';
+        return `<li style="margin:4px 0;"><b>${escapeHtml(m.name)}</b> <span style="color:var(--text-muted); font-size:0.84rem;">(${escapeHtml(pagesText)})</span></li>`;
+    }).join('');
+
+    const unmatchedHtml = Array.isArray(unmatchedList) && unmatchedList.length > 0
+        ? `<div style="margin-top:10px; padding:8px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:0.82rem; color:#991b1b;">
+             학급 명단과 일치하지 않아 건너뛴 학생: ${unmatchedList.map(escapeHtml).join(', ')}
+           </div>`
+        : '';
+
+    const modal = document.createElement('div');
+    modal.id = 'missingRestoreModal';
+    modal.className = 'modal';
+    modal.style.display = 'flex';
+    modal.innerHTML = `
+        <div class="modal-content" style="max-width:480px; text-align:left;">
+            <h3 style="margin:0 0 8px; font-size:1.1rem;">진행 중으로 복원됨 · 원본 이미지 일부 누락</h3>
+            <p style="margin:0 0 10px; font-size:0.88rem; color:var(--text-muted); line-height:1.5;">
+                아래 학생의 구글 드라이브 원본 이미지가 없어 크롭을 복원하지 못했습니다.<br>
+                기존 시트 채점 기록(점수·정오답)은 <b>우선 유지</b>되어 검수판·정오표·역인쇄에서 바로 사용할 수 있으며, 시험지를 다시 입력해 덮어쓸 수도 있습니다.
+            </p>
+            <ul style="margin:0 0 12px; padding-left:20px; max-height:150px; overflow-y:auto; font-size:0.9rem; background:var(--gray-50); border:1px solid var(--border); border-radius:8px; padding-top:8px; padding-bottom:8px;">
+                ${listHtml}
+            </ul>
+            ${unmatchedHtml}
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:10px 12px; font-size:0.82rem; color:#92400e; margin-bottom:14px; line-height:1.45;">
+                <b>주의:</b> 아래 <b>[기록 비우고 미제출 처리]</b>를 선택한 뒤 시험지를 다시 입력하지 않고 평가를 다시 보관하면, 해당 학생의 기존 시트 채점 기록까지 사라집니다.
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+                <button type="button" id="btnDropMissingRecords" class="btn btn-sm" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-weight:700;">기록 비우고 미제출 처리</button>
+                <button type="button" id="btnKeepMissingRecords" class="btn btn-sm btn-primary" style="font-weight:700;">기존 기록 유지 (확인)</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    const closeSelf = () => modal.remove();
+    modal.querySelector('#btnKeepMissingRecords').onclick = closeSelf;
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeSelf();
+    });
+
+    const dropBtn = modal.querySelector('#btnDropMissingRecords');
+    dropBtn.onclick = () => {
+        const studentIds = missingList.map(m => parseInt(m.student_id, 10)).filter(id => id > 0);
+        if (studentIds.length === 0) {
+            closeSelf();
+            return;
+        }
+        dropBtn.disabled = true;
+        dropBtn.textContent = '기록 비우는 중...';
+
+        fetch('/api/google/restore_sheet.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                assign_id: assignId,
+                mode: 'drop_missing',
+                student_ids: studentIds
+            })
+        })
+        .then(res => res.json())
+        .then(res => {
+            closeSelf();
+            if (res.success) {
+                showToast(res.message || '누락 학생 기록을 비웠습니다.');
+                safeReloadIfIdle('누락 학생 기록을 비웠습니다. 진행 중인 작업 완료 후 자동 갱신됩니다.');
+            } else {
+                alert('❌ 기록 삭제 실패: ' + (res.error || res.message || '오류가 발생했습니다.'));
+            }
+        })
+        .catch(() => {
+            dropBtn.disabled = false;
+            dropBtn.textContent = '기록 비우고 미제출 처리';
+            alert('서버 통신 중 오류가 발생했습니다.');
+        });
+    };
 }
 
 function restoreData(assignId) {
     if (blockDemoAction('평가 데이터 복원')) return;
+    if (inFlightAssignTasks.has(String(assignId))) return;
     if (!confirm("구글 드라이브와 시트에서 데이터를 복원하시겠습니까?")) return;
 
-    showTaskLoadingOverlay("평가 데이터 복원", [
-        "구글 시트 채점 데이터 분석",
-        "구글 드라이브 원본 시험지 다운로드",
-        "문항별 크롭 이미지 정밀 재구성"
-    ]);
+    setAssignCardBusy(assignId, true, '구글 드라이브에서 복원 중...');
+    showToast('평가 데이터 복원을 시작했습니다. 다른 작업은 계속하실 수 있습니다.');
 
     fetch('/api/google/restore_sheet.php', {
         method: 'POST',
@@ -693,18 +1002,26 @@ function restoreData(assignId) {
     })
         .then(res => res.json())
         .then(data => {
-            hideTaskLoadingOverlay();
+            setAssignCardBusy(assignId, false);
             if (data.success) {
-                alert("✅ " + data.message);
-                location.reload();
+                transitionAssignCardState(assignId, 'active');
+                const missingList = Array.isArray(data.missing_image_students) ? data.missing_image_students : [];
+                const unmatchedList = Array.isArray(data.unmatched_students) ? data.unmatched_students : [];
+                if (missingList.length > 0) {
+                    showMissingImageRestoreModal(assignId, missingList, unmatchedList);
+                } else if (unmatchedList.length > 0) {
+                    alert('⚠️ 진행 중으로 복원되었으나 학급 명단과 일치하지 않는 학생이 있습니다: ' + unmatchedList.join(', '));
+                } else {
+                    showToast(data.message || '진행 중 목록으로 복원되었습니다.');
+                }
             } else {
-                alert("❌ 복원 오류: " + data.error);
+                alert('❌ 복원 오류: ' + (data.error || data.message || '알 수 없는 오류가 발생했습니다.'));
             }
         })
         .catch(err => {
-            hideTaskLoadingOverlay();
+            setAssignCardBusy(assignId, false);
             console.error(err);
-            alert("서버 통신 중 오류가 발생했습니다.");
+            alert('서버 통신 중 오류가 발생했습니다.');
         });
 }
 
@@ -1024,7 +1341,7 @@ function saveStudentRoster() {
         if (data.success) {
             showToast('✅ ' + (data.message || '학생 명단이 성공적으로 저장되었습니다.'));
             closeModal('studentRosterModal');
-            setTimeout(() => location.reload(), 800);
+            setTimeout(() => safeReloadIfIdle('학생 명단이 저장되었습니다. 진행 중인 보관 작업이 끝나면 자동 갱신됩니다.'), 800);
         } else {
             alert('❌ 저장 실패: ' + (data.error || data.message || '오류가 발생했습니다.'));
             saveBtn.disabled = false;
@@ -1217,5 +1534,258 @@ function openClassQrPopup(classId) {
     const top = Math.round((screen.height - height) / 2);
     window.open(url, `ClassQR_Popup_${classId}`, `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=no`);
 }
+
+// =========================================================================
+// 대시보드 평가 목록 탭 / 반 필터 / 반별 묶기(접기·펼치기) / ⋮ 메뉴 / 성취도 분석
+// =========================================================================
+const assignUiState = {
+    tab: 'active',
+    classId: 'all',
+    grouped: localStorage.getItem('ssgs_assign_grouped') === '1',
+    collapsed: JSON.parse(localStorage.getItem('ssgs_assign_collapsed') || '{}')
+};
+
+function setAssignTab(tabKey, btnEl) {
+    assignUiState.tab = tabKey;
+    document.querySelectorAll('.assign-tab-pill').forEach(b => b.classList.toggle('active', b === btnEl || b.dataset.assignTab === tabKey));
+    applyAssignListView();
+}
+
+function setAssignClassFilter(classId, btnEl) {
+    assignUiState.classId = String(classId);
+    document.querySelectorAll('.assign-filter-chip').forEach(b => b.classList.toggle('active', b === btnEl || b.dataset.classId === String(classId)));
+    applyAssignListView();
+}
+
+function toggleAssignGroupByClass() {
+    assignUiState.grouped = !assignUiState.grouped;
+    localStorage.setItem('ssgs_assign_grouped', assignUiState.grouped ? '1' : '0');
+    const sw = document.getElementById('assignGroupSwitch');
+    if (sw) {
+        sw.classList.toggle('on', assignUiState.grouped);
+        sw.setAttribute('aria-pressed', assignUiState.grouped ? 'true' : 'false');
+    }
+    applyAssignListView();
+}
+
+function toggleAssignSection(classId) {
+    assignUiState.collapsed[classId] = !assignUiState.collapsed[classId];
+    localStorage.setItem('ssgs_assign_collapsed', JSON.stringify(assignUiState.collapsed));
+    applyAssignListView();
+}
+
+function applyAssignListView() {
+    renderContainerAssignList('desktopAssignList', '.d1-card', 'desktopAssignEmptyFiltered');
+    renderContainerAssignList('mobileAssignList', '.m4-card', 'mobileAssignEmptyFiltered');
+}
+
+function renderContainerAssignList(containerId, cardSelector, emptyId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    container.querySelectorAll('.assign-sec-head').forEach(el => el.remove());
+
+    const cards = Array.from(container.querySelectorAll(cardSelector));
+    const visibleCards = [];
+    cards.forEach(card => {
+        const matchTab = card.dataset.tab === assignUiState.tab;
+        const matchCls = assignUiState.classId === 'all' || card.dataset.classId === assignUiState.classId;
+        if (matchTab && matchCls) {
+            visibleCards.push(card);
+            card.style.display = '';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+
+    const emptyEl = document.getElementById(emptyId);
+    if (emptyEl) {
+        emptyEl.style.display = visibleCards.length === 0 ? 'block' : 'none';
+    }
+    if (!assignUiState.grouped || visibleCards.length === 0) {
+        return;
+    }
+
+    const groups = new Map();
+    visibleCards.forEach(card => {
+        const cid = card.dataset.classId || '0';
+        if (!groups.has(cid)) {
+            groups.set(cid, { className: card.dataset.className || '학급', items: [] });
+        }
+        groups.get(cid).items.push(card);
+    });
+
+    groups.forEach((grp, cid) => {
+        const isCol = !!assignUiState.collapsed[cid];
+        const totalWait = grp.items.reduce((sum, el) => sum + (parseInt(el.dataset.pending || '0', 10) || 0), 0);
+
+        const secBtn = document.createElement('button');
+        secBtn.type = 'button';
+        secBtn.className = 'assign-sec-head';
+        secBtn.onclick = () => toggleAssignSection(cid);
+        secBtn.innerHTML = `
+            <span class="assign-sec-left">
+                <span>${isCol ? '▸' : '▾'}</span>
+                <span>${escapeHtml(grp.className)}</span>
+                <span style="font-weight:700; color:var(--text-muted);">· ${grp.items.length}건</span>
+            </span>
+            <span class="assign-sec-meta">${totalWait > 0 ? `검수 대기 ${totalWait}명 · ` : ''}${isCol ? '펼치기' : '접기'}</span>
+        `;
+        container.appendChild(secBtn);
+
+        grp.items.forEach(card => {
+            card.style.display = isCol ? 'none' : '';
+            container.appendChild(card);
+        });
+    });
+}
+
+function toggleAssignMoreMenu(event, menuId) {
+    event.stopPropagation();
+    const target = document.getElementById(menuId);
+    if (!target) return;
+    const willOpen = !target.classList.contains('open');
+    closeAllAssignMenus();
+    if (willOpen) target.classList.add('open');
+}
+
+function closeAllAssignMenus() {
+    document.querySelectorAll('.d1-more-menu.open').forEach(m => m.classList.remove('open'));
+}
+document.addEventListener('click', closeAllAssignMenus);
+
+function syncAnswerPubTags(assignId, isChecked) {
+    const deskTag = document.getElementById(`pub-tag-${assignId}`);
+    const mobTag = document.getElementById(`pub-tag-mobile-${assignId}`);
+    if (deskTag) deskTag.style.display = isChecked ? 'inline-flex' : 'none';
+    if (mobTag) mobTag.style.display = isChecked ? 'inline-flex' : 'none';
+}
+
+// 기존 toggleDashboardAnswer 확장: 조건부 '모범답안 공개 중' 태그도 함께 동기화
+const _origToggleDashboardAnswer = toggleDashboardAnswer;
+toggleDashboardAnswer = function(assignId, checkboxEl) {
+    _origToggleDashboardAnswer(assignId, checkboxEl);
+    if (!IS_DEMO_MODE) {
+        syncAnswerPubTags(assignId, checkboxEl.checked);
+    }
+};
+
+function deleteAssignment(assignId, title) {
+    if (blockDemoAction('평가 삭제')) return;
+    if (inFlightAssignTasks.has(String(assignId))) return;
+    if (!confirm(`'${title}' 평가를 삭제하시겠습니까?\n\n수집된 채점 결과와 서버 임시 이미지가 함께 삭제되며 되돌릴 수 없습니다.`)) {
+        return;
+    }
+
+    setAssignCardBusy(assignId, true, '평가 삭제 중...');
+
+    fetch('/api/templates/delete_assignment.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assign_id: assignId })
+    })
+    .then(res => res.json())
+    .then(data => {
+        setAssignCardBusy(assignId, false);
+        if (data.success) {
+            removeAssignCard(assignId);
+            showToast('🗑️ ' + (data.message || '평가가 삭제되었습니다.'));
+        } else {
+            alert('❌ 삭제 실패: ' + (data.error || '오류가 발생했습니다.'));
+        }
+    })
+    .catch(() => {
+        setAssignCardBusy(assignId, false);
+        alert('서버 통신 오류가 발생했습니다.');
+    });
+}
+
+function openResultAnalysisModal(assignId, title, className) {
+    const titleEl = document.getElementById('analysisModalTitle');
+    const subEl = document.getElementById('analysisModalSub');
+    const sumEl = document.getElementById('analysisSummaryCards');
+    const bodyEl = document.getElementById('analysisBody');
+
+    if (titleEl) titleEl.textContent = `${title} · 채점 결과`;
+    if (subEl) subEl.textContent = className || '';
+    if (sumEl) sumEl.innerHTML = '';
+    if (bodyEl) bodyEl.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-muted);">채점 결과를 불러오는 중...</div>';
+
+    if (typeof openModal === 'function') {
+        openModal('resultAnalysisModal');
+    } else {
+        document.getElementById('resultAnalysisModal').style.display = 'flex';
+    }
+
+    fetch(`/api/grading/get_results.php?assign_id=${assignId}`)
+        .then(res => res.json())
+        .then(rows => {
+            if (!Array.isArray(rows) || rows.length === 0) {
+                if (bodyEl) bodyEl.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-muted);">아직 제출된 채점 결과가 없습니다.</div>';
+                return;
+            }
+            const scores = rows.map(r => parseFloat(r.total_score || 0));
+            const avg = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
+            const maxS = Math.max(...scores).toFixed(1);
+            const minS = Math.min(...scores).toFixed(1);
+            const reviewedCnt = rows.filter(r => parseInt(r.is_reviewed || 0, 10) === 1).length;
+
+            if (sumEl) {
+                sumEl.innerHTML = `
+                    <div class="analysis-stat-box"><small>제출 인원</small><strong>${rows.length}명</strong></div>
+                    <div class="analysis-stat-box"><small>학급 평균</small><strong>${avg}점</strong></div>
+                    <div class="analysis-stat-box"><small>최고 / 최저</small><strong>${maxS} / ${minS}</strong></div>
+                    <div class="analysis-stat-box"><small>검수 완료</small><strong>${reviewedCnt} / ${rows.length}</strong></div>
+                `;
+            }
+
+            // 문항별 정답률 집계 (raw_results SSOT 키: display_num/item_id/id + status=1)
+            const qStats = new Map();
+            rows.forEach(r => {
+                const raw = r.raw_results;
+                const items = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
+                items.forEach(it => {
+                    if (!it) return;
+                    const key = String(it.display_num || it.item_id || it.id || it.q_num || '').trim();
+                    if (!key) return;
+                    if (!qStats.has(key)) qStats.set(key, { ok: 0, tot: 0 });
+                    const st = qStats.get(key);
+                    st.tot++;
+                    const stCode = (it.status !== undefined && it.status !== null) ? parseInt(it.status, 10) : NaN;
+                    const isOk = (stCode === 1) || (parseInt(it.is_correct || 0, 10) === 1);
+                    if (isOk) {
+                        st.ok++;
+                    }
+                });
+            });
+
+            let html = '<h4 style="margin:6px 0 8px; font-size:0.88rem; color:#4a3520;">문항별 정답률</h4>';
+            if (qStats.size === 0) {
+                html += '<p style="color:var(--text-muted); font-size:0.82rem;">문항 세부 데이터가 아직 없습니다.</p>';
+            } else {
+                html += '<table class="analysis-table"><thead><tr><th>문항</th><th>정답률</th><th>정답 인원</th></tr></thead><tbody>';
+                Array.from(qStats.entries()).sort((a, b) => String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true })).forEach(([qNum, st]) => {
+                    const rate = st.tot > 0 ? Math.round((st.ok / st.tot) * 100) : 0;
+                    html += `<tr><td><b>${escapeHtml(qNum)}번</b></td><td><div style="display:flex;align-items:center;gap:8px;"><div class="d1-p-track" style="width:120px;"><div class="d1-p-fill" style="width:${rate}%"></div></div><b>${rate}%</b></div></td><td>${st.ok} / ${st.tot}명</td></tr>`;
+                });
+                html += '</tbody></table>';
+            }
+            html += `<div style="margin-top:12px; text-align:right;"><a href="/views/grading/review.php?assign_id=${assignId}" class="btn btn-sm btn-primary" style="text-decoration:none;">채점 검수판에서 자세히 보기 ▶</a></div>`;
+            if (bodyEl) bodyEl.innerHTML = html;
+        })
+        .catch(() => {
+            if (bodyEl) bodyEl.innerHTML = '<div style="text-align:center; padding:30px; color:#c0392b;">채점 결과를 불러오는 중 오류가 발생했습니다.</div>';
+        });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const sw = document.getElementById('assignGroupSwitch');
+    if (sw && assignUiState.grouped) {
+        sw.classList.add('on');
+        sw.setAttribute('aria-pressed', 'true');
+    }
+    applyAssignListView();
+});
+
 
 
