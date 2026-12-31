@@ -1700,6 +1700,19 @@ function deleteAssignment(assignId, title) {
     });
 }
 
+function toggleAnalysisSubRows(parentKey) {
+    const subRows = document.querySelectorAll(`#analysisBody .analysis-sub-row[data-parent="${CSS.escape(parentKey)}"]`);
+    if (!subRows.length) return;
+    const isHidden = subRows[0].style.display === 'none';
+    subRows.forEach(tr => {
+        tr.style.display = isHidden ? '' : 'none';
+    });
+    const icon = document.getElementById(`analysis-icon-${parentKey}`);
+    if (icon) {
+        icon.textContent = isHidden ? '▾' : '▸';
+    }
+}
+
 function openResultAnalysisModal(assignId, title, className) {
     const titleEl = document.getElementById('analysisModalTitle');
     const subEl = document.getElementById('analysisModalSub');
@@ -1739,35 +1752,92 @@ function openResultAnalysisModal(assignId, title, className) {
                 `;
             }
 
-            // 문항별 정답률 집계 (raw_results SSOT 키: display_num/item_id/id + status=1)
+            // 문항별 정답률 집계 (부모 문항 기준 묶기 + 소문항은 클릭 시 펼치기)
             const qStats = new Map();
             rows.forEach(r => {
                 const raw = r.raw_results;
                 const items = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
+                const studentParents = new Map();
+
                 items.forEach(it => {
                     if (!it) return;
                     const key = String(it.display_num || it.item_id || it.id || it.q_num || '').trim();
                     if (!key) return;
-                    if (!qStats.has(key)) qStats.set(key, { ok: 0, tot: 0 });
-                    const st = qStats.get(key);
-                    st.tot++;
+                    const subMatch = key.match(/^(\d+)-(.+)$/);
+                    const parentKey = subMatch ? subMatch[1] : key;
+                    const subKey = subMatch ? key : null;
+
                     const stCode = (it.status !== undefined && it.status !== null) ? parseInt(it.status, 10) : NaN;
                     const isOk = (stCode === 1) || (parseInt(it.is_correct || 0, 10) === 1);
-                    if (isOk) {
-                        st.ok++;
+
+                    if (!studentParents.has(parentKey)) {
+                        studentParents.set(parentKey, { allOk: true, count: 0 });
+                    }
+                    const sp = studentParents.get(parentKey);
+                    sp.count++;
+                    if (!isOk) sp.allOk = false;
+
+                    if (subKey) {
+                        if (!qStats.has(parentKey)) {
+                            qStats.set(parentKey, { ok: 0, tot: 0, subs: new Map() });
+                        }
+                        const pStat = qStats.get(parentKey);
+                        if (!pStat.subs.has(subKey)) {
+                            pStat.subs.set(subKey, { ok: 0, tot: 0 });
+                        }
+                        const sStat = pStat.subs.get(subKey);
+                        sStat.tot++;
+                        if (isOk) sStat.ok++;
+                    }
+                });
+
+                studentParents.forEach((sp, parentKey) => {
+                    if (!qStats.has(parentKey)) {
+                        qStats.set(parentKey, { ok: 0, tot: 0, subs: new Map() });
+                    }
+                    const pStat = qStats.get(parentKey);
+                    pStat.tot++;
+                    if (sp.count > 0 && sp.allOk) {
+                        pStat.ok++;
                     }
                 });
             });
 
-            let html = '<h4 style="margin:6px 0 8px; font-size:0.88rem; color:#4a3520;">문항별 정답률</h4>';
+            let html = '<h4 style="margin:6px 0 8px; font-size:0.88rem; color:#4a3520;">문항별 정답률 <small style="font-weight:600; color:var(--text-muted);">(소문항은 클릭해 펼치기)</small></h4>';
             if (qStats.size === 0) {
                 html += '<p style="color:var(--text-muted); font-size:0.82rem;">문항 세부 데이터가 아직 없습니다.</p>';
             } else {
                 html += '<table class="analysis-table"><thead><tr><th>문항</th><th>정답률</th><th>정답 인원</th></tr></thead><tbody>';
-                Array.from(qStats.entries()).sort((a, b) => String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true })).forEach(([qNum, st]) => {
-                    const rate = st.tot > 0 ? Math.round((st.ok / st.tot) * 100) : 0;
-                    html += `<tr><td><b>${escapeHtml(qNum)}번</b></td><td><div style="display:flex;align-items:center;gap:8px;"><div class="d1-p-track" style="width:120px;"><div class="d1-p-fill" style="width:${rate}%"></div></div><b>${rate}%</b></div></td><td>${st.ok} / ${st.tot}명</td></tr>`;
-                });
+                Array.from(qStats.entries())
+                    .sort((a, b) => String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true }))
+                    .forEach(([parentKey, st]) => {
+                        const rate = st.tot > 0 ? Math.round((st.ok / st.tot) * 100) : 0;
+                        const hasSubs = st.subs.size > 0;
+                        const safeParent = escapeHtml(parentKey);
+                        if (hasSubs) {
+                            html += `<tr class="analysis-parent-row is-expandable" data-parent-key="${safeParent}" onclick="toggleAnalysisSubRows('${safeParent}')">
+                                <td><span class="analysis-expand-icon" id="analysis-icon-${safeParent}">▸</span><b>${safeParent}번</b><span class="analysis-sub-count">(소문항 ${st.subs.size})</span></td>
+                                <td><div style="display:flex;align-items:center;gap:8px;"><div class="d1-p-track" style="width:120px;"><div class="d1-p-fill" style="width:${rate}%"></div></div><b>${rate}%</b></div></td>
+                                <td>${st.ok} / ${st.tot}명</td>
+                            </tr>`;
+                            Array.from(st.subs.entries())
+                                .sort((a, b) => String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true }))
+                                .forEach(([subKey, sStat]) => {
+                                    const sRate = sStat.tot > 0 ? Math.round((sStat.ok / sStat.tot) * 100) : 0;
+                                    html += `<tr class="analysis-sub-row" data-parent="${safeParent}" style="display:none;">
+                                        <td><span class="analysis-sub-label">↳ ${escapeHtml(subKey)}번</span></td>
+                                        <td><div style="display:flex;align-items:center;gap:8px;"><div class="d1-p-track" style="width:120px;"><div class="d1-p-fill" style="width:${sRate}%"></div></div><span>${sRate}%</span></div></td>
+                                        <td>${sStat.ok} / ${sStat.tot}명</td>
+                                    </tr>`;
+                                });
+                        } else {
+                            html += `<tr class="analysis-parent-row">
+                                <td><b>${safeParent}번</b></td>
+                                <td><div style="display:flex;align-items:center;gap:8px;"><div class="d1-p-track" style="width:120px;"><div class="d1-p-fill" style="width:${rate}%"></div></div><b>${rate}%</b></div></td>
+                                <td>${st.ok} / ${st.tot}명</td>
+                            </tr>`;
+                        }
+                    });
                 html += '</tbody></table>';
             }
             html += `<div style="margin-top:12px; text-align:right;"><a href="/views/grading/review.php?assign_id=${assignId}" class="btn btn-sm btn-primary" style="text-decoration:none;">채점 검수판에서 자세히 보기 ▶</a></div>`;

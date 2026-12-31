@@ -46,6 +46,10 @@
 
 * { box-sizing: border-box; }
 
+html {
+    scrollbar-gutter: stable;
+}
+
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
     background-color: var(--bg);
@@ -2444,6 +2448,36 @@ table.dashboard-table th {
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
+}
+
+/* 성취도 분석 모달 부모 문항 / 세부 소문항 아코디언 */
+.analysis-parent-row.is-expandable {
+    cursor: pointer;
+}
+.analysis-parent-row.is-expandable:hover td {
+    background: var(--gray-50);
+}
+.analysis-expand-icon {
+    display: inline-block;
+    width: 14px;
+    color: var(--primary-strong);
+    font-size: 0.78rem;
+}
+.analysis-sub-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-left: 4px;
+}
+.analysis-sub-row td {
+    background: var(--gray-50);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+.analysis-sub-label {
+    padding-left: 18px;
+    font-weight: 700;
+    color: var(--text);
 }
 
 
