@@ -266,83 +266,102 @@ function uploadDriveFilesParallel($accessToken, array $fileQueue, $batchSize = 6
     if (empty($fileQueue)) return [];
 
     $results = [];
-    $chunks = array_chunk($fileQueue, $batchSize);
+    $pendingQueue = array_values($fileQueue);
+    $maxRetries = 2;
 
-    foreach ($chunks as $chunk) {
-        $mh = curl_multi_init();
-        $curlHandles = [];
+    for ($attempt = 0; $attempt <= $maxRetries && !empty($pendingQueue); $attempt++) {
+        if ($attempt > 0) {
+            // 동시 보관 시 Google Drive API 일시적 속도 제한/타임아웃 회피용 짧은 대기 (1.2s → 2.0s)
+            usleep($attempt === 1 ? 1200000 : 2000000);
+        }
 
-        foreach ($chunk as $item) {
-            $key      = $item['key'];
-            $filePath = $item['path'];
-            $fileName = $item['name'];
-            $parentId = $item['parentId'];
+        $nextFailed = [];
+        $chunks = array_chunk($pendingQueue, $batchSize);
 
-            if (!file_exists($filePath)) {
-                $results[$key] = null;
+        foreach ($chunks as $chunk) {
+            $mh = curl_multi_init();
+            $curlHandles = [];
+            $chunkByKey = [];
+
+            foreach ($chunk as $item) {
+                $key      = $item['key'];
+                $filePath = $item['path'];
+                $fileName = $item['name'];
+                $parentId = $item['parentId'];
+
+                if (!file_exists($filePath)) {
+                    $results[$key] = null;
+                    continue;
+                }
+
+                $boundary = '-------' . md5((string)(microtime(true) . '_' . $key));
+                $url = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+
+                $metadata = json_encode([
+                    'name'    => (string)$fileName,
+                    'parents' => [$parentId]
+                ]);
+
+                $fileData = file_get_contents($filePath);
+                $mimeType = mime_content_type($filePath) ?: 'image/jpeg';
+
+                $body = "--{$boundary}\r\n";
+                $body .= "Content-Type: application/json; charset=UTF-8\r\n\r\n";
+                $body .= "{$metadata}\r\n";
+                $body .= "--{$boundary}\r\n";
+                $body .= "Content-Type: {$mimeType}\r\n\r\n";
+                $body .= "{$fileData}\r\n";
+                $body .= "--{$boundary}--";
+
+                $ch = curl_init($url);
+                curl_setopt_array($ch, [
+                    CURLOPT_POST           => true,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_POSTFIELDS     => $body,
+                    CURLOPT_HTTPHEADER     => [
+                        'Authorization: Bearer ' . $accessToken,
+                        'Content-Type: multipart/related; boundary=' . $boundary,
+                        'Content-Length: ' . strlen($body)
+                    ],
+                    CURLOPT_SSL_VERIFYPEER => true,
+                    CURLOPT_CONNECTTIMEOUT => 15,
+                    CURLOPT_TIMEOUT        => 60
+                ]);
+
+                curl_multi_add_handle($mh, $ch);
+                $curlHandles[$key] = $ch;
+                $chunkByKey[$key] = $item;
+            }
+
+            if (empty($curlHandles)) {
+                curl_multi_close($mh);
                 continue;
             }
 
-            $boundary = '-------' . md5((string)(microtime(true) . '_' . $key));
-            $url = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+            $running = null;
+            do {
+                $status = curl_multi_exec($mh, $running);
+                if ($running) {
+                    curl_multi_select($mh, 0.1);
+                }
+            } while ($running > 0 && $status === CURLM_OK);
 
-            $metadata = json_encode([
-                'name'    => (string)$fileName,
-                'parents' => [$parentId]
-            ]);
-
-            $fileData = file_get_contents($filePath);
-            $mimeType = mime_content_type($filePath) ?: 'image/jpeg';
-
-            $body = "--{$boundary}\r\n";
-            $body .= "Content-Type: application/json; charset=UTF-8\r\n\r\n";
-            $body .= "{$metadata}\r\n";
-            $body .= "--{$boundary}\r\n";
-            $body .= "Content-Type: {$mimeType}\r\n\r\n";
-            $body .= "{$fileData}\r\n";
-            $body .= "--{$boundary}--";
-
-            $ch = curl_init($url);
-            curl_setopt_array($ch, [
-                CURLOPT_POST           => true,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POSTFIELDS     => $body,
-                CURLOPT_HTTPHEADER     => [
-                    'Authorization: Bearer ' . $accessToken,
-                    'Content-Type: multipart/related; boundary=' . $boundary,
-                    'Content-Length: ' . strlen($body)
-                ],
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_CONNECTTIMEOUT => 15,
-                CURLOPT_TIMEOUT        => 60
-            ]);
-
-            curl_multi_add_handle($mh, $ch);
-            $curlHandles[$key] = $ch;
-        }
-
-        if (empty($curlHandles)) {
-            curl_multi_close($mh);
-            continue;
-        }
-
-        $running = null;
-        do {
-            $status = curl_multi_exec($mh, $running);
-            if ($running) {
-                curl_multi_select($mh, 0.1);
+            foreach ($curlHandles as $key => $ch) {
+                $resp = curl_multi_getcontent($ch);
+                $data = json_decode($resp, true);
+                $fileId = $data['id'] ?? null;
+                $results[$key] = $fileId;
+                if (empty($fileId) && isset($chunkByKey[$key])) {
+                    $nextFailed[] = $chunkByKey[$key];
+                }
+                curl_multi_remove_handle($mh, $ch);
+                curl_close($ch);
             }
-        } while ($running > 0 && $status === CURLM_OK);
 
-        foreach ($curlHandles as $key => $ch) {
-            $resp = curl_multi_getcontent($ch);
-            $data = json_decode($resp, true);
-            $results[$key] = $data['id'] ?? null;
-            curl_multi_remove_handle($mh, $ch);
-            curl_close($ch);
+            curl_multi_close($mh);
         }
 
-        curl_multi_close($mh);
+        $pendingQueue = $nextFailed;
     }
 
     return $results;
