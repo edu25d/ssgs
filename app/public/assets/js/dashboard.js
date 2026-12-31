@@ -718,8 +718,8 @@ function setAssignCardBusy(assignId, isBusy, label = '처리 중...') {
                 banner.className = 'assign-busy-banner';
                 banner.innerHTML = `<span class="assign-busy-spinner" aria-hidden="true"></span><span class="assign-busy-text"></span>`;
                 banner.querySelector('.assign-busy-text').textContent = label;
-                const host = card.querySelector('.d1-body') || card;
-                host.insertBefore(banner, host.firstChild);
+                const host = card.querySelector('.d1-title-wrap') || card.querySelector('.m4-title-group') || card.querySelector('.d1-body') || card;
+                host.appendChild(banner);
             }
         } else if (existingBanner) {
             existingBanner.remove();

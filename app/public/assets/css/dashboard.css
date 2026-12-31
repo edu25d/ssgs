@@ -2411,15 +2411,16 @@ table.dashboard-table th {
 .assign-busy-banner {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 4px 10px;
+    gap: 6px;
+    padding: 2px 9px;
     border-radius: 999px;
     background: var(--primary-light);
     color: var(--primary-strong);
     border: 1px solid var(--primary-border);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 800;
-    margin-bottom: 6px;
+    margin: 0;
+    white-space: nowrap;
 }
 .assign-busy-spinner {
     width: 12px;
