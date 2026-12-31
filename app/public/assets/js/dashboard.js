@@ -23,11 +23,58 @@ function handleDemoRestrictedLink(event, featureName) {
 }
 
 function handleAssignSubmit(event) {
+    if (event) event.preventDefault();
     if (blockDemoAction('새 평가 배정')) {
-        if (event) event.preventDefault();
         return false;
     }
-    return true;
+
+    const form = event ? event.target : document.querySelector('form[action="/api/templates/assign.php"]');
+    if (!form) return false;
+
+    const templateId = form.querySelector('#assignTemplateSelect')?.value || '';
+    const checkedClasses = form.querySelectorAll('.class-checkbox:checked');
+    if (!templateId || checkedClasses.length === 0) {
+        alert('평가지 템플릿과 1개 이상의 학급을 선택해주세요.');
+        return false;
+    }
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.dataset.origText = submitBtn.textContent;
+        submitBtn.textContent = '배정 중...';
+    }
+
+    fetch('/api/templates/assign.php', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        body: new FormData(form)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = submitBtn.dataset.origText || '평가 시작';
+        }
+        if (data && data.success) {
+            form.reset();
+            if (typeof updateSelectLabel === 'function') updateSelectLabel();
+            if (typeof onTemplateSelectChange === 'function') onTemplateSelectChange('');
+            showToast('✅ ' + (data.message || '평가가 배정되었습니다.'));
+            safeReloadIfIdle('✅ 평가가 배정되었습니다. 진행 중인 보관 작업이 끝나면 목록이 자동 갱신됩니다.');
+        } else {
+            alert('❌ 배정 실패: ' + ((data && (data.error || data.message)) || '오류가 발생했습니다.'));
+        }
+    })
+    .catch(() => {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = submitBtn.dataset.origText || '평가 시작';
+        }
+        alert('평가 배정 중 서버 통신 오류가 발생했습니다.');
+    });
+
+    return false;
 }
 
 // --- [토스트 및 클립보드 복사] ---
@@ -220,7 +267,7 @@ function openKioskEditModal(classId, className, teacherUsername) {
 function closeKioskModal() {
     closeModal('kioskEditModal');
     if (kioskModified) {
-        location.reload();
+        safeReloadIfIdle('키오스크 설정이 저장되었습니다. 진행 중인 보관 작업이 끝나면 자동 갱신됩니다.');
     }
 }
 
@@ -461,19 +508,19 @@ async function handleCreateClassSubmit(e) {
         if (data && data.success) {
             showToast('학급이 성공적으로 생성되었습니다.');
             setTimeout(() => {
-                location.reload();
+                safeReloadIfIdle('학급이 생성되었습니다. 진행 중인 보관 작업이 끝나면 자동 갱신됩니다.');
             }, 600);
         } else {
             const errMsg = (data && (data.error || data.message))
                 ? (data.error || data.message)
                 : '학급 생성 중 오류가 발생했습니다.';
             alert(errMsg);
-            location.reload();
+            safeReloadIfIdle();
         }
     } catch (err) {
         console.error('학급 생성 에러:', err);
         alert('학급 생성 중 통신 오류가 발생했습니다. 페이지를 새로고침하여 상태를 확인해 주세요.');
-        location.reload();
+        safeReloadIfIdle();
     } finally {
         isCreatingClass = false;
         if (submitBtn) {
@@ -522,7 +569,7 @@ async function deleteClass() {
             closeModal('editClassModal');
             showToast(data.message || '학급이 삭제되었습니다.');
             setTimeout(() => {
-                location.reload();
+                safeReloadIfIdle('학급이 삭제되었습니다. 진행 중인 보관 작업이 끝나면 자동 갱신됩니다.');
             }, 400);
         } else {
             alert('삭제 오류: ' + (data.error || data.message || '알 수 없는 오류가 발생했습니다.'));
@@ -609,12 +656,38 @@ function updateSelectLabel() {
 
 // --- [카드 단위 비차단 진행 잠금 UI (보관·복원·삭제)] ---
 const inFlightAssignTasks = new Map(); // assignId -> label
+let pendingReloadAfterTasks = false;
+
+function safeReloadIfIdle(pendingNotice) {
+    if (inFlightAssignTasks.size > 0) {
+        pendingReloadAfterTasks = true;
+        if (pendingNotice) showToast(pendingNotice);
+        return false;
+    }
+    location.reload();
+    return true;
+}
 
 window.addEventListener('beforeunload', (e) => {
     if (inFlightAssignTasks.size > 0) {
         e.preventDefault();
         e.returnValue = '';
     }
+});
+
+// 보관/복원 작업 중 내부 이동 링크 클릭 시 동기적으로 새 탭 열기 (로그아웃 링크 제외)
+document.addEventListener('click', (e) => {
+    if (inFlightAssignTasks.size === 0) return;
+    if (e.defaultPrevented) return;
+    const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link) return;
+    const href = (link.getAttribute('href') || '').trim();
+    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+    if (href.includes('logout.php')) return;
+    if (link.target === '_blank') return;
+
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
 });
 
 function setAssignCardBusy(assignId, isBusy, label = '처리 중...') {
@@ -625,6 +698,10 @@ function setAssignCardBusy(assignId, isBusy, label = '처리 중...') {
         inFlightAssignTasks.set(idKey, label);
     } else {
         inFlightAssignTasks.delete(idKey);
+        if (inFlightAssignTasks.size === 0 && pendingReloadAfterTasks) {
+            pendingReloadAfterTasks = false;
+            setTimeout(() => location.reload(), 450);
+        }
     }
 
     cards.forEach(card => {
@@ -1163,7 +1240,7 @@ function saveStudentRoster() {
         if (data.success) {
             showToast('✅ ' + (data.message || '학생 명단이 성공적으로 저장되었습니다.'));
             closeModal('studentRosterModal');
-            setTimeout(() => location.reload(), 800);
+            setTimeout(() => safeReloadIfIdle('학생 명단이 저장되었습니다. 진행 중인 보관 작업이 끝나면 자동 갱신됩니다.'), 800);
         } else {
             alert('❌ 저장 실패: ' + (data.error || data.message || '오류가 발생했습니다.'));
             saveBtn.disabled = false;

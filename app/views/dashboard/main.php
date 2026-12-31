@@ -516,7 +516,7 @@ $baseUrl = getBaseUrl();
                                                 <?php if ($isClosed): ?>
                                                     <span class="d1-pill is-dis" title="보관함에서는 복원 후 인쇄할 수 있습니다">채점지 인쇄</span>
                                                 <?php else: ?>
-                                                    <a href="/views/grading/review.php?assign_id=<?= $aId ?>&open_reverse_print=1" class="d1-pill">채점지 인쇄</a>
+                                                    <a href="/views/grading/review.php?assign_id=<?= $aId ?>&open_reverse_print=1" target="_blank" rel="noopener noreferrer" class="d1-pill">채점지 인쇄</a>
                                                 <?php endif; ?>
                                             <?php endif; ?>
                                         </div>
@@ -576,7 +576,7 @@ $baseUrl = getBaseUrl();
                                         <?php if (!$isZero): ?>
                                             <a href="/views/grading/print_slips.php?assign_id=<?= $aId ?>" target="_blank" class="d1-menu-item">정오표 출력</a>
                                             <?php if (!$isClosed): ?>
-                                                <a href="/views/grading/review.php?assign_id=<?= $aId ?>&open_reverse_print=1" class="d1-menu-item">채점지 인쇄</a>
+                                                <a href="/views/grading/review.php?assign_id=<?= $aId ?>&open_reverse_print=1" target="_blank" rel="noopener noreferrer" class="d1-menu-item">채점지 인쇄</a>
                                             <?php endif; ?>
                                         <?php endif; ?>
                                         <label class="d1-menu-item d1-menu-check">
