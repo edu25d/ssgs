@@ -101,7 +101,7 @@ try {
         throw new Exception("보관(마감) 완료된 평가만 복원할 수 있습니다.");
     }
 
-    // 부분 실패 후 재시도 시 실제 로컬 파일까지 복원된 학생만 건너뛰기 위해 조회
+    // 부분 실패 후 재시도 시 학생이 가진 모든 쪽의 실제 로컬 파일까지 복원된 경우만 건너뛰기 위해 조회
     // (보관 상태의 exam_results 행에는 'drive:...' 또는 삭제된 옛 crop_url만 남아 있으므로 반드시 재다운로드 필요)
     $existingStudentIds = [];
     $exStmt = $pdo->prepare("SELECT student_id, raw_results FROM exam_results WHERE assignment_id = :aid AND student_id IS NOT NULL");
@@ -111,23 +111,22 @@ try {
         if ($exSid <= 0) continue;
         $rawDecoded = json_decode($exRow['raw_results'] ?? '[]', true);
         $rawItems = is_array($rawDecoded) ? ($rawDecoded['items'] ?? $rawDecoded) : [];
-        $hasLocalFile = false;
-        if (is_array($rawItems)) {
-            foreach ($rawItems as $rit) {
-                if (!is_array($rit)) continue;
-                $ip = (string)($rit['image_path'] ?? '');
-                $cu = (string)($rit['crop_url'] ?? '');
-                if ($ip !== '' && strpos($ip, '/public/uploads/') === 0 && is_file(APP_ROOT . $ip)) {
-                    $hasLocalFile = true;
-                    break;
-                }
-                if ($cu !== '' && strpos($cu, '/public/uploads/') === 0 && is_file(APP_ROOT . $cu)) {
-                    $hasLocalFile = true;
-                    break;
-                }
+        if (!is_array($rawItems) || empty($rawItems)) continue;
+
+        $expectedPages = [];
+        $verifiedPages = [];
+        foreach ($rawItems as $rit) {
+            if (!is_array($rit)) continue;
+            $rp = max(1, (int)($rit['page'] ?? 1));
+            $expectedPages[$rp] = true;
+            $ip = (string)($rit['image_path'] ?? '');
+            $cu = (string)($rit['crop_url'] ?? '');
+            if (($ip !== '' && strpos($ip, '/public/uploads/') === 0 && is_file(APP_ROOT . $ip))
+                || ($cu !== '' && strpos($cu, '/public/uploads/') === 0 && is_file(APP_ROOT . $cu))) {
+                $verifiedPages[$rp] = true;
             }
         }
-        if ($hasLocalFile) {
+        if (!empty($expectedPages) && count($verifiedPages) === count($expectedPages)) {
             $existingStudentIds[$exSid] = true;
         }
     }
