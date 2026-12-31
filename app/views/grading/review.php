@@ -436,9 +436,11 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             margin: 4px 0;
         }
 
-        /* 💡 상단 컨트롤 헤더 패널 (이중 sticky 방지를 위해 일반 흐름 배치) */
+        /* 💡 상단 고정 헤더 패널 (옵션 C: 필터 + 문항 번호 통합 고정 바) */
         .sticky-header-panel {
-            position: static;
+            position: sticky;
+            top: 0;
+            z-index: 500;
             background: #f8fafc;
             padding: 6px 0;
             border-bottom: 1.5px solid #e2e8f0;
@@ -1057,7 +1059,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             width: 460px;
             flex-shrink: 0;
             position: sticky;
-            top: 16px;
+            top: var(--review-sticky-top, 72px);
             background: #ffffff;
             border: 1.5px solid #cbd5e1;
             border-radius: 10px;
@@ -1066,7 +1068,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             display: flex;
             flex-direction: column;
             gap: 12px;
-            max-height: calc(100vh - 32px);
+            max-height: calc(100vh - var(--review-sticky-top, 72px) - 16px);
             overflow-y: auto;
         }
         .side-section-header {
@@ -3443,6 +3445,23 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             }
         }, { passive: false });
     }
+
+    // 상단 고정 필터 바의 실제 높이(중간 해상도 줄바꿈 포함)에 맞춰 우측 원문 카드 sticky top 동기화
+    (function syncStickyHeaderOffset() {
+        const panel = document.querySelector('.sticky-header-panel');
+        if (!panel) return;
+        const update = () => {
+            const h = Math.ceil(panel.getBoundingClientRect().height);
+            if (h > 0) {
+                document.documentElement.style.setProperty('--review-sticky-top', (h + 10) + 'px');
+            }
+        };
+        update();
+        window.addEventListener('resize', update);
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(update).observe(panel);
+        }
+    })();
 </script>
 
 <!-- 채점 역인쇄(Overprinting) 3단계 안전 인터로킹 모달 및 엔진 스크립트 -->
