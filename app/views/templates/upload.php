@@ -13,6 +13,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/utils.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('평가지 템플릿 등록');
 $username = $_SESSION['username'] ?? ('user_' . $userId);
 
 $errorMessage = '';
@@ -155,9 +156,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // 3. AI 자동 문항 & ROI 추출 처리 (PDF 업로드 시)
             if (!empty($_POST['ai_auto_extract']) && isset($_FILES['original_pdf']) && $_FILES['original_pdf']['error'] === UPLOAD_ERR_OK) {
+                $origExt = strtolower(pathinfo($_FILES['original_pdf']['name'], PATHINFO_EXTENSION));
                 $origPdfName = "tpl_{$templateId}_original.pdf";
                 $origPdfPath = $uploadDir . $origPdfName;
-                if (move_uploaded_file($_FILES['original_pdf']['tmp_name'], $origPdfPath)) {
+                if ($origExt === 'pdf' && move_uploaded_file($_FILES['original_pdf']['tmp_name'], $origPdfPath)) {
                     // 방안 A: 클라이언트 PDF.js에서 추출한 정밀 글리프(괄호/번호) 데이터 수신 및 영구 캐시 보존
                     $pageGlyphs = [];
                     if (!empty($_POST['page_glyphs'])) {
@@ -182,10 +184,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if (isset($_FILES['answer_key_file']) && $_FILES['answer_key_file']['error'] === UPLOAD_ERR_OK) {
                             require_once APP_ROOT . '/includes/common/answer_key_parser.php';
                             $ansKeyExt = strtolower(pathinfo($_FILES['answer_key_file']['name'], PATHINFO_EXTENSION));
-                            $ansKeyTmp = $uploadDir . "tpl_{$templateId}_anskey." . $ansKeyExt;
-                            if (move_uploaded_file($_FILES['answer_key_file']['tmp_name'], $ansKeyTmp)) {
-                                $parsedAnswers = parseAnswerKeyPdf($ansKeyTmp);
-                                @unlink($ansKeyTmp);
+                            $allowedAnsExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+                            if (in_array($ansKeyExt, $allowedAnsExts, true)) {
+                                $ansKeyTmp = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . "ssg_anskey_{$templateId}_" . bin2hex(random_bytes(8)) . '.' . $ansKeyExt;
+                                if (move_uploaded_file($_FILES['answer_key_file']['tmp_name'], $ansKeyTmp)) {
+                                    try {
+                                        $parsedAnswers = parseAnswerKeyPdf($ansKeyTmp);
+                                    } finally {
+                                        if (is_file($ansKeyTmp)) @unlink($ansKeyTmp);
+                                    }
+                                }
+                            } else {
+                                error_log("[Upload] Rejected disallowed answer_key_file extension: {$ansKeyExt}");
                             }
                         } elseif (!empty($_POST['answer_key_text'])) {
                             require_once APP_ROOT . '/includes/common/answer_key_parser.php';

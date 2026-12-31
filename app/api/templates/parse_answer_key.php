@@ -14,6 +14,7 @@ require_once APP_ROOT . '/includes/common/response.php';
 require_once APP_ROOT . '/includes/common/answer_key_parser.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('정답표 분석');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     if (ob_get_length()) ob_clean();
@@ -31,28 +32,24 @@ try {
         $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
         $allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
 
-        if (!in_array($ext, $allowedExts)) {
+        if (!in_array($ext, $allowedExts, true)) {
             if (ob_get_length()) ob_clean();
             jsonError('지원하지 않는 파일 형식입니다. (PDF, JPG, PNG 파일만 지원)');
         }
 
-        $username = $_SESSION['username'] ?? ('user_' . $userId);
-        $uploadDir = APP_ROOT . "/template/images/{$username}/";
-        if (!is_dir($uploadDir)) {
-            @mkdir($uploadDir, 0755, true);
-        }
-
-        $tmpSaveName = "ans_key_" . uniqid() . '.' . $ext;
-        $tmpSavePath = $uploadDir . $tmpSaveName;
+        $tmpSaveName = "ssg_ans_key_" . bin2hex(random_bytes(8)) . '.' . $ext;
+        $tmpSavePath = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . $tmpSaveName;
 
         if (!move_uploaded_file($file['tmp_name'], $tmpSavePath)) {
             if (ob_get_length()) ob_clean();
             jsonError('정답표 파일 저장에 실패했습니다.');
         }
 
-        $parsedAnswers = parseAnswerKeyPdf($tmpSavePath);
-        // 임시 파일 정리
-        @unlink($tmpSavePath);
+        try {
+            $parsedAnswers = parseAnswerKeyPdf($tmpSavePath);
+        } finally {
+            if (is_file($tmpSavePath)) @unlink($tmpSavePath);
+        }
 
     } elseif ($answerKeyText !== '') {
         // 2. 텍스트 / 표 복사-붙여넣기 데이터 처리

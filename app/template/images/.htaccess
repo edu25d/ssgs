@@ -1,0 +1,5 @@
+# 템플릿 이미지 폴더: 이미지·PDF·JSON 등 정적 파일은 허용하되 스크립트 실행 및 디렉터리 노출은 차단한다.
+<FilesMatch "\.(php|phtml|phar|cgi|pl|asp|aspx|shtml)$">
+    Require all denied
+</FilesMatch>
+Options -Indexes
