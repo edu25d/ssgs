@@ -891,7 +891,8 @@ function closeAssignment(assignId) {
             transitionAssignCardState(assignId, 'archived');
             showToast(data.message || '보관함으로 이동되었습니다.');
         } else {
-            alert('❌ 마감 오류: ' + (data.message || data.error || '알 수 없는 오류가 발생했습니다.'));
+            const rawErr = String(data.message || data.error || '알 수 없는 오류가 발생했습니다.').replace(/^(마감 오류:\s*)+/, '');
+            alert('❌ 마감 오류: ' + rawErr);
         }
     })
     .catch(err => {
