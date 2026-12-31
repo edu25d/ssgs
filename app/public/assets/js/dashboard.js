@@ -918,10 +918,15 @@ function restoreData(assignId) {
         .then(data => {
             setAssignCardBusy(assignId, false);
             if (data.success) {
-                transitionAssignCardState(assignId, 'active');
-                showToast(data.message || '진행 중 목록으로 복원되었습니다.');
+                const isPartial = Boolean(data.partial_failed || (Array.isArray(data.failed_students) && data.failed_students.length > 0));
+                if (isPartial) {
+                    alert('⚠️ ' + (data.message || '일부 학생 복원에 실패했습니다. 보관함에서 다시 시도해주세요.'));
+                } else {
+                    transitionAssignCardState(assignId, 'active');
+                    showToast(data.message || '진행 중 목록으로 복원되었습니다.');
+                }
             } else {
-                alert('❌ 복원 오류: ' + data.error);
+                alert('❌ 복원 오류: ' + (data.error || data.message || '알 수 없는 오류가 발생했습니다.'));
             }
         })
         .catch(err => {
