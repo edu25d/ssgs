@@ -12,9 +12,10 @@ require_once APP_ROOT . '/includes/grading/objective.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('일괄 재채점');
+requirePostAndCsrf();
 
 $input = getJsonInput();
-$assignmentId = (int)($input['assignment_id'] ?? $_POST['assignment_id'] ?? $_GET['assignment_id'] ?? 0);
+$assignmentId = (int)($input['assignment_id'] ?? $_POST['assignment_id'] ?? 0);
 
 if (!$assignmentId) {
     jsonError('평가 ID가 유효하지 않습니다.');

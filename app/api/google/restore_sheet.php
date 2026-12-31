@@ -11,10 +11,7 @@ require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('평가 데이터 복원');
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    jsonError('POST 요청만 허용됩니다.', 405);
-}
+requirePostAndCsrf();
 
 session_write_close();
 

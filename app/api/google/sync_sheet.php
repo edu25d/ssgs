@@ -11,10 +11,7 @@ require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('구글 시트 동기화');
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    jsonError('POST 요청만 허용됩니다.', 405);
-}
+requirePostAndCsrf();
 
 $sessionNamesCache = $_SESSION['sheet_student_names'] ?? [];
 session_write_close();

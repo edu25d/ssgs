@@ -11,9 +11,11 @@ require_once APP_ROOT . '/includes/common/response.php';
 // review.php의 sendBeacon(같은 출처) 호출이라 세션 쿠키가 함께 전송된다.
 requireTeacherAuth();
 requireNonDemo('임시 이미지 삭제');
+requirePostAndCsrf();
 
-$resultId    = (int)($_REQUEST['db_id'] ?? 0);
-$driveFileId = trim($_REQUEST['drive_file_id'] ?? '');
+$jsonInput   = getJsonInput();
+$resultId    = (int)($jsonInput['db_id'] ?? ($_POST['db_id'] ?? 0));
+$driveFileId = trim((string)($jsonInput['drive_file_id'] ?? ($_POST['drive_file_id'] ?? '')));
 
 if (!$resultId && !$driveFileId) {
     jsonError('필수 파라미터가 누락되었습니다.');
