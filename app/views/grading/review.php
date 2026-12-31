@@ -2828,18 +2828,23 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                     }
                 }
 
-                subItemsCardsHtml += `
-                    <div class="sub-crop-pane ${isSubActive ? 'active' : ''}" onclick="handleSubCardClick(${index}, ${subIdx}, event)">
-                        ${tagLabelHtml}
-                        ${statusBadgeHtml}
-                        
+                const hasCropImg = Boolean(sub.crop_image_url && String(sub.crop_image_url).trim() !== '');
+                const expandBtnsHtml = hasCropImg ? `
                         <div class="expand-btn expand-top" onclick="expandSubImage(${index}, ${subIdx}, 'top', event)" title="Shift+↑ 확장"></div>
                         <div class="expand-btn expand-bottom" onclick="expandSubImage(${index}, ${subIdx}, 'bottom', event)" title="Shift+↓ 확장"></div>
                         <div class="expand-btn expand-left" onclick="expandSubImage(${index}, ${subIdx}, 'left', event)" title="Shift+← 확장"></div>
                         <div class="expand-btn expand-right" onclick="expandSubImage(${index}, ${subIdx}, 'right', event)" title="Shift+→ 확장"></div>
+                ` : '';
+                const cropBodyHtml = hasCropImg
+                    ? `<img src="${escapeHtml(sub.crop_image_url)}" class="crop-img-large" id="cropImg-${index}-${subIdx}" alt="${escapeHtml(sub.item_id)} 답안 크롭">`
+                    : `<div style="font-size:0.78rem; color:#64748b; text-align:center; padding:10px 12px; line-height:1.4;">📄 드라이브 원본 이미지 없음<br><span style="font-size:0.72rem; color:#94a3b8;">(시트 채점 기록 유지됨)</span></div>`;
 
-                        <img src="${sub.crop_image_url}" class="crop-img-large" id="cropImg-${index}-${subIdx}" alt="${sub.item_id} 답안 크롭">
-
+                subItemsCardsHtml += `
+                    <div class="sub-crop-pane ${isSubActive ? 'active' : ''}" onclick="handleSubCardClick(${index}, ${subIdx}, event)">
+                        ${tagLabelHtml}
+                        ${statusBadgeHtml}
+                        ${expandBtnsHtml}
+                        ${cropBodyHtml}
                         ${aiOverlayHtml}
                     </div>
                 `;
@@ -3362,6 +3367,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         const box = displayRows[boxIndex];
         if (!box || !box.subItems[subIdx]) return;
         const sub = box.subItems[subIdx];
+        if (!sub.crop_image_url || String(sub.crop_image_url).trim() === '') {
+            showToast('⚠️ 원본 이미지가 없어 크롭을 확장할 수 없습니다.');
+            return;
+        }
 
         const imgEl = document.getElementById(`cropImg-${boxIndex}-${subIdx}`);
         if (imgEl) imgEl.style.opacity = '0.5';
