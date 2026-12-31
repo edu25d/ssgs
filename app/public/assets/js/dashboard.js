@@ -607,14 +607,61 @@ function updateSelectLabel() {
     }
 }
 
-// --- [결과 마감 및 복원 모던 진행 표시 UI] ---
+// --- [카드 단위 비차단 진행 잠금 UI (보관·복원·삭제)] ---
+const inFlightAssignTasks = new Map(); // assignId -> label
+
+window.addEventListener('beforeunload', (e) => {
+    if (inFlightAssignTasks.size > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+
+function setAssignCardBusy(assignId, isBusy, label = '처리 중...') {
+    const idKey = String(assignId);
+    const cards = document.querySelectorAll(`.d1-card[data-assign-id="${idKey}"], .m4-card[data-assign-id="${idKey}"]`);
+
+    if (isBusy) {
+        inFlightAssignTasks.set(idKey, label);
+    } else {
+        inFlightAssignTasks.delete(idKey);
+    }
+
+    cards.forEach(card => {
+        card.classList.toggle('is-busy', isBusy);
+        card.setAttribute('aria-busy', isBusy ? 'true' : 'false');
+
+        const existingBanner = card.querySelector('.assign-busy-banner');
+        if (isBusy) {
+            if (existingBanner) {
+                const textEl = existingBanner.querySelector('.assign-busy-text');
+                if (textEl) textEl.textContent = label;
+            } else {
+                const banner = document.createElement('div');
+                banner.className = 'assign-busy-banner';
+                banner.innerHTML = `<span class="assign-busy-spinner" aria-hidden="true"></span><span class="assign-busy-text"></span>`;
+                banner.querySelector('.assign-busy-text').textContent = label;
+                const host = card.querySelector('.d1-body') || card;
+                host.insertBefore(banner, host.firstChild);
+            }
+        } else if (existingBanner) {
+            existingBanner.remove();
+        }
+    });
+}
+
+function hasOpenModalOrBusyWork() {
+    const openModals = document.querySelectorAll('.modal[style*="display: flex"], .modal[style*="display:flex"]');
+    return openModals.length > 0 || inFlightAssignTasks.size > 0;
+}
+
 function showTaskLoadingOverlay(title, descList) {
     const existing = document.getElementById('taskLoadingOverlay');
     if (existing) existing.remove();
 
     const overlay = document.createElement('div');
     overlay.id = 'taskLoadingOverlay';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(15,23,42,0.75);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.75);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
 
     const descHtml = descList.map((item, idx) => `
         <div id="loadingStep_${idx}" style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:#94a3b8;">
@@ -636,6 +683,7 @@ function showTaskLoadingOverlay(title, descList) {
             @keyframes spinOverlay { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         </style>
     `;
+    document.body.appendChild(overlay);
 }
 
 function hideTaskLoadingOverlay() {
@@ -645,14 +693,12 @@ function hideTaskLoadingOverlay() {
 
 function closeAssignment(assignId) {
     if (blockDemoAction('결과 마감')) return;
-    const msg = "정말로 이 평가를 마감하시겠습니까?\n\n마감 시 모든 채점 결과가 구글 시트로 백업되며, 서버에 저장된 채점 데이터와 이미지 원본은 보안을 위해 완전 파기됩니다.";
+    if (inFlightAssignTasks.has(String(assignId))) return;
+    const msg = "정말로 이 평가를 보관하시겠습니까?\n\n보관 시 모든 채점 결과가 구글 시트로 백업되며, 서버에 저장된 채점 데이터와 이미지 원본은 보안을 위해 완전 파기됩니다.";
     if (!confirm(msg)) return;
 
-    showTaskLoadingOverlay("평가 결과 마감 및 보안 백업", [
-        "구글 드라이브 비식별 가명 파일 초고속 병렬 백업",
-        "구글 시트 문항 점수 및 원본 하이퍼링크 기록",
-        "서버 로컬 원본 및 크롭 이미지 안전 파기 (Zero-PII)"
-    ]);
+    setAssignCardBusy(assignId, true, '보관 및 백업 진행 중...');
+    showToast('보관 및 구글 드라이브 백업을 시작했습니다. 다른 작업은 계속하실 수 있습니다.');
 
     fetch('/api/google/sync_sheet.php', {
         method: 'POST',
@@ -661,46 +707,48 @@ function closeAssignment(assignId) {
     })
     .then(res => res.json())
     .then(data => {
-        hideTaskLoadingOverlay();
+        setAssignCardBusy(assignId, false);
         if (data.success) {
-            alert("✅ " + (data.message || "마감 처리가 완료되었습니다."));
-            location.reload();
+            showToast(data.message || '보관 처리가 완료되었습니다.');
+            if (!hasOpenModalOrBusyWork()) {
+                setTimeout(() => location.reload(), 500);
+            }
         } else {
-            alert("❌ 마감 오류: " + (data.message || data.error || "알 수 없는 오류가 발생했습니다."));
+            alert('❌ 마감 오류: ' + (data.message || data.error || '알 수 없는 오류가 발생했습니다.'));
         }
     })
     .catch(err => {
-        hideTaskLoadingOverlay();
+        setAssignCardBusy(assignId, false);
         console.error(err);
-        alert("서버와 통신하는 중 오류가 발생했습니다.");
+        alert('서버와 통신하는 중 오류가 발생했습니다.');
     });
 }
 
 function restoreData(assignId) {
     if (blockDemoAction('평가 데이터 복원')) return;
+    if (inFlightAssignTasks.has(String(assignId))) return;
     if (!confirm("구글 드라이브와 시트에서 데이터를 복원하시겠습니까?")) return;
 
-    showTaskLoadingOverlay("평가 데이터 복원", [
-        "구글 시트 채점 데이터 분석",
-        "구글 드라이브 원본 시험지 다운로드",
-        "문항별 크롭 이미지 정밀 재구성"
-    ]);
+    setAssignCardBusy(assignId, true, '구글 드라이브에서 복원 중...');
+    showToast('평가 데이터 복원을 시작했습니다. 다른 작업은 계속하실 수 있습니다.');
 
     fetch('/api/google/restore_sheet.php?assign_id=' + assignId)
         .then(res => res.json())
         .then(data => {
-            hideTaskLoadingOverlay();
+            setAssignCardBusy(assignId, false);
             if (data.success) {
-                alert("✅ " + data.message);
-                location.reload();
+                showToast(data.message || '평가 복원이 완료되었습니다.');
+                if (!hasOpenModalOrBusyWork()) {
+                    setTimeout(() => location.reload(), 500);
+                }
             } else {
-                alert("❌ 복원 오류: " + data.error);
+                alert('❌ 복원 오류: ' + data.error);
             }
         })
         .catch(err => {
-            hideTaskLoadingOverlay();
+            setAssignCardBusy(assignId, false);
             console.error(err);
-            alert("서버 통신 중 오류가 발생했습니다.");
+            alert('서버 통신 중 오류가 발생했습니다.');
         });
 }
 
@@ -1351,9 +1399,12 @@ toggleDashboardAnswer = function(assignId, checkboxEl) {
 
 function deleteAssignment(assignId, title) {
     if (blockDemoAction('평가 삭제')) return;
+    if (inFlightAssignTasks.has(String(assignId))) return;
     if (!confirm(`'${title}' 평가를 삭제하시겠습니까?\n\n수집된 채점 결과와 서버 임시 이미지가 함께 삭제되며 되돌릴 수 없습니다.`)) {
         return;
     }
+
+    setAssignCardBusy(assignId, true, '평가 삭제 중...');
 
     fetch('/api/templates/delete_assignment.php', {
         method: 'POST',
@@ -1362,14 +1413,20 @@ function deleteAssignment(assignId, title) {
     })
     .then(res => res.json())
     .then(data => {
+        setAssignCardBusy(assignId, false);
         if (data.success) {
             showToast('🗑️ ' + (data.message || '평가가 삭제되었습니다.'));
-            setTimeout(() => location.reload(), 600);
+            if (!hasOpenModalOrBusyWork()) {
+                setTimeout(() => location.reload(), 500);
+            }
         } else {
             alert('❌ 삭제 실패: ' + (data.error || '오류가 발생했습니다.'));
         }
     })
-    .catch(() => alert('서버 통신 오류가 발생했습니다.'));
+    .catch(() => {
+        setAssignCardBusy(assignId, false);
+        alert('서버 통신 오류가 발생했습니다.');
+    });
 }
 
 function openResultAnalysisModal(assignId, title, className) {

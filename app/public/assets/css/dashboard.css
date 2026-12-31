@@ -2398,6 +2398,44 @@ table.dashboard-table th {
     }
 }
 
+/* 카드 단위 비동기 작업 잠금(보관·복원·삭제 진행 중) */
+.d1-card.is-busy,
+.m4-card.is-busy {
+    position: relative;
+    opacity: 0.74;
+    pointer-events: none;
+    user-select: none;
+    border-color: var(--primary-border);
+    background: var(--gray-50);
+}
+.assign-busy-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary-strong);
+    border: 1px solid var(--primary-border);
+    font-size: 0.76rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+.assign-busy-spinner {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--primary-border);
+    border-top-color: var(--primary-strong);
+    border-radius: 50%;
+    display: inline-block;
+    animation: assignBusySpin 0.8s linear infinite;
+    flex-shrink: 0;
+}
+@keyframes assignBusySpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
