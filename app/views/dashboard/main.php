@@ -127,20 +127,6 @@ $baseUrl = getBaseUrl();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>교사 대시보드 - 쌤글라스</title>
-    <!-- 앱 내 성취도 분석 모달 (진행 중 평가 채점 결과) -->
-    <div id="resultAnalysisModal" class="modal">
-        <div class="modal-content modal-lg" style="max-width: 780px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-                <div>
-                    <h3 id="analysisModalTitle" style="margin:0; font-size:1.05rem;">채점 결과 & 성취도 분석</h3>
-                    <small id="analysisModalSub" style="color:var(--text-muted); font-weight:600;"></small>
-                </div>
-                <button type="button" onclick="closeModal('resultAnalysisModal')" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--text-muted);">&times;</button>
-            </div>
-            <div id="analysisSummaryCards" class="analysis-summary-grid"></div>
-            <div id="analysisBody" style="max-height:55vh; overflow-y:auto;"></div>
-        </div>
-    </div>
 
     <script>
         // 에디터 등에서 팝업으로 재로그인한 경우 부모 창에 성공 알림 후 팝업 자동 닫기 (Failsafe)

@@ -650,9 +650,104 @@ function setAssignCardBusy(assignId, isBusy, label = '처리 중...') {
     });
 }
 
-function hasOpenModalOrBusyWork() {
-    const openModals = document.querySelectorAll('.modal[style*="display: flex"], .modal[style*="display:flex"]');
-    return openModals.length > 0 || inFlightAssignTasks.size > 0;
+function updateAssignTabCounts() {
+    const activeCount = document.querySelectorAll('#desktopAssignList .d1-card[data-tab="active"]').length;
+    const archivedCount = document.querySelectorAll('#desktopAssignList .d1-card[data-tab="archived"]').length;
+    const activeEl = document.getElementById('activeTabCount');
+    const archivedEl = document.getElementById('archivedTabCount');
+    if (activeEl) activeEl.textContent = String(activeCount);
+    if (archivedEl) archivedEl.textContent = String(archivedCount);
+}
+
+function transitionAssignCardState(assignId, targetTab) {
+    const idKey = String(assignId);
+    const isArchived = (targetTab === 'archived');
+    const cards = document.querySelectorAll(`.d1-card[data-assign-id="${idKey}"], .m4-card[data-assign-id="${idKey}"]`);
+
+    cards.forEach(card => {
+        card.dataset.tab = targetTab;
+        card.classList.toggle('is-archived', isArchived);
+
+        // 메뉴 버튼 전환 (보관하기 <-> 진행 중으로 복원)
+        const menuItems = card.querySelectorAll('.d1-more-menu button.d1-menu-item:not(.is-danger)');
+        menuItems.forEach(btn => {
+            if (isArchived) {
+                btn.textContent = '진행 중으로 복원';
+                btn.setAttribute('onclick', `closeAllAssignMenus(); restoreData(${idKey})`);
+            } else {
+                btn.textContent = '보관하기';
+                btn.setAttribute('onclick', `closeAllAssignMenus(); closeAssignment(${idKey})`);
+            }
+        });
+
+        // 상태 뱃지 갱신
+        const statusHost = card.querySelector('.d1-st-top') || card.querySelector('.m4-meta-row');
+        if (statusHost) {
+            const oldBadge = statusHost.querySelector('.d1-st-done, .d1-st-wait, .d1-st-muted');
+            if (oldBadge) {
+                const newBadge = document.createElement('span');
+                if (isArchived) {
+                    newBadge.className = 'd1-st-done';
+                    newBadge.textContent = '보관됨';
+                } else {
+                    const pending = parseInt(card.dataset.pending || '0', 10);
+                    const submitted = parseInt(card.dataset.submitted || '0', 10);
+                    if (submitted === 0) {
+                        newBadge.className = 'd1-st-muted';
+                        newBadge.textContent = '제출 전';
+                    } else if (pending > 0) {
+                        newBadge.className = 'd1-st-wait';
+                        newBadge.innerHTML = `검수 대기 <span id="pending-count-${idKey}">${pending}</span>`;
+                    } else {
+                        newBadge.className = 'd1-st-muted';
+                        newBadge.innerHTML = `대기 <span id="pending-count-${idKey}">0</span>`;
+                    }
+                }
+                oldBadge.replaceWith(newBadge);
+            }
+        }
+
+        // 수집 캡슐 비활성/활성 토글
+        const capsule = card.querySelector('.d1-capsule');
+        if (capsule) {
+            capsule.classList.toggle('is-disabled', isArchived);
+            if (isArchived) {
+                capsule.innerHTML = `<span class="d1-seg is-dis">PDF</span><span class="d1-sep"></span><span class="d1-seg is-dis">촬영</span><span class="d1-sep"></span><span class="d1-seg is-dis">QR</span>`;
+            } else {
+                capsule.innerHTML = `<a href="/views/input/pdf.php?assign_id=${idKey}" class="d1-seg" onclick="return handleDemoRestrictedLink(event, 'PDF 일괄 등록')">PDF</a><span class="d1-sep"></span><a href="/views/input/bulk.php?assign_id=${idKey}" class="d1-seg" onclick="return handleBulkCaptureClick(event, ${idKey})">촬영</a>`;
+            }
+        }
+
+        // 채점 검수 링크 비활성/활성 토글
+        if (isArchived) {
+            const reviewLink = card.querySelector('a[href*="/views/grading/review.php"]');
+            if (reviewLink) {
+                const disSpan = document.createElement('span');
+                disSpan.className = reviewLink.classList.contains('m4-btn-flex') ? 'd1-pill is-dis m4-btn-flex' : 'd1-pill is-dis';
+                disSpan.textContent = '채점 검수';
+                reviewLink.replaceWith(disSpan);
+            }
+        } else {
+            const firstDis = card.querySelector('.d1-stage-box:nth-of-type(2) .d1-pill.is-dis, .m4-action-pair .d1-pill.is-dis');
+            if (firstDis) {
+                const a = document.createElement('a');
+                a.href = `/views/grading/review.php?assign_id=${idKey}`;
+                a.className = firstDis.classList.contains('m4-btn-flex') ? 'd1-pill is-soft m4-btn-flex' : 'd1-pill is-soft';
+                a.textContent = '채점 검수';
+                firstDis.replaceWith(a);
+            }
+        }
+    });
+
+    updateAssignTabCounts();
+    applyAssignListView();
+}
+
+function removeAssignCard(assignId) {
+    const idKey = String(assignId);
+    document.querySelectorAll(`.d1-card[data-assign-id="${idKey}"], .m4-card[data-assign-id="${idKey}"]`).forEach(el => el.remove());
+    updateAssignTabCounts();
+    applyAssignListView();
 }
 
 function showTaskLoadingOverlay(title, descList) {
@@ -709,10 +804,8 @@ function closeAssignment(assignId) {
     .then(data => {
         setAssignCardBusy(assignId, false);
         if (data.success) {
-            showToast(data.message || '보관 처리가 완료되었습니다.');
-            if (!hasOpenModalOrBusyWork()) {
-                setTimeout(() => location.reload(), 500);
-            }
+            transitionAssignCardState(assignId, 'archived');
+            showToast(data.message || '보관함으로 이동되었습니다.');
         } else {
             alert('❌ 마감 오류: ' + (data.message || data.error || '알 수 없는 오류가 발생했습니다.'));
         }
@@ -737,10 +830,8 @@ function restoreData(assignId) {
         .then(data => {
             setAssignCardBusy(assignId, false);
             if (data.success) {
-                showToast(data.message || '평가 복원이 완료되었습니다.');
-                if (!hasOpenModalOrBusyWork()) {
-                    setTimeout(() => location.reload(), 500);
-                }
+                transitionAssignCardState(assignId, 'active');
+                showToast(data.message || '진행 중 목록으로 복원되었습니다.');
             } else {
                 alert('❌ 복원 오류: ' + data.error);
             }
@@ -1415,10 +1506,8 @@ function deleteAssignment(assignId, title) {
     .then(data => {
         setAssignCardBusy(assignId, false);
         if (data.success) {
+            removeAssignCard(assignId);
             showToast('🗑️ ' + (data.message || '평가가 삭제되었습니다.'));
-            if (!hasOpenModalOrBusyWork()) {
-                setTimeout(() => location.reload(), 500);
-            }
         } else {
             alert('❌ 삭제 실패: ' + (data.error || '오류가 발생했습니다.'));
         }
