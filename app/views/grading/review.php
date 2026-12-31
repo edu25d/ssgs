@@ -436,11 +436,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             margin: 4px 0;
         }
 
-        /* 💡 상단 고정 헤더 패널 (옵션 C: 필터 + 문항 번호 통합 고정 바) */
+        /* 💡 상단 컨트롤 헤더 패널 (이중 sticky 방지를 위해 일반 흐름 배치) */
         .sticky-header-panel {
-            position: sticky;
-            top: 0;
-            z-index: 500;
+            position: static;
             background: #f8fafc;
             padding: 6px 0;
             border-bottom: 1.5px solid #e2e8f0;
@@ -1059,7 +1057,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             width: 460px;
             flex-shrink: 0;
             position: sticky;
-            top: 62px;
+            top: 16px;
             background: #ffffff;
             border: 1.5px solid #cbd5e1;
             border-radius: 10px;
@@ -1068,7 +1066,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             display: flex;
             flex-direction: column;
             gap: 12px;
-            max-height: calc(100vh - 80px);
+            max-height: calc(100vh - 32px);
             overflow-y: auto;
         }
         .side-section-header {

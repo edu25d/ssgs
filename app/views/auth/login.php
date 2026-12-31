@@ -318,7 +318,7 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
             position: fixed;
             top: 0;
             left: 0;
-            width: 100vw;
+            width: 100%;
             height: 100vh;
             background: rgba(15, 23, 42, 0.65);
             backdrop-filter: blur(4px);
@@ -426,6 +426,17 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
         @keyframes popIn {
             from { opacity: 0; transform: scale(0.95); }
             to { opacity: 1; transform: scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+        button:focus-visible, a:focus-visible, input:focus-visible {
+            outline: 2px solid #b95a14;
+            outline-offset: 2px;
         }
     </style>
 </head>
