@@ -686,7 +686,11 @@ function restoreData(assignId) {
         "문항별 크롭 이미지 정밀 재구성"
     ]);
 
-    fetch('/api/google/restore_sheet.php?assign_id=' + assignId)
+    fetch('/api/google/restore_sheet.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assign_id: assignId })
+    })
         .then(res => res.json())
         .then(data => {
             hideTaskLoadingOverlay();

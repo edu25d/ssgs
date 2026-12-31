@@ -12,19 +12,40 @@ require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 $userId = requireTeacherAuth();
 requireNonDemo('평가 데이터 복원');
 
-$assignmentId = (int)($_REQUEST['assign_id'] ?? 0);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    jsonError('POST 요청만 허용됩니다.', 405);
+}
+
+session_write_close();
+
+$input = getJsonInput();
+if (empty($input)) {
+    $input = $_POST;
+}
+
+$assignmentId = (int)($input['assign_id'] ?? $input['assignment_id'] ?? 0);
 if (!$assignmentId) {
     jsonError('과제 ID가 누락되었습니다.');
 }
 
+$lockName = "ssg_assign_lifecycle_{$assignmentId}";
+$lockAcquired = false;
+
 try {
+    $lockStmt = $pdo->prepare("SELECT GET_LOCK(:ln, 0)");
+    $lockStmt->execute(['ln' => $lockName]);
+    $lockAcquired = ((int)$lockStmt->fetchColumn() === 1);
+    if (!$lockAcquired) {
+        throw new Exception("이미 이 평가의 보관 또는 복원 작업이 진행 중입니다. 잠시 후 다시 시도해주세요.");
+    }
+
     $accessToken = getValidAccessToken($pdo, $userId);
     if (!$accessToken) {
         throw new Exception("구글 드라이브 연동이 만료되었거나 연결되어 있지 않습니다.");
     }
 
     $assignStmt = $pdo->prepare("
-        SELECT a.class_id, c.class_name, t.title AS exam_name, c.sheet_id, c.drive_folder_id, t.roi_data, t.pages_data, t.image_path 
+        SELECT a.status, a.class_id, c.class_name, t.title AS exam_name, c.sheet_id, c.drive_folder_id, t.roi_data, t.pages_data, t.image_path 
         FROM assignments a 
         JOIN classes c ON a.class_id = c.id
         JOIN templates t ON a.template_id = t.id 
@@ -35,6 +56,10 @@ try {
 
     if (!$assignment || empty($assignment['sheet_id'])) {
         throw new Exception("배정 정보나 연결된 학급 시트를 찾을 수 없습니다.");
+    }
+
+    if (($assignment['status'] ?? '') !== 'completed') {
+        throw new Exception("보관(마감) 완료된 평가만 복원할 수 있습니다.");
     }
 
     // 템플릿 원본 페이지별 물리 해상도 맵 구축 (SSOT Contract A)
@@ -60,6 +85,9 @@ try {
     }
 
     $studentRows = readExamScoresFromSheet($accessToken, $assignment['sheet_id'], $assignment['exam_name']);
+    if (empty($studentRows)) {
+        throw new Exception("구글 시트에서 복원할 채점 데이터를 찾지 못했습니다.");
+    }
 
     $classFolderId = $assignment['drive_folder_id'];
     $examName      = $assignment['exam_name'];
@@ -84,6 +112,9 @@ try {
     $classSaltStmt->execute([$assignment['class_id']]);
     $classSalt = (string)$classSaltStmt->fetchColumn();
 
+    $restoredCount = 0;
+    $failedStudents = [];
+
     foreach ($studentRows as $student) {
         $studentName = $student['student_name'];
         $reconstructedResults = json_decode($student['raw_results_json'], true) ?: [];
@@ -93,7 +124,10 @@ try {
         $studentData = $stuStmt->fetch(PDO::FETCH_ASSOC);
         
         $studentId = $studentData['id'] ?? null;
-        if (!$studentId) continue;
+        if (!$studentId) {
+            $failedStudents[] = $studentName . '(학급 명단 미일치)';
+            continue;
+        }
 
         // 1. 구글 시트의 raw_results_json 내에서 페이지별 drive_file_id 맵 구축
         $pageDriveMap = []; // pNum => drive_file_id
@@ -135,7 +169,10 @@ try {
             }
         }
 
-        if (empty($pageDriveMap)) continue;
+        if (empty($pageDriveMap)) {
+            $failedStudents[] = $studentName . '(드라이브 파일 없음)';
+            continue;
+        }
 
         // 3. 학생의 페이지별 원본 파일 다운로드 및 메모리 로드
         $pageImages = [];
@@ -160,7 +197,10 @@ try {
             }
         }
 
-        if (empty($pageImages)) continue;
+        if (empty($pageImages)) {
+            $failedStudents[] = $studentName . '(원본 다운로드 실패)';
+            continue;
+        }
 
         // 4. submit_images.php와 100% 동일한 정밀 2차원 스케일 크롭 수행
         foreach ($roiList as $idx => $roi) {
@@ -313,17 +353,39 @@ try {
             'is_reviewed' => $restoredIsReviewed,
             'raw_results' => json_encode($reconstructedResults, JSON_UNESCAPED_UNICODE)
         ]);
+        $restoredCount++;
+    }
+
+    if ($restoredCount === 0) {
+        throw new Exception("복원 가능한 학생 데이터가 0건입니다. (" . implode(', ', array_slice($failedStudents, 0, 5)) . ")");
     }
 
     $statusStmt = $pdo->prepare("UPDATE assignments SET status = 'in_progress' WHERE id = :assign_id");
     $statusStmt->execute(['assign_id' => $assignmentId]);
 
     $pdo->commit();
-    jsonSuccess([], '데이터 및 이미지가 성공적으로 복원되었습니다.');
+
+    $totalRows = count($studentRows);
+    $msg = empty($failedStudents)
+        ? "총 {$restoredCount}명의 데이터 및 이미지가 성공적으로 복원되었습니다."
+        : "총 {$totalRows}명 중 {$restoredCount}명 복원 완료 (일부 실패 " . count($failedStudents) . "명: " . implode(', ', $failedStudents) . ")";
+
+    jsonSuccess([
+        'restored_count'  => $restoredCount,
+        'total_count'     => $totalRows,
+        'failed_students' => $failedStudents
+    ], $msg);
 
 } catch (Exception $e) {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     jsonError('복원 실패: ' . safeExceptionMessage($e));
+} finally {
+    if ($lockAcquired) {
+        try {
+            $relStmt = $pdo->prepare("SELECT RELEASE_LOCK(:ln)");
+            $relStmt->execute(['ln' => $lockName]);
+        } catch (Throwable $ignore) {}
+    }
 }

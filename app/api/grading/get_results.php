@@ -9,6 +9,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
 
 $userId = requireTeacherAuth();
+session_write_close();
 
 $assignmentId = (int)($_GET['assign_id'] ?? 0);
 $lastId       = (int)($_GET['last_id'] ?? 0);
