@@ -12,19 +12,81 @@ require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 $userId = requireTeacherAuth();
 requireNonDemo('평가 데이터 복원');
 
-$assignmentId = (int)($_REQUEST['assign_id'] ?? 0);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    jsonError('POST 요청만 허용됩니다.', 405);
+}
+
+session_write_close();
+
+$input = getJsonInput();
+if (empty($input)) {
+    $input = $_POST;
+}
+
+$assignmentId = (int)($input['assign_id'] ?? $input['assignment_id'] ?? 0);
 if (!$assignmentId) {
     jsonError('과제 ID가 누락되었습니다.');
 }
 
+$mode = (string)($input['mode'] ?? 'restore');
+
+@set_time_limit(180);
+
+$lockName = "ssg_assign_lifecycle_{$assignmentId}";
+$lockAcquired = false;
+$createdFiles = [];
+$commitUncertain = false;
+
 try {
+    $lockStmt = $pdo->prepare("SELECT GET_LOCK(:ln, 0)");
+    $lockStmt->execute(['ln' => $lockName]);
+    $lockAcquired = ((int)$lockStmt->fetchColumn() === 1);
+    if (!$lockAcquired) {
+        throw new Exception("이미 이 평가의 보관 또는 복원 작업이 진행 중입니다. 잠시 후 다시 시도해주세요.");
+    }
+
+    // 선택 B: 이미지 누락 학생의 시트 채점 기록을 비워 미제출 상태로 초기화
+    if ($mode === 'drop_missing') {
+        $ownStmt = $pdo->prepare("
+            SELECT a.status
+            FROM assignments a
+            JOIN classes c ON a.class_id = c.id
+            WHERE a.id = :id AND c.user_id = :user_id
+        ");
+        $ownStmt->execute(['id' => $assignmentId, 'user_id' => $userId]);
+        $stRow = $ownStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$stRow) {
+            throw new Exception("배정 정보를 찾을 수 없거나 권한이 없습니다.");
+        }
+        if ((string)$stRow['status'] !== 'in_progress') {
+            throw new Exception("진행 중 상태의 평가에서만 기록을 비울 수 있습니다.");
+        }
+
+        $rawStudentIds = $input['student_ids'] ?? [];
+        $targetStudentIds = array_values(array_unique(array_filter(array_map('intval', is_array($rawStudentIds) ? $rawStudentIds : []), static function ($id) {
+            return $id > 0;
+        })));
+        if (empty($targetStudentIds)) {
+            throw new Exception("초기화할 학생이 선택되지 않았습니다.");
+        }
+
+        $placeholders = implode(',', array_fill(0, count($targetStudentIds), '?'));
+        $delMissingStmt = $pdo->prepare("DELETE FROM exam_results WHERE assignment_id = ? AND student_id IN ({$placeholders})");
+        $delMissingStmt->execute(array_merge([$assignmentId], $targetStudentIds));
+        $deletedCount = $delMissingStmt->rowCount();
+
+        jsonSuccess([
+            'deleted_count' => $deletedCount
+        ], "이미지 누락 학생 {$deletedCount}명의 기존 기록을 비우고 미제출 상태로 전환했습니다. 시험지를 다시 입력해 주세요.");
+    }
+
     $accessToken = getValidAccessToken($pdo, $userId);
     if (!$accessToken) {
         throw new Exception("구글 드라이브 연동이 만료되었거나 연결되어 있지 않습니다.");
     }
 
     $assignStmt = $pdo->prepare("
-        SELECT a.class_id, c.class_name, t.title AS exam_name, c.sheet_id, c.drive_folder_id, t.roi_data, t.pages_data, t.image_path 
+        SELECT a.status, a.class_id, c.class_name, t.title AS exam_name, c.sheet_id, c.drive_folder_id, t.roi_data, t.pages_data, t.image_path 
         FROM assignments a 
         JOIN classes c ON a.class_id = c.id
         JOIN templates t ON a.template_id = t.id 
@@ -35,6 +97,19 @@ try {
 
     if (!$assignment || empty($assignment['sheet_id'])) {
         throw new Exception("배정 정보나 연결된 학급 시트를 찾을 수 없습니다.");
+    }
+
+    $currentStatus = (string)($assignment['status'] ?? '');
+    if ($currentStatus !== 'completed') {
+        throw new Exception("보관(마감) 완료된 평가만 복원할 수 있습니다.");
+    }
+
+    // 부분 실패 후 재시도 시 이미 DB에 복원된 학생은 건너뛰기 위해 조회
+    $existingStudentIds = [];
+    $exStmt = $pdo->prepare("SELECT student_id FROM exam_results WHERE assignment_id = :aid AND student_id IS NOT NULL");
+    $exStmt->execute(['aid' => $assignmentId]);
+    foreach ($exStmt->fetchAll(PDO::FETCH_COLUMN) as $exSid) {
+        $existingStudentIds[(int)$exSid] = true;
     }
 
     // 템플릿 원본 페이지별 물리 해상도 맵 구축 (SSOT Contract A)
@@ -60,6 +135,9 @@ try {
     }
 
     $studentRows = readExamScoresFromSheet($accessToken, $assignment['sheet_id'], $assignment['exam_name']);
+    if (empty($studentRows)) {
+        throw new Exception("구글 시트에서 복원할 채점 데이터를 찾지 못했습니다.");
+    }
 
     $classFolderId = $assignment['drive_folder_id'];
     $examName      = $assignment['exam_name'];
@@ -77,12 +155,15 @@ try {
     if (!is_dir($originalDir)) @mkdir($originalDir, 0755, true);
 
     $roiList = json_decode($assignment['roi_data'], true) ?: [];
-    $pdo->beginTransaction();
 
     // 클래스 솔트 조회 (restore_sheet.php student_hash 조회용)
     $classSaltStmt = $pdo->prepare("SELECT class_salt FROM classes WHERE id = ?");
     $classSaltStmt->execute([$assignment['class_id']]);
     $classSalt = (string)$classSaltStmt->fetchColumn();
+
+    $preparedStudents = [];
+    $missingImageStudents = [];
+    $unmatchedStudents = [];
 
     foreach ($studentRows as $student) {
         $studentName = $student['student_name'];
@@ -93,7 +174,15 @@ try {
         $studentData = $stuStmt->fetch(PDO::FETCH_ASSOC);
         
         $studentId = $studentData['id'] ?? null;
-        if (!$studentId) continue;
+        if (!$studentId) {
+            $unmatchedStudents[] = $studentName;
+            continue;
+        }
+
+        // 부분 복원 재시도 시 이미 DB에 복원된 학생은 건너뜀
+        if (isset($existingStudentIds[(int)$studentId])) {
+            continue;
+        }
 
         // 1. 구글 시트의 raw_results_json 내에서 페이지별 drive_file_id 맵 구축
         $pageDriveMap = []; // pNum => drive_file_id
@@ -135,9 +224,7 @@ try {
             }
         }
 
-        if (empty($pageDriveMap)) continue;
-
-        // 3. 학생의 페이지별 원본 파일 다운로드 및 메모리 로드
+        // 3. 학생의 페이지별 원본 파일 다운로드 및 메모리 로드 (파일이 없어도 시트 기록 유지를 위해 계속 진행)
         $pageImages = [];
         $pageDims = [];
         $pageOriginalUrls = [];
@@ -151,6 +238,7 @@ try {
             if (!downloadDriveFile($accessToken, $dFileId, $savePath)) {
                 continue;
             }
+            $createdFiles[] = $savePath;
 
             $img = @imagecreatefromjpeg($savePath);
             if ($img) {
@@ -160,9 +248,9 @@ try {
             }
         }
 
-        if (empty($pageImages)) continue;
+        $missingPages = [];
 
-        // 4. submit_images.php와 100% 동일한 정밀 2차원 스케일 크롭 수행
+        // 4. 쪽 단위 크롭 수행 (해당 쪽 이미지가 없으면 1쪽으로 폴백하지 않고 죽은 경로를 정리)
         foreach ($roiList as $idx => $roi) {
             $rawId = $roi['id'] ?? $roi['item_id'] ?? $roi['num'] ?? ($idx + 1);
             $subId = $roi['sub_id'] ?? null;
@@ -171,8 +259,23 @@ try {
             $targetPage = (int)($roi['page'] ?? 1);
             if ($targetPage < 1) $targetPage = 1;
 
-            $srcImage = $pageImages[$targetPage] ?? ($pageImages[1] ?? reset($pageImages));
-            if (!$srcImage) continue;
+            $srcImage = $pageImages[$targetPage] ?? null;
+            if (!$srcImage) {
+                $missingPages[$targetPage] = true;
+                if (is_array($reconstructedResults)) {
+                    foreach ($reconstructedResults as &$resItem) {
+                        $resId = (string)($resItem['display_num'] ?? $resItem['id'] ?? $resItem['item_id'] ?? '');
+                        $isMatch = ($resId === $itemId) || (empty($subId) && ($resId === (string)$rawId));
+                        if ($isMatch) {
+                            $resItem['crop_url'] = '';
+                            $resItem['image_path'] = '';
+                            unset($resItem['drive_file_id']);
+                        }
+                    }
+                    unset($resItem);
+                }
+                continue;
+            }
 
             $imgW = $pageDims[$targetPage]['w'] ?? imagesx($srcImage);
             $imgH = $pageDims[$targetPage]['h'] ?? imagesy($srcImage);
@@ -225,7 +328,9 @@ try {
                         imagedestroy($subCr);
                         $curX += $sW + $pad;
                     }
-                    imagejpeg($combinedRes, $repSavePath, 85);
+                    if (imagejpeg($combinedRes, $repSavePath, 85)) {
+                        $createdFiles[] = $repSavePath;
+                    }
                     imagedestroy($combinedRes);
                 }
                 $cropUrl = "/public/uploads/crops/{$assignmentId}/" . $repFileName;
@@ -252,14 +357,17 @@ try {
 
                 $safeItemKey = str_replace(['-', ' '], ['_', ''], $itemId);
                 $cropFileName = sprintf("student_%d_item_%s_p%d_%s.jpg", $studentId, $safeItemKey, $targetPage, bin2hex(random_bytes(8)));
-                imagejpeg($cropRes, $cropDir . $cropFileName, 90);
+                $cropSavePath = $cropDir . $cropFileName;
+                if (imagejpeg($cropRes, $cropSavePath, 90)) {
+                    $createdFiles[] = $cropSavePath;
+                }
                 imagedestroy($cropRes);
 
                 $cropUrl = "/public/uploads/crops/{$assignmentId}/" . $cropFileName;
             }
 
-            $fullImageUrl = $pageOriginalUrls[$targetPage] ?? reset($pageOriginalUrls);
-            $currDriveId = $pageDriveMap[$targetPage] ?? reset($pageDriveMap);
+            $fullImageUrl = $pageOriginalUrls[$targetPage] ?? '';
+            $currDriveId = $pageDriveMap[$targetPage] ?? null;
 
             if (is_array($reconstructedResults)) {
                 foreach ($reconstructedResults as &$resItem) {
@@ -269,13 +377,40 @@ try {
                         $isMatch = true;
                     }
                     if ($isMatch) {
-                        $resItem['crop_url']      = $cropUrl;
-                        $resItem['image_path']    = $fullImageUrl;
-                        $resItem['drive_file_id'] = $currDriveId;
+                        $resItem['crop_url']   = $cropUrl;
+                        $resItem['image_path'] = $fullImageUrl;
+                        if ($currDriveId) {
+                            $resItem['drive_file_id'] = $currDriveId;
+                        } else {
+                            unset($resItem['drive_file_id']);
+                        }
                     }
                 }
                 unset($resItem);
             }
+        }
+
+        // ROI 목록에 없는 잔여 항목도 해당 쪽 이미지가 없으면 죽은 경로 정리
+        if (is_array($reconstructedResults)) {
+            foreach ($reconstructedResults as &$resItem) {
+                $rp = max(1, (int)($resItem['page'] ?? 1));
+                if (empty($pageImages[$rp])) {
+                    $resItem['crop_url'] = '';
+                    $resItem['image_path'] = '';
+                    unset($resItem['drive_file_id']);
+                    $missingPages[$rp] = true;
+                }
+            }
+            unset($resItem);
+        }
+
+        if (!empty($missingPages)) {
+            ksort($missingPages);
+            $missingImageStudents[] = [
+                'student_id'    => (int)$studentId,
+                'name'          => $studentName,
+                'missing_pages' => array_keys($missingPages)
+            ];
         }
 
         // 메모리 해제
@@ -298,32 +433,83 @@ try {
         }
         $restoredIsReviewed = $hasPendingItem ? 0 : 1;
 
-        // 이전 결과 삭제 후 재삽입
-        $delStmt = $pdo->prepare("DELETE FROM exam_results WHERE assignment_id = :assign_id AND student_id = :student_id");
-        $delStmt->execute(['assign_id' => $assignmentId, 'student_id' => $studentId]);
-
-        $insStmt = $pdo->prepare("
-            INSERT INTO exam_results (assignment_id, student_id, total_score, is_reviewed, raw_results, submitted_at) 
-            VALUES (:assign_id, :student_id, :total_score, :is_reviewed, :raw_results, NOW())
-        ");
-        $insStmt->execute([
-            'assign_id'   => $assignmentId,
+        $preparedStudents[] = [
             'student_id'  => $studentId,
             'total_score' => $student['total_score'],
             'is_reviewed' => $restoredIsReviewed,
             'raw_results' => json_encode($reconstructedResults, JSON_UNESCAPED_UNICODE)
+        ];
+    }
+
+    $restoredCount = count($preparedStudents);
+    $totalRows = count($studentRows);
+
+    if ($restoredCount === 0 && empty($existingStudentIds)) {
+        throw new Exception("복원 가능한 학생 데이터가 0건입니다. (" . implode(', ', array_slice($unmatchedStudents, 0, 5)) . ")");
+    }
+
+    // 모든 준비 완료 후 짧은 DB 트랜잭션으로 일괄 반영 (항상 'in_progress'로 복원)
+    $pdo->beginTransaction();
+
+    $statusStmt = $pdo->prepare("UPDATE assignments SET status = 'in_progress' WHERE id = :assign_id AND status = 'completed'");
+    $statusStmt->execute(['assign_id' => $assignmentId]);
+    if ($statusStmt->rowCount() === 0) {
+        throw new Exception("평가 상태가 변경되어 복원을 완료할 수 없습니다.");
+    }
+
+    $delStmt = $pdo->prepare("DELETE FROM exam_results WHERE assignment_id = :assign_id AND student_id = :student_id");
+    $insStmt = $pdo->prepare("
+        INSERT INTO exam_results (assignment_id, student_id, total_score, is_reviewed, raw_results, submitted_at) 
+        VALUES (:assign_id, :student_id, :total_score, :is_reviewed, :raw_results, NOW())
+    ");
+
+    foreach ($preparedStudents as $ps) {
+        $delStmt->execute(['assign_id' => $assignmentId, 'student_id' => $ps['student_id']]);
+        $insStmt->execute([
+            'assign_id'   => $assignmentId,
+            'student_id'  => $ps['student_id'],
+            'total_score' => $ps['total_score'],
+            'is_reviewed' => $ps['is_reviewed'],
+            'raw_results' => $ps['raw_results']
         ]);
     }
 
-    $statusStmt = $pdo->prepare("UPDATE assignments SET status = 'in_progress' WHERE id = :assign_id");
-    $statusStmt->execute(['assign_id' => $assignmentId]);
-
+    $commitUncertain = true;
     $pdo->commit();
-    jsonSuccess([], '데이터 및 이미지가 성공적으로 복원되었습니다.');
+    $commitUncertain = false;
+
+    $msg = "총 {$restoredCount}명의 채점 데이터가 진행 중 상태로 복원되었습니다.";
+    if (!empty($missingImageStudents)) {
+        $names = implode(', ', array_map(static function ($m) {
+            return $m['name'] . '(' . implode(',', $m['missing_pages']) . '쪽)';
+        }, $missingImageStudents));
+        $msg = "진행 중으로 복원 완료 (이미지 누락 " . count($missingImageStudents) . "명: {$names}). 누락 학생의 기존 시트 채점 기록은 우선 유지되었습니다.";
+    }
+
+    jsonSuccess([
+        'restored_count'         => $restoredCount,
+        'total_count'            => $totalRows,
+        'missing_image_students' => $missingImageStudents,
+        'unmatched_students'     => $unmatchedStudents
+    ], $msg);
 
 } catch (Exception $e) {
     if (isset($pdo) && $pdo->inTransaction()) {
-        $pdo->rollBack();
+        try {
+            $pdo->rollBack();
+        } catch (Throwable $ignore) {}
+    }
+    if (!$commitUncertain && !empty($createdFiles)) {
+        foreach ($createdFiles as $cf) {
+            if (is_file($cf)) @unlink($cf);
+        }
     }
     jsonError('복원 실패: ' . safeExceptionMessage($e));
+} finally {
+    if ($lockAcquired) {
+        try {
+            $relStmt = $pdo->prepare("SELECT RELEASE_LOCK(:ln)");
+            $relStmt->execute(['ln' => $lockName]);
+        } catch (Throwable $ignore) {}
+    }
 }
