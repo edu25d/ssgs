@@ -14,11 +14,10 @@ require_once APP_ROOT . '/includes/common/response.php';
 require_once APP_ROOT . '/includes/common/gemini_matching.php';
 
 $userId = requireTeacherAuth();
+requireNonDemo('선잇기 문항 분석');
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    if (ob_get_length()) ob_clean();
-    jsonError('POST 요청만 허용됩니다.', 405);
-}
+if (ob_get_length()) ob_clean();
+requirePostAndCsrf();
 
 $input = getJsonInput();
 $imageBase64 = $input['image_base64'] ?? '';
