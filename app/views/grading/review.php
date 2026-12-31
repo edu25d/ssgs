@@ -1243,10 +1243,40 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 12px;
             padding: 10px 16px;
             border-bottom: 1px solid #e2e8f0;
             font-weight: 800;
             font-size: 0.92rem;
+            flex-wrap: wrap;
+        }
+        .prompt-lightbox-pages {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .prompt-page-tab {
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.12s;
+        }
+        .prompt-page-tab:hover { background: #e2e8f0; color: #0f172a; }
+        .prompt-page-tab.active {
+            background: #1e293b;
+            border-color: #1e293b;
+            color: #ffffff;
+        }
+        .side-prompt-box {
+            cursor: grab;
+        }
+        .side-prompt-box.is-dragging {
+            cursor: grabbing;
         }
         .prompt-lightbox-body {
             overflow: auto;
@@ -1371,9 +1401,12 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             <div>
                 <div class="side-section-header">
                     <span class="side-section-title">📄 문제 원문 보기</span>
-                    <button type="button" class="btn-zoom-prompt" id="btnZoomPrompt" onclick="openPromptLightbox()" style="display:none;">🔍 크게 보기</button>
+                    <div style="display:flex; align-items:center; gap:4px;">
+                        <button type="button" class="btn-zoom-prompt" id="btnResetPromptPan" onclick="resetSidePromptPan()" style="display:none;" title="원래 문항 위치로 복귀">↺ 원위치</button>
+                        <button type="button" class="btn-zoom-prompt" id="btnZoomPrompt" onclick="openPromptLightbox()" style="display:none;">🔍 크게 보기</button>
+                    </div>
                 </div>
-                <div class="side-prompt-box" id="sidePromptBox" onclick="openPromptLightbox()" title="클릭하여 원본 시험지 크게 보기">
+                <div class="side-prompt-box" id="sidePromptBox" title="드래그: 주변 영역 이동 · 클릭: 원문 크게 보기">
                     <canvas id="sidePromptCanvas" style="display:none;"></canvas>
                     <div id="sidePromptEmpty" class="side-prompt-empty">문항을 선택하면 시험지 원문이 표시됩니다.</div>
                 </div>
@@ -1399,9 +1432,12 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         <div class="prompt-lightbox-card" onclick="event.stopPropagation()">
             <div class="prompt-lightbox-head">
                 <span id="promptLightboxTitle">📄 시험지 원문 보기</span>
-                <button type="button" class="btn-zoom-prompt" onclick="closePromptLightbox()">✕ 닫기</button>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <div id="promptLightboxPageTabs" class="prompt-lightbox-pages" style="display:none;"></div>
+                    <button type="button" class="btn-zoom-prompt" onclick="closePromptLightbox()">✕ 닫기</button>
+                </div>
             </div>
-            <div class="prompt-lightbox-body">
+            <div class="prompt-lightbox-body" id="promptLightboxBody">
                 <img id="promptLightboxImg" src="" alt="시험지 원문">
             </div>
         </div>
@@ -2012,12 +2048,64 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 
     // 💡 최상단 모범답안 & 우측 슬림 카드 동기화 렌더링
     let currentPromptImageUrl = '';
+    let currentPromptPageNum = 1;
+    let promptPanState = null;
+
+    function drawSidePromptViewport() {
+        const canvas = document.getElementById('sidePromptCanvas');
+        const emptyEl = document.getElementById('sidePromptEmpty');
+        const resetBtn = document.getElementById('btnResetPromptPan');
+        if (!canvas || !promptPanState || !promptPanState.img) return;
+
+        const st = promptPanState;
+        const targetW = 430;
+        const scale = targetW / st.sw;
+        canvas.width = targetW;
+        canvas.height = Math.round(st.sh * scale);
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(st.img, st.sx, st.sy, st.sw, st.sh, 0, 0, canvas.width, canvas.height);
+
+        if (st.targetRoi && st.targetRoi.w && st.targetRoi.h) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(37, 99, 235, 0.55)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 3]);
+            ctx.strokeRect(
+                (st.targetRoi.x - st.sx) * scale,
+                (st.targetRoi.y - st.sy) * scale,
+                st.targetRoi.w * scale,
+                st.targetRoi.h * scale
+            );
+            ctx.restore();
+        }
+
+        if (resetBtn) {
+            const moved = (Math.abs(st.sx - st.baseSx) > 2 || Math.abs(st.sy - st.baseSy) > 2);
+            resetBtn.style.display = moved ? 'inline-block' : 'none';
+        }
+
+        canvas.style.display = 'block';
+        if (emptyEl) emptyEl.style.display = 'none';
+    }
+
+    function resetSidePromptPan() {
+        if (!promptPanState) return;
+        promptPanState.sx = promptPanState.baseSx;
+        promptPanState.sy = promptPanState.baseSy;
+        drawSidePromptViewport();
+    }
 
     function renderSidePromptPreview() {
         const canvas = document.getElementById('sidePromptCanvas');
         const emptyEl = document.getElementById('sidePromptEmpty');
         const zoomBtn = document.getElementById('btnZoomPrompt');
+        const resetBtn = document.getElementById('btnResetPromptPan');
         if (!canvas || !emptyEl) return;
+
+        promptPanState = null;
+        if (resetBtn) resetBtn.style.display = 'none';
 
         if (viewMode !== 'question' || !selectedFilterKey) {
             canvas.style.display = 'none';
@@ -2040,6 +2128,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             : null;
 
         const pageNum = targetRoi ? Math.max(1, parseInt(targetRoi.page || 1, 10)) : 1;
+        currentPromptPageNum = pageNum;
         const pageMeta = (Array.isArray(templatePages) && templatePages[pageNum - 1]) ? templatePages[pageNum - 1] : null;
         const imgPath = (pageMeta && pageMeta.image_path) ? pageMeta.image_path : templateImagePath;
 
@@ -2055,17 +2144,20 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         currentPromptImageUrl = imgPath;
         if (zoomBtn) zoomBtn.style.display = 'inline-block';
 
+        const requestKey = `${selectedFilterKey}_${pageNum}`;
         const img = new Image();
         img.onload = () => {
+            if (`${selectedFilterKey}_${currentPromptPageNum}` !== requestKey) return;
             const natW = img.naturalWidth || img.width;
             const natH = img.naturalHeight || img.height;
             if (!natW || !natH) return;
 
             let sx = 0, sy = 0, sw = natW, sh = Math.min(natH, Math.round(natW * 0.72));
+            let anchorY = 0;
             if (targetRoi && (targetRoi.w || targetRoi.num_roi)) {
                 const numRoi = targetRoi.num_roi || {};
                 const anchorX = (numRoi.x !== undefined) ? numRoi.x : (targetRoi.x || 0);
-                const anchorY = (numRoi.y !== undefined) ? numRoi.y : (targetRoi.y || 0);
+                anchorY = (numRoi.y !== undefined) ? numRoi.y : (targetRoi.y || 0);
                 const ansX = targetRoi.x || anchorX;
                 const ansY = targetRoi.y || anchorY;
                 const ansW = targetRoi.w || 220;
@@ -2108,32 +2200,21 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 sh = Math.max(160, ey - sy);
             }
 
-            const targetW = 430;
-            const scale = targetW / sw;
-            canvas.width = targetW;
-            canvas.height = Math.round(sh * scale);
-
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-
-            // 답안 ROI 위치에 은은한 안내 테두리 표시
-            if (targetRoi && targetRoi.w && targetRoi.h) {
-                ctx.save();
-                ctx.strokeStyle = 'rgba(37, 99, 235, 0.55)';
-                ctx.lineWidth = 1.5;
-                ctx.setLineDash([4, 3]);
-                ctx.strokeRect(
-                    (targetRoi.x - sx) * scale,
-                    (targetRoi.y - sy) * scale,
-                    targetRoi.w * scale,
-                    targetRoi.h * scale
-                );
-                ctx.restore();
-            }
-
-            canvas.style.display = 'block';
-            emptyEl.style.display = 'none';
+            promptPanState = {
+                img,
+                natW,
+                natH,
+                baseSx: sx,
+                baseSy: sy,
+                sx,
+                sy,
+                sw,
+                sh,
+                pageNum,
+                anchorY,
+                targetRoi
+            };
+            drawSidePromptViewport();
         };
         img.onerror = () => {
             canvas.style.display = 'none';
@@ -2143,15 +2224,113 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         img.src = imgPath;
     }
 
-    function openPromptLightbox() {
-        if (!currentPromptImageUrl) return;
+    // 사이드 카드 마우스 드래그 패닝 + 제자리 클릭(5px 미만) 구분
+    (function initSidePromptDragPan() {
+        const box = document.getElementById('sidePromptBox');
+        if (!box) return;
+
+        let dragging = false;
+        let moved = false;
+        let startX = 0;
+        let startY = 0;
+        let startSx = 0;
+        let startSy = 0;
+
+        box.addEventListener('mousedown', (e) => {
+            if (e.button !== 0 || !promptPanState) return;
+            dragging = true;
+            moved = false;
+            startX = e.clientX;
+            startY = e.clientY;
+            startSx = promptPanState.sx;
+            startSy = promptPanState.sy;
+            box.classList.add('is-dragging');
+            e.preventDefault();
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!dragging || !promptPanState) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            if (!moved && Math.hypot(dx, dy) >= 5) {
+                moved = true;
+            }
+            if (!moved) return;
+
+            const scale = 430 / promptPanState.sw;
+            const nextSx = startSx - (dx / scale);
+            const nextSy = startSy - (dy / scale);
+            promptPanState.sx = Math.max(0, Math.min(promptPanState.natW - promptPanState.sw, nextSx));
+            promptPanState.sy = Math.max(0, Math.min(promptPanState.natH - promptPanState.sh, nextSy));
+            drawSidePromptViewport();
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (!dragging) return;
+            dragging = false;
+            box.classList.remove('is-dragging');
+            if (!moved && e.target && box.contains(e.target)) {
+                openPromptLightbox();
+            }
+        });
+    })();
+
+    function renderPromptLightboxTabs(activePageNum) {
+        const tabsEl = document.getElementById('promptLightboxPageTabs');
+        if (!tabsEl) return;
+        const pages = Array.isArray(templatePages) ? templatePages : [];
+        if (pages.length <= 1) {
+            tabsEl.style.display = 'none';
+            tabsEl.innerHTML = '';
+            return;
+        }
+        tabsEl.innerHTML = '';
+        pages.forEach((p, idx) => {
+            const pNum = parseInt(p.page_num || (idx + 1), 10);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `prompt-page-tab ${pNum === activePageNum ? 'active' : ''}`;
+            const hasCurQ = (pNum === currentPromptPageNum && viewMode === 'question' && selectedFilterKey);
+            btn.textContent = hasCurQ ? `${pNum}쪽 (${selectedFilterKey}번)` : `${pNum}쪽`;
+            btn.onclick = () => openPromptLightbox(pNum);
+            tabsEl.appendChild(btn);
+        });
+        tabsEl.style.display = 'inline-flex';
+    }
+
+    function openPromptLightbox(requestedPageNum = null) {
+        if (!currentPromptImageUrl && (!Array.isArray(templatePages) || templatePages.length === 0)) return;
         const modal = document.getElementById('promptLightboxModal');
         const imgEl = document.getElementById('promptLightboxImg');
+        const bodyEl = document.getElementById('promptLightboxBody');
         const titleEl = document.getElementById('promptLightboxTitle');
         if (!modal || !imgEl) return;
-        imgEl.src = currentPromptImageUrl;
-        if (titleEl) titleEl.textContent = `📄 ${selectedFilterKey}번 시험지 원문 전체 보기`;
+
+        const targetPage = requestedPageNum ? parseInt(requestedPageNum, 10) : currentPromptPageNum;
+        const pageMeta = (Array.isArray(templatePages) && templatePages[targetPage - 1]) ? templatePages[targetPage - 1] : null;
+        const imgUrl = (pageMeta && pageMeta.image_path) ? pageMeta.image_path : currentPromptImageUrl;
+        if (!imgUrl) return;
+
+        if (titleEl) {
+            titleEl.textContent = (viewMode === 'question' && selectedFilterKey)
+                ? `📄 ${selectedFilterKey}번 시험지 원문 (${targetPage}쪽)`
+                : `📄 시험지 원문 (${targetPage}쪽)`;
+        }
+        renderPromptLightboxTabs(targetPage);
         modal.classList.add('open');
+
+        imgEl.onload = () => {
+            if (!bodyEl) return;
+            if (targetPage === currentPromptPageNum && promptPanState && promptPanState.natH > 0) {
+                const displayRatio = imgEl.clientHeight / (imgEl.naturalHeight || promptPanState.natH);
+                const focusY = (promptPanState.anchorY || promptPanState.baseSy) * displayRatio;
+                const targetTop = Math.max(0, Math.round(focusY - (bodyEl.clientHeight * 0.30)));
+                bodyEl.scrollTop = targetTop;
+            } else {
+                bodyEl.scrollTop = 0;
+            }
+        };
+        imgEl.src = imgUrl;
     }
 
     function closePromptLightbox() {
@@ -3046,6 +3225,11 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 
         // 2. Escape 키: 소문항 모드 탈출 후 학생 전체 포커스로 복귀
         if (e.key === 'Escape') {
+            const lbModal = document.getElementById('promptLightboxModal');
+            if (lbModal && lbModal.classList.contains('open')) {
+                closePromptLightbox();
+                return;
+            }
             if (isPartialMode) {
                 isPartialMode = false;
                 renderTable();
