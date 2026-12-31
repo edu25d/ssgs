@@ -63,17 +63,16 @@ try {
     }
 
     $currentStatus = (string)($assignment['status'] ?? '');
-    if ($currentStatus !== 'completed' && $currentStatus !== 'in_progress') {
+    if ($currentStatus !== 'completed') {
         throw new Exception("보관(마감) 완료된 평가만 복원할 수 있습니다.");
     }
 
+    // 부분 실패 후 재시도 시 이미 DB에 복원된 학생은 건너뛰기 위해 조회
     $existingStudentIds = [];
-    if ($currentStatus === 'in_progress') {
-        $exStmt = $pdo->prepare("SELECT student_id FROM exam_results WHERE assignment_id = :aid AND student_id IS NOT NULL");
-        $exStmt->execute(['aid' => $assignmentId]);
-        foreach ($exStmt->fetchAll(PDO::FETCH_COLUMN) as $exSid) {
-            $existingStudentIds[(int)$exSid] = true;
-        }
+    $exStmt = $pdo->prepare("SELECT student_id FROM exam_results WHERE assignment_id = :aid AND student_id IS NOT NULL");
+    $exStmt->execute(['aid' => $assignmentId]);
+    foreach ($exStmt->fetchAll(PDO::FETCH_COLUMN) as $exSid) {
+        $existingStudentIds[(int)$exSid] = true;
     }
 
     // 템플릿 원본 페이지별 물리 해상도 맵 구축 (SSOT Contract A)
@@ -142,8 +141,8 @@ try {
             continue;
         }
 
-        // 부분 복원 재시도 시 이미 DB에 복원/존재하는 학생은 덮어쓰지 않고 건너뜀
-        if ($currentStatus === 'in_progress' && isset($existingStudentIds[(int)$studentId])) {
+        // 부분 복원 재시도 시 이미 DB에 복원된 학생은 건너뜀
+        if (isset($existingStudentIds[(int)$studentId])) {
             continue;
         }
 
@@ -371,20 +370,30 @@ try {
     }
 
     $restoredCount = count($preparedStudents);
-    if ($restoredCount === 0) {
-        if ($currentStatus === 'in_progress' && empty($failedStudents)) {
-            throw new Exception("보관(마감) 완료된 평가만 복원할 수 있습니다.");
-        }
+    $hasPartialFailure = !empty($failedStudents);
+    $totalRows = count($studentRows);
+
+    // 이전 재시도로 인해 이미 시트 학생 전원이 DB에 있고 이번에 새로 실패한 학생이 없는 경우에만 완료 전환 허용
+    if ($restoredCount === 0 && ($hasPartialFailure || empty($existingStudentIds))) {
         throw new Exception("복원 가능한 학생 데이터가 0건입니다. (" . implode(', ', array_slice($failedStudents, 0, 5)) . ")");
     }
 
     // 모든 다운로드/크롭 준비 완료 후 짧은 DB 트랜잭션으로 일괄 반영 (InnoDB Deadlock 방지)
     $pdo->beginTransaction();
 
-    $statusStmt = $pdo->prepare("UPDATE assignments SET status = 'in_progress' WHERE id = :assign_id AND status IN ('completed', 'in_progress')");
-    $statusStmt->execute(['assign_id' => $assignmentId]);
-    if ($statusStmt->rowCount() === 0 && $currentStatus === 'completed') {
-        throw new Exception("평가 상태가 변경되어 복원을 완료할 수 없습니다.");
+    // 전부 성공했을 때만 status를 in_progress로 변경, 일부라도 실패하면 completed(보관) 상태 유지
+    if (!$hasPartialFailure) {
+        $statusStmt = $pdo->prepare("UPDATE assignments SET status = 'in_progress' WHERE id = :assign_id AND status = 'completed'");
+        $statusStmt->execute(['assign_id' => $assignmentId]);
+        if ($statusStmt->rowCount() === 0) {
+            throw new Exception("평가 상태가 변경되어 복원을 완료할 수 없습니다.");
+        }
+    } else {
+        $chkStatusStmt = $pdo->prepare("SELECT status FROM assignments WHERE id = :assign_id FOR UPDATE");
+        $chkStatusStmt->execute(['assign_id' => $assignmentId]);
+        if ((string)$chkStatusStmt->fetchColumn() !== 'completed') {
+            throw new Exception("평가 상태가 변경되어 복원을 완료할 수 없습니다.");
+        }
     }
 
     $delStmt = $pdo->prepare("DELETE FROM exam_results WHERE assignment_id = :assign_id AND student_id = :student_id");
@@ -408,14 +417,15 @@ try {
     $pdo->commit();
     $commitUncertain = false;
 
-    $totalRows = count($studentRows);
-    $msg = empty($failedStudents)
+    $alreadyCount = count($existingStudentIds);
+    $msg = !$hasPartialFailure
         ? "총 {$restoredCount}명의 데이터 및 이미지가 성공적으로 복원되었습니다."
-        : "총 {$totalRows}명 중 {$restoredCount}명 복원 완료 (일부 실패 " . count($failedStudents) . "명: " . implode(', ', $failedStudents) . ")";
+        : "총 {$totalRows}명 중 " . ($restoredCount + $alreadyCount) . "명 복원 완료 (실패 " . count($failedStudents) . "명: " . implode(', ', $failedStudents) . "). 보관함에 남아 있으니 확인 후 다시 '진행 중으로 복원'을 눌러 재시도해주세요.";
 
     jsonSuccess([
         'restored_count'  => $restoredCount,
         'total_count'     => $totalRows,
+        'partial_failed'  => $hasPartialFailure,
         'failed_students' => $failedStudents
     ], $msg);
 
