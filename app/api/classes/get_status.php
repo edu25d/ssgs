@@ -12,6 +12,8 @@ $userId = requireTeacherAuth();
 try {
     $stmt = $pdo->prepare("
         SELECT a.id AS assignment_id,
+               a.status,
+               (IS_USED_LOCK(CONCAT('ssg_assign_lifecycle_', a.id)) IS NOT NULL) AS is_lifecycle_locked,
                (SELECT COUNT(*) FROM exam_results er WHERE er.assignment_id = a.id) AS submitted_count,
                (SELECT COUNT(*) FROM exam_results er WHERE er.assignment_id = a.id AND er.is_reviewed = 0) AS pending_review_count
         FROM assignments a
@@ -20,6 +22,10 @@ try {
     ");
     $stmt->execute(['u' => $userId]);
     $statuses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($statuses as &$st) {
+        $st['is_lifecycle_locked'] = !empty($st['is_lifecycle_locked']);
+    }
+    unset($st);
 
     jsonSuccess(['assignments' => $statuses]);
 } catch (Exception $e) {

@@ -1066,14 +1066,17 @@ function showQR(url, title) {
     document.getElementById('qrModal').style.display = 'flex';
 }
 
-// --- [스마트 실시간 현황 경량 폴링 (JSON 3초 폴링)] ---
-setInterval(() => {
+// --- [스마트 실시간 현황 경량 폴링 (JSON 3초 폴링 + 서버 락 상태 동기화)] ---
+const serverLockedAssignIds = new Set();
+
+function pollAssignStatuses() {
     fetch('/api/classes/get_status.php')
         .then(res => res.json())
         .then(data => {
             if (data.success && Array.isArray(data.assignments)) {
                 data.assignments.forEach(item => {
                     const assignId = item.assignment_id;
+                    const idKey = String(assignId);
                     const subEls = document.querySelectorAll(`#submitted-count-${assignId}, .submitted-count-${assignId}`);
                     const pendEls = document.querySelectorAll(`#pending-count-${assignId}, .pending-count-${assignId}`);
                     
@@ -1087,11 +1090,31 @@ setInterval(() => {
                             el.style.color = '#16a34a';
                         }
                     });
+
+                    const isLocked = item.is_lifecycle_locked === true;
+                    if (isLocked && !inFlightAssignTasks.has(idKey)) {
+                        serverLockedAssignIds.add(idKey);
+                        setAssignCardBusy(assignId, true, '보관/복원 작업 중...');
+                    } else if (!isLocked && serverLockedAssignIds.has(idKey)) {
+                        serverLockedAssignIds.delete(idKey);
+                        setAssignCardBusy(assignId, false);
+                    }
+
+                    if (!isLocked && !inFlightAssignTasks.has(idKey) && item.status) {
+                        const expectedTab = item.status === 'completed' ? 'archived' : 'active';
+                        const card = document.querySelector(`.d1-card[data-assign-id="${idKey}"], .m4-card[data-assign-id="${idKey}"]`);
+                        if (card && card.dataset.tab !== expectedTab) {
+                            transitionAssignCardState(assignId, expectedTab);
+                        }
+                    }
                 });
             }
         })
         .catch(() => {});
-}, 3000);
+}
+
+document.addEventListener('DOMContentLoaded', pollAssignStatuses);
+setInterval(pollAssignStatuses, 3000);
 
 
 // =============================================================================
