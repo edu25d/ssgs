@@ -825,7 +825,11 @@ function restoreData(assignId) {
     setAssignCardBusy(assignId, true, '구글 드라이브에서 복원 중...');
     showToast('평가 데이터 복원을 시작했습니다. 다른 작업은 계속하실 수 있습니다.');
 
-    fetch('/api/google/restore_sheet.php?assign_id=' + assignId)
+    fetch('/api/google/restore_sheet.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assign_id: assignId })
+    })
         .then(res => res.json())
         .then(data => {
             setAssignCardBusy(assignId, false);
