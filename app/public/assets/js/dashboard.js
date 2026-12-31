@@ -45,10 +45,17 @@ function handleAssignSubmit(event) {
         submitBtn.textContent = '배정 중...';
     }
 
+    const classIds = Array.from(checkedClasses).map(el => parseInt(el.value, 10)).filter(id => id > 0);
     fetch('/api/templates/assign.php', {
         method: 'POST',
-        headers: { 'Accept': 'application/json' },
-        body: new FormData(form)
+        headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            template_id: parseInt(templateId, 10),
+            class_ids: classIds
+        })
     })
     .then(res => res.json())
     .then(data => {
@@ -1638,18 +1645,21 @@ function openResultAnalysisModal(assignId, title, className) {
                 `;
             }
 
-            // 문항별 정답률 집계
+            // 문항별 정답률 집계 (raw_results SSOT 키: display_num/item_id/id + status=1)
             const qStats = new Map();
             rows.forEach(r => {
                 const raw = r.raw_results;
                 const items = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
                 items.forEach(it => {
-                    if (!it || !it.q_num) return;
-                    const key = String(it.q_num);
+                    if (!it) return;
+                    const key = String(it.display_num || it.item_id || it.id || it.q_num || '').trim();
+                    if (!key) return;
                     if (!qStats.has(key)) qStats.set(key, { ok: 0, tot: 0 });
                     const st = qStats.get(key);
                     st.tot++;
-                    if (parseInt(it.is_correct || 0, 10) === 1 || parseFloat(it.score || 0) > 0 && parseFloat(it.score || 0) >= parseFloat(it.max_score || 999)) {
+                    const stCode = (it.status !== undefined && it.status !== null) ? parseInt(it.status, 10) : NaN;
+                    const isOk = (stCode === 1) || (parseInt(it.is_correct || 0, 10) === 1);
+                    if (isOk) {
                         st.ok++;
                     }
                 });
@@ -1660,7 +1670,7 @@ function openResultAnalysisModal(assignId, title, className) {
                 html += '<p style="color:var(--text-muted); font-size:0.82rem;">문항 세부 데이터가 아직 없습니다.</p>';
             } else {
                 html += '<table class="analysis-table"><thead><tr><th>문항</th><th>정답률</th><th>정답 인원</th></tr></thead><tbody>';
-                Array.from(qStats.entries()).sort((a, b) => parseInt(a[0], 10) - parseInt(b[0], 10)).forEach(([qNum, st]) => {
+                Array.from(qStats.entries()).sort((a, b) => String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true })).forEach(([qNum, st]) => {
                     const rate = st.tot > 0 ? Math.round((st.ok / st.tot) * 100) : 0;
                     html += `<tr><td><b>${escapeHtml(qNum)}번</b></td><td><div style="display:flex;align-items:center;gap:8px;"><div class="d1-p-track" style="width:120px;"><div class="d1-p-fill" style="width:${rate}%"></div></div><b>${rate}%</b></div></td><td>${st.ok} / ${st.tot}명</td></tr>`;
                 });

@@ -2342,7 +2342,7 @@ table.dashboard-table th {
     padding: 6px 8px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .desktop-assign-list {
         display: none;
     }
