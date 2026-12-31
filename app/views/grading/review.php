@@ -1059,7 +1059,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             width: 460px;
             flex-shrink: 0;
             position: sticky;
-            top: 62px;
+            top: var(--review-sticky-top, 72px);
             background: #ffffff;
             border: 1.5px solid #cbd5e1;
             border-radius: 10px;
@@ -1068,7 +1068,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             display: flex;
             flex-direction: column;
             gap: 12px;
-            max-height: calc(100vh - 80px);
+            max-height: calc(100vh - var(--review-sticky-top, 72px) - 16px);
             overflow-y: auto;
         }
         .side-section-header {
@@ -3445,6 +3445,23 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             }
         }, { passive: false });
     }
+
+    // 상단 고정 필터 바의 실제 높이(중간 해상도 줄바꿈 포함)에 맞춰 우측 원문 카드 sticky top 동기화
+    (function syncStickyHeaderOffset() {
+        const panel = document.querySelector('.sticky-header-panel');
+        if (!panel) return;
+        const update = () => {
+            const h = Math.ceil(panel.getBoundingClientRect().height);
+            if (h > 0) {
+                document.documentElement.style.setProperty('--review-sticky-top', (h + 10) + 'px');
+            }
+        };
+        update();
+        window.addEventListener('resize', update);
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(update).observe(panel);
+        }
+    })();
 </script>
 
 <!-- 채점 역인쇄(Overprinting) 3단계 안전 인터로킹 모달 및 엔진 스크립트 -->

@@ -26,7 +26,7 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <style>
         .template-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
             gap: 20px;
             margin-top: 15px;
         }
@@ -104,10 +104,20 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
         .template-actions {
             margin-top: auto;
             display: flex;
+            flex-wrap: wrap;
             gap: 8px;
         }
         .template-actions .btn {
-            flex: 1;
+            flex: 1 1 120px;
+        }
+        @media (max-width: 480px) {
+            .list-header-actions {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+            .list-header-actions .btn {
+                flex: 1 1 auto;
+            }
         }
     </style>
 </head>
@@ -119,7 +129,7 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <div>
                 <h1 class="header-title">📋 평가지 템플릿 보관함</h1>
             </div>
-            <div style="display:flex; gap:8px;">
+            <div class="list-header-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
                 <a href="/views/dashboard/main.php" class="btn btn-secondary">← 대시보드</a>
                 <a href="/views/templates/upload.php" class="btn btn-primary">+ 새 템플릿 등록</a>
             </div>
