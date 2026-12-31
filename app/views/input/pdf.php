@@ -161,7 +161,9 @@ if ($assignId) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title><?= htmlspecialchars($examTitle) ?> - 학급 스캔 PDF 일괄 등록</title>
+    <script src="/public/js/csrf.js"></script>
     
     <!-- PDF.js CDN (Mozilla 공식) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
