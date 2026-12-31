@@ -901,6 +901,92 @@ function closeAssignment(assignId) {
     });
 }
 
+function showMissingImageRestoreModal(assignId, missingList, unmatchedList) {
+    const existing = document.getElementById('missingRestoreModal');
+    if (existing) existing.remove();
+
+    const listHtml = missingList.map(m => {
+        const pagesText = Array.isArray(m.missing_pages) && m.missing_pages.length > 0
+            ? `${m.missing_pages.join(', ')}쪽 누락`
+            : '원본 누락';
+        return `<li style="margin:4px 0;"><b>${escapeHtml(m.name)}</b> <span style="color:var(--text-muted); font-size:0.84rem;">(${escapeHtml(pagesText)})</span></li>`;
+    }).join('');
+
+    const unmatchedHtml = Array.isArray(unmatchedList) && unmatchedList.length > 0
+        ? `<div style="margin-top:10px; padding:8px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:0.82rem; color:#991b1b;">
+             학급 명단과 일치하지 않아 건너뛴 학생: ${unmatchedList.map(escapeHtml).join(', ')}
+           </div>`
+        : '';
+
+    const modal = document.createElement('div');
+    modal.id = 'missingRestoreModal';
+    modal.className = 'modal';
+    modal.style.display = 'flex';
+    modal.innerHTML = `
+        <div class="modal-content" style="max-width:480px; text-align:left;">
+            <h3 style="margin:0 0 8px; font-size:1.1rem;">진행 중으로 복원됨 · 원본 이미지 일부 누락</h3>
+            <p style="margin:0 0 10px; font-size:0.88rem; color:var(--text-muted); line-height:1.5;">
+                아래 학생의 구글 드라이브 원본 이미지가 없어 크롭을 복원하지 못했습니다.<br>
+                기존 시트 채점 기록(점수·정오답)은 <b>우선 유지</b>되어 검수판·정오표·역인쇄에서 바로 사용할 수 있으며, 시험지를 다시 입력해 덮어쓸 수도 있습니다.
+            </p>
+            <ul style="margin:0 0 12px; padding-left:20px; max-height:150px; overflow-y:auto; font-size:0.9rem; background:var(--gray-50); border:1px solid var(--border); border-radius:8px; padding-top:8px; padding-bottom:8px;">
+                ${listHtml}
+            </ul>
+            ${unmatchedHtml}
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:10px 12px; font-size:0.82rem; color:#92400e; margin-bottom:14px; line-height:1.45;">
+                <b>주의:</b> 아래 <b>[기록 비우고 미제출 처리]</b>를 선택한 뒤 시험지를 다시 입력하지 않고 평가를 다시 보관하면, 해당 학생의 기존 시트 채점 기록까지 사라집니다.
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+                <button type="button" id="btnDropMissingRecords" class="btn btn-sm" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-weight:700;">기록 비우고 미제출 처리</button>
+                <button type="button" id="btnKeepMissingRecords" class="btn btn-sm btn-primary" style="font-weight:700;">기존 기록 유지 (확인)</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    const closeSelf = () => modal.remove();
+    modal.querySelector('#btnKeepMissingRecords').onclick = closeSelf;
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeSelf();
+    });
+
+    const dropBtn = modal.querySelector('#btnDropMissingRecords');
+    dropBtn.onclick = () => {
+        const studentIds = missingList.map(m => parseInt(m.student_id, 10)).filter(id => id > 0);
+        if (studentIds.length === 0) {
+            closeSelf();
+            return;
+        }
+        dropBtn.disabled = true;
+        dropBtn.textContent = '기록 비우는 중...';
+
+        fetch('/api/google/restore_sheet.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                assign_id: assignId,
+                mode: 'drop_missing',
+                student_ids: studentIds
+            })
+        })
+        .then(res => res.json())
+        .then(res => {
+            closeSelf();
+            if (res.success) {
+                showToast(res.message || '누락 학생 기록을 비웠습니다.');
+                safeReloadIfIdle('누락 학생 기록을 비웠습니다. 진행 중인 작업 완료 후 자동 갱신됩니다.');
+            } else {
+                alert('❌ 기록 삭제 실패: ' + (res.error || res.message || '오류가 발생했습니다.'));
+            }
+        })
+        .catch(() => {
+            dropBtn.disabled = false;
+            dropBtn.textContent = '기록 비우고 미제출 처리';
+            alert('서버 통신 중 오류가 발생했습니다.');
+        });
+    };
+}
+
 function restoreData(assignId) {
     if (blockDemoAction('평가 데이터 복원')) return;
     if (inFlightAssignTasks.has(String(assignId))) return;
@@ -918,11 +1004,14 @@ function restoreData(assignId) {
         .then(data => {
             setAssignCardBusy(assignId, false);
             if (data.success) {
-                const isPartial = Boolean(data.partial_failed || (Array.isArray(data.failed_students) && data.failed_students.length > 0));
-                if (isPartial) {
-                    alert('⚠️ ' + (data.message || '일부 학생 복원에 실패했습니다. 보관함에서 다시 시도해주세요.'));
+                transitionAssignCardState(assignId, 'active');
+                const missingList = Array.isArray(data.missing_image_students) ? data.missing_image_students : [];
+                const unmatchedList = Array.isArray(data.unmatched_students) ? data.unmatched_students : [];
+                if (missingList.length > 0) {
+                    showMissingImageRestoreModal(assignId, missingList, unmatchedList);
+                } else if (unmatchedList.length > 0) {
+                    alert('⚠️ 진행 중으로 복원되었으나 학급 명단과 일치하지 않는 학생이 있습니다: ' + unmatchedList.join(', '));
                 } else {
-                    transitionAssignCardState(assignId, 'active');
                     showToast(data.message || '진행 중 목록으로 복원되었습니다.');
                 }
             } else {
