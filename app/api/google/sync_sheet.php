@@ -169,9 +169,13 @@ try {
         throw new Exception("구글 시트에서 학생 실명({$missingNameCount}명)을 확인하지 못해 보관을 중단했습니다. 학급 시트 연동 상태를 확인한 뒤 다시 시도해주세요.");
     }
 
+    // 드라이브 기존 파일 목록 조회 (재시도 시 중복 파일 생성 방지)
+    $existingFilesMap = listDriveFilesInFolder($accessToken, $examFolderId);
+
     // 3단계: 학생별 마스킹 시험지 원본을 제로-PII 가명 파일명으로 드라이브 백업 업로드 (초고속 병렬 처리)
     $origDir = APP_ROOT . '/public/uploads/originals/' . $assignId;
     $uploadQueue = [];
+    $reusedDriveIds = [];
     $studentPageMeta = []; // studentId => [ pNum => queueKey ]
 
     if (is_dir($origDir)) {
@@ -227,19 +231,24 @@ try {
                 $driveName = ($isMulti || preg_match('/_p\d+\.jpg$/', basename($fPath)))
                     ? sprintf("%s_s_%s_p%d.jpg", $examName, $hashKey, $pNum)
                     : sprintf("%s_s_%s.jpg", $examName, $hashKey);
-                $uploadQueue[] = [
-                    'key'      => $qKey,
-                    'path'     => $fPath,
-                    'name'     => $driveName,
-                    'parentId' => $examFolderId
-                ];
+                if (isset($existingFilesMap[$driveName])) {
+                    $reusedDriveIds[$qKey] = $existingFilesMap[$driveName];
+                } else {
+                    $uploadQueue[] = [
+                        'key'      => $qKey,
+                        'path'     => $fPath,
+                        'name'     => $driveName,
+                        'parentId' => $examFolderId
+                    ];
+                }
                 $studentPageMeta[$studentId][$pNum] = $qKey;
             }
         }
     }
 
-    // 드라이브 초고속 병렬 업로드 실행 (속도 5~10배 가속)
-    $uploadedIds = !empty($uploadQueue) ? uploadDriveFilesParallel($accessToken, $uploadQueue, 4) : [];
+    // 드라이브 초고속 병렬 업로드 실행 (배치 6건, 재시도 시 기존 파일 재사용)
+    $freshUploadedIds = !empty($uploadQueue) ? uploadDriveFilesParallel($accessToken, $uploadQueue, 6) : [];
+    $uploadedIds = array_merge($reusedDriveIds, $freshUploadedIds);
 
     // 모든 원본 파일이 드라이브에 실제로 업로드되었는지 검증 (실패 시 로컬 원본 파기 차단)
     if (!empty($uploadQueue)) {
@@ -253,6 +262,12 @@ try {
         if ($failedUploads > 0) {
             throw new Exception("구글 드라이브 원본 백업 중 {$failedUploads}건이 실패하여 보관을 중단했습니다. 서버 원본 파일은 안전하게 보존되었습니다.");
         }
+    }
+
+    // 장시간 업로드 후 토큰 만료 대비 재확인
+    $refreshedToken = getValidAccessToken($pdo, $userId);
+    if ($refreshedToken) {
+        $accessToken = $refreshedToken;
     }
 
     // 업로드된 드라이브 ID들을 학생 채점 결과 객체 및 DB에 주입
@@ -302,7 +317,8 @@ try {
     unset($res);
 
     // 4단계: 문항별 메타데이터 추출 + 빈 시험지 문항 크롭 드라이브 업로드 후 구글 시트에 최종 기록
-    $questionMeta = buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $assignInfo, $results);
+    $cropWarnings = [];
+    $questionMeta = buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $assignInfo, $results, $existingFilesMap, $cropWarnings);
     $syncResult = writeExamScoresToSheet($accessToken, $spreadsheetId, $examName, $results, $questionMeta);
     if (!$syncResult) {
         throw new Exception("구글 시트 데이터 전송에 실패했습니다.");
@@ -342,7 +358,11 @@ try {
         'id'        => $assignId
     ]);
 
-    jsonSuccess([], '평가가 성공적으로 마감되었으며, 학생 시험지 원본이 구글 드라이브에 안전하게 비식별 백업되고 서버 디스크에서 완전 파기되었습니다.');
+    $doneMsg = '평가가 성공적으로 마감되었으며, 학생 시험지 원본이 구글 드라이브에 안전하게 비식별 백업되고 서버 디스크에서 완전 파기되었습니다.';
+    if (!empty($cropWarnings)) {
+        $doneMsg .= ' (주의: ' . implode(' ', $cropWarnings) . ')';
+    }
+    jsonSuccess(['warnings' => $cropWarnings], $doneMsg);
 
 } catch (Exception $e) {
     jsonError('마감 오류: ' . safeExceptionMessage($e));

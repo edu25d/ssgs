@@ -224,7 +224,42 @@ function uploadDriveFile($accessToken, $filePath, $fileName, $parentId) {
  * @param int $batchSize 동시 업로드 커넥션 수 (기본 4)
  * @return array [ 'key' => 'drive_file_id', ... ]
  */
-function uploadDriveFilesParallel($accessToken, array $fileQueue, $batchSize = 4) {
+function listDriveFilesInFolder($accessToken, $folderId) {
+    $map = [];
+    if (!$accessToken || !$folderId) return $map;
+
+    $pageToken = null;
+    do {
+        $query = urlencode("'{$folderId}' in parents and trashed = false");
+        $url = "https://www.googleapis.com/drive/v3/files?q={$query}&fields=nextPageToken,files(id,name)&pageSize=1000";
+        if ($pageToken) {
+            $url .= '&pageToken=' . urlencode($pageToken);
+        }
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $accessToken],
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_SSL_VERIFYPEER => true
+        ]);
+        $res = json_decode(curl_exec($ch), true);
+        curl_close($ch);
+
+        if (!empty($res['files']) && is_array($res['files'])) {
+            foreach ($res['files'] as $f) {
+                if (!empty($f['name']) && !empty($f['id']) && !isset($map[$f['name']])) {
+                    $map[$f['name']] = $f['id'];
+                }
+            }
+        }
+        $pageToken = $res['nextPageToken'] ?? null;
+    } while (!empty($pageToken));
+
+    return $map;
+}
+
+function uploadDriveFilesParallel($accessToken, array $fileQueue, $batchSize = 6) {
     if (empty($fileQueue)) return [];
 
     $results = [];
@@ -549,9 +584,72 @@ function setDriveFileAnyoneReadable($accessToken, $fileId) {
 }
 
 /**
+ * 9-1b. 여러 드라이브 파일에 일괄로 anyone/reader 권한 부여 (병렬 배치 + 실패 수집)
+ * @return array [ 'ok' => string[], 'failed' => string[] ]
+ */
+function setDriveFilesAnyoneReadableParallel($accessToken, array $fileIds, $batchSize = 6) {
+    $ok = [];
+    $failed = [];
+    $uniqueIds = array_values(array_unique(array_filter($fileIds)));
+    if (!$accessToken || empty($uniqueIds)) {
+        return ['ok' => $ok, 'failed' => $failed];
+    }
+
+    $payload = json_encode(['role' => 'reader', 'type' => 'anyone']);
+    $chunks = array_chunk($uniqueIds, max(1, (int)$batchSize));
+
+    foreach ($chunks as $chunk) {
+        $mh = curl_multi_init();
+        $handles = [];
+
+        foreach ($chunk as $fId) {
+            $url = "https://www.googleapis.com/drive/v3/files/{$fId}/permissions";
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_POST           => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_POSTFIELDS     => $payload,
+                CURLOPT_HTTPHEADER     => [
+                    'Authorization: Bearer ' . $accessToken,
+                    'Content-Type: application/json'
+                ],
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_TIMEOUT        => 15,
+                CURLOPT_SSL_VERIFYPEER => true
+            ]);
+            curl_multi_add_handle($mh, $ch);
+            $handles[$fId] = $ch;
+        }
+
+        $running = null;
+        do {
+            $status = curl_multi_exec($mh, $running);
+            if ($running) {
+                curl_multi_select($mh, 0.1);
+            }
+        } while ($running > 0 && $status === CURLM_OK);
+
+        foreach ($handles as $fId => $ch) {
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            if ($code >= 200 && $code < 300) {
+                $ok[] = $fId;
+            } else {
+                $failed[] = $fId;
+            }
+            curl_multi_remove_handle($mh, $ch);
+            curl_close($ch);
+        }
+
+        curl_multi_close($mh);
+    }
+
+    return ['ok' => $ok, 'failed' => $failed];
+}
+
+/**
  * 9-2. 문항별 메타데이터(유형·배점·정답) 추출 및 빈 시험지 문항 크롭 이미지 드라이브 업로드
  */
-function buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $templateMeta, $examData) {
+function buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $templateMeta, $examData, array $existingFilesMap = [], array &$warnings = []) {
     $firstRaw = is_string($examData[0]['raw_results'] ?? null)
         ? json_decode($examData[0]['raw_results'], true)
         : ($examData[0]['raw_results'] ?? []);
@@ -594,6 +692,7 @@ function buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $
     if (!is_dir($tmpDir)) @mkdir($tmpDir, 0755, true);
 
     $uploadQueue = [];
+    $reusedCropIds = [];
     $metaList = [];
     $gdCache = [];
 
@@ -666,12 +765,16 @@ function buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $
                     $cropImg = imagecreatetruecolor($cw, $ch);
                     imagecopy($cropImg, $srcImg, 0, 0, $cx, $cy, $cw, $ch);
                     $tmpFile = $tmpDir . "/Q{$qNum}.jpg";
-                    if (imagejpeg($cropImg, $tmpFile, 85)) {
+                    $driveCropName = "Q{$qNum}_question.jpg";
+                    if (isset($existingFilesMap[$driveCropName])) {
+                        $cropPath = $tmpFile;
+                        $reusedCropIds["q_{$qNum}"] = $existingFilesMap[$driveCropName];
+                    } elseif (imagejpeg($cropImg, $tmpFile, 85)) {
                         $cropPath = $tmpFile;
                         $uploadQueue[] = [
                             'key'      => "q_{$qNum}",
                             'path'     => $tmpFile,
-                            'name'     => "Q{$qNum}_question.jpg",
+                            'name'     => $driveCropName,
                             'parentId' => $examFolderId
                         ];
                     }
@@ -695,16 +798,24 @@ function buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $
         if ($im) imagedestroy($im);
     }
 
-    if (!empty($uploadQueue)) {
-        $uploaded = uploadDriveFilesParallel($accessToken, $uploadQueue, 4);
+    if (!empty($uploadQueue) || !empty($reusedCropIds)) {
+        $uploaded = !empty($uploadQueue) ? uploadDriveFilesParallel($accessToken, $uploadQueue, 6) : [];
+        $allIds = array_merge($reusedCropIds, $uploaded);
+
+        $permTargetIds = [];
         foreach ($metaList as &$m) {
             $k = "q_{$m['qNum']}";
-            if (!empty($uploaded[$k])) {
-                $m['driveId'] = $uploaded[$k];
-                setDriveFileAnyoneReadable($accessToken, $m['driveId']);
+            if (!empty($allIds[$k])) {
+                $m['driveId'] = $allIds[$k];
+                $permTargetIds[] = $m['driveId'];
             }
         }
         unset($m);
+
+        $permRes = setDriveFilesAnyoneReadableParallel($accessToken, $permTargetIds, 6);
+        if (!empty($permRes['failed'])) {
+            $warnings[] = '문항 크롭 이미지 ' . count($permRes['failed']) . '건의 공개 권한 설정에 실패해 시트 내 일부 이미지가 표시되지 않을 수 있습니다.';
+        }
     }
 
     // 임시 크롭 파일 정리
