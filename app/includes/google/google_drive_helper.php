@@ -231,7 +231,7 @@ function listDriveFilesInFolder($accessToken, $folderId) {
     $pageToken = null;
     do {
         $query = urlencode("'{$folderId}' in parents and trashed = false");
-        $url = "https://www.googleapis.com/drive/v3/files?q={$query}&fields=nextPageToken,files(id,name)&pageSize=1000";
+        $url = "https://www.googleapis.com/drive/v3/files?q={$query}&fields=nextPageToken,files(id,name,md5Checksum)&pageSize=1000";
         if ($pageToken) {
             $url .= '&pageToken=' . urlencode($pageToken);
         }
@@ -249,7 +249,10 @@ function listDriveFilesInFolder($accessToken, $folderId) {
         if (!empty($res['files']) && is_array($res['files'])) {
             foreach ($res['files'] as $f) {
                 if (!empty($f['name']) && !empty($f['id']) && !isset($map[$f['name']])) {
-                    $map[$f['name']] = $f['id'];
+                    $map[$f['name']] = [
+                        'id'  => $f['id'],
+                        'md5' => (string)($f['md5Checksum'] ?? '')
+                    ];
                 }
             }
         }
@@ -766,17 +769,20 @@ function buildSheetQuestionMetadataAndUploadCrops($accessToken, $examFolderId, $
                     imagecopy($cropImg, $srcImg, 0, 0, $cx, $cy, $cw, $ch);
                     $tmpFile = $tmpDir . "/Q{$qNum}.jpg";
                     $driveCropName = "Q{$qNum}_question.jpg";
-                    if (isset($existingFilesMap[$driveCropName])) {
+                    if (imagejpeg($cropImg, $tmpFile, 85)) {
                         $cropPath = $tmpFile;
-                        $reusedCropIds["q_{$qNum}"] = $existingFilesMap[$driveCropName];
-                    } elseif (imagejpeg($cropImg, $tmpFile, 85)) {
-                        $cropPath = $tmpFile;
-                        $uploadQueue[] = [
-                            'key'      => "q_{$qNum}",
-                            'path'     => $tmpFile,
-                            'name'     => $driveCropName,
-                            'parentId' => $examFolderId
-                        ];
+                        $localMd5 = @md5_file($tmpFile) ?: '';
+                        $existingMeta = $existingFilesMap[$driveCropName] ?? null;
+                        if (is_array($existingMeta) && !empty($existingMeta['id']) && $localMd5 !== '' && $existingMeta['md5'] === $localMd5) {
+                            $reusedCropIds["q_{$qNum}"] = $existingMeta['id'];
+                        } else {
+                            $uploadQueue[] = [
+                                'key'      => "q_{$qNum}",
+                                'path'     => $tmpFile,
+                                'name'     => $driveCropName,
+                                'parentId' => $examFolderId
+                            ];
+                        }
                     }
                     imagedestroy($cropImg);
                 }

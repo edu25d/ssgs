@@ -169,13 +169,15 @@ try {
         throw new Exception("구글 시트에서 학생 실명({$missingNameCount}명)을 확인하지 못해 보관을 중단했습니다. 학급 시트 연동 상태를 확인한 뒤 다시 시도해주세요.");
     }
 
-    // 드라이브 기존 파일 목록 조회 (재시도 시 중복 파일 생성 방지)
+    // 드라이브 기존 파일 목록 조회 (내용 MD5 해시 일치 시에만 재사용)
     $existingFilesMap = listDriveFilesInFolder($accessToken, $examFolderId);
 
     // 3단계: 학생별 마스킹 시험지 원본을 제로-PII 가명 파일명으로 드라이브 백업 업로드 (초고속 병렬 처리)
     $origDir = APP_ROOT . '/public/uploads/originals/' . $assignId;
     $uploadQueue = [];
     $reusedDriveIds = [];
+    $verifiedLocalOrigPaths = [];
+    $verifiedLocalCropPaths = [];
     $studentPageMeta = []; // studentId => [ pNum => queueKey ]
 
     if (is_dir($origDir)) {
@@ -192,6 +194,10 @@ try {
             if (is_array($rawItems)) {
                 foreach ($rawItems as $it) {
                     if (!is_array($it)) continue;
+                    $cropUrl = (string)($it['crop_url'] ?? '');
+                    if ($cropUrl !== '' && strpos($cropUrl, "/public/uploads/crops/{$assignId}/") === 0) {
+                        $verifiedLocalCropPaths[APP_ROOT . $cropUrl] = true;
+                    }
                     $imgPath = (string)($it['image_path'] ?? '');
                     if ($imgPath === '' || strpos($imgPath, '/public/uploads/originals/') !== 0) continue;
                     $localPath = APP_ROOT . $imgPath;
@@ -231,8 +237,11 @@ try {
                 $driveName = ($isMulti || preg_match('/_p\d+\.jpg$/', basename($fPath)))
                     ? sprintf("%s_s_%s_p%d.jpg", $examName, $hashKey, $pNum)
                     : sprintf("%s_s_%s.jpg", $examName, $hashKey);
-                if (isset($existingFilesMap[$driveName])) {
-                    $reusedDriveIds[$qKey] = $existingFilesMap[$driveName];
+                $localMd5 = @md5_file($fPath) ?: '';
+                $existingMeta = $existingFilesMap[$driveName] ?? null;
+                if (is_array($existingMeta) && !empty($existingMeta['id']) && $localMd5 !== '' && $existingMeta['md5'] === $localMd5) {
+                    $reusedDriveIds[$qKey] = $existingMeta['id'];
+                    $verifiedLocalOrigPaths[$fPath] = true;
                 } else {
                     $uploadQueue[] = [
                         'key'      => $qKey,
@@ -261,6 +270,11 @@ try {
         }
         if ($failedUploads > 0) {
             throw new Exception("구글 드라이브 원본 백업 중 {$failedUploads}건이 실패하여 보관을 중단했습니다. 서버 원본 파일은 안전하게 보존되었습니다.");
+        }
+        foreach ($uploadQueue as $uq) {
+            if (!empty($uq['path'])) {
+                $verifiedLocalOrigPaths[$uq['path']] = true;
+            }
         }
     }
 
@@ -326,22 +340,20 @@ try {
 
     $sheetGid = is_array($syncResult) ? ($syncResult['sheet_gid'] ?? null) : null;
 
-    // 5단계: 서버 로컬 디스크 완전 파기 (Zero-Remains 원칙)
+    // 5단계: 검증 완료된 로컬 원본 및 연결된 크롭 파일만 안전 파기 (미검증 파일 삭제 방지)
     $cropsDir = APP_ROOT . '/public/uploads/crops/' . $assignId;
+    foreach (array_keys($verifiedLocalCropPaths) as $cFile) {
+        if (is_file($cFile)) @unlink($cFile);
+    }
     if (is_dir($cropsDir)) {
-        $files = glob($cropsDir . '/*');
-        foreach ($files as $f) {
-            if (is_file($f)) @unlink($f);
-        }
-        @rmdir($cropsDir);
+        @rmdir($cropsDir); // 비어 있을 때만 제거
     }
 
+    foreach (array_keys($verifiedLocalOrigPaths) as $oFile) {
+        if (is_file($oFile)) @unlink($oFile);
+    }
     if (is_dir($origDir)) {
-        $files = glob($origDir . '/*');
-        foreach ($files as $f) {
-            if (is_file($f)) @unlink($f);
-        }
-        @rmdir($origDir);
+        @rmdir($origDir); // 비어 있을 때만 제거
     }
 
     // sheet_gid 컬럼 부재 시 자동 추가 (Self-Healing)

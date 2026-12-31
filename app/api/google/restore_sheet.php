@@ -62,8 +62,18 @@ try {
         throw new Exception("배정 정보나 연결된 학급 시트를 찾을 수 없습니다.");
     }
 
-    if (($assignment['status'] ?? '') !== 'completed') {
+    $currentStatus = (string)($assignment['status'] ?? '');
+    if ($currentStatus !== 'completed' && $currentStatus !== 'in_progress') {
         throw new Exception("보관(마감) 완료된 평가만 복원할 수 있습니다.");
+    }
+
+    $existingStudentIds = [];
+    if ($currentStatus === 'in_progress') {
+        $exStmt = $pdo->prepare("SELECT student_id FROM exam_results WHERE assignment_id = :aid AND student_id IS NOT NULL");
+        $exStmt->execute(['aid' => $assignmentId]);
+        foreach ($exStmt->fetchAll(PDO::FETCH_COLUMN) as $exSid) {
+            $existingStudentIds[(int)$exSid] = true;
+        }
     }
 
     // 템플릿 원본 페이지별 물리 해상도 맵 구축 (SSOT Contract A)
@@ -129,6 +139,11 @@ try {
         $studentId = $studentData['id'] ?? null;
         if (!$studentId) {
             $failedStudents[] = $studentName . '(학급 명단 미일치)';
+            continue;
+        }
+
+        // 부분 복원 재시도 시 이미 DB에 복원/존재하는 학생은 덮어쓰지 않고 건너뜀
+        if ($currentStatus === 'in_progress' && isset($existingStudentIds[(int)$studentId])) {
             continue;
         }
 
@@ -357,16 +372,19 @@ try {
 
     $restoredCount = count($preparedStudents);
     if ($restoredCount === 0) {
+        if ($currentStatus === 'in_progress' && empty($failedStudents)) {
+            throw new Exception("보관(마감) 완료된 평가만 복원할 수 있습니다.");
+        }
         throw new Exception("복원 가능한 학생 데이터가 0건입니다. (" . implode(', ', array_slice($failedStudents, 0, 5)) . ")");
     }
 
     // 모든 다운로드/크롭 준비 완료 후 짧은 DB 트랜잭션으로 일괄 반영 (InnoDB Deadlock 방지)
     $pdo->beginTransaction();
 
-    $statusStmt = $pdo->prepare("UPDATE assignments SET status = 'in_progress' WHERE id = :assign_id AND status = 'completed'");
+    $statusStmt = $pdo->prepare("UPDATE assignments SET status = 'in_progress' WHERE id = :assign_id AND status IN ('completed', 'in_progress')");
     $statusStmt->execute(['assign_id' => $assignmentId]);
-    if ($statusStmt->rowCount() === 0) {
-        throw new Exception("평가 상태가 변경되어 복원을 완료할 수 없습니다. (이미 복원되었거나 보관 완료 상태가 아님)");
+    if ($statusStmt->rowCount() === 0 && $currentStatus === 'completed') {
+        throw new Exception("평가 상태가 변경되어 복원을 완료할 수 없습니다.");
     }
 
     $delStmt = $pdo->prepare("DELETE FROM exam_results WHERE assignment_id = :assign_id AND student_id = :student_id");
