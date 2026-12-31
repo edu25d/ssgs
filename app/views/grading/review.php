@@ -1625,6 +1625,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         dbIds.forEach(dbId => {
             const formData = new FormData();
             formData.append('db_id', dbId);
+            if (window.getCsrfToken) {
+                formData.append('csrf_token', window.getCsrfToken());
+            }
             navigator.sendBeacon('/api/grading/delete_temp_image.php', formData);
         });
 

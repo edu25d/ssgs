@@ -370,8 +370,10 @@ if ($showAnswer) {
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title><?= e($templateTitle) ?> - 학생 배부용 정오표</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="/public/js/csrf.js"></script>
     <style>
         /* ===== 모던 리셋 및 전역 스타일 ===== */
         * { box-sizing: border-box; margin: 0; padding: 0; }

@@ -835,6 +835,7 @@ $baseUrl = getBaseUrl();
             <h3 id="folderModalTitle">작업 폴더 선택 및 자료 이동</h3>
             <p style="font-size: 0.9rem; color: #666; word-break: keep-all;">구글 드라이브 내의 폴더를 선택하면, 기존 자료들이 <b>새 폴더로 자동 이동</b>합니다.</p>
             <form action="/api/google/change_folder.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
                 <input type="hidden" name="new_folder_name" id="newFolderName" value="">
                 <select name="new_folder_id" id="folderSelect" required style="width: 100%; padding: 10px; margin: 15px 0; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem;">
                     <option value="">폴더 목록 대기 중...</option>

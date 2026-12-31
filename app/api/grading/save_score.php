@@ -10,6 +10,7 @@ require_once APP_ROOT . '/includes/common/response.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('점수 수정');
+requirePostAndCsrf();
 
 $input = getJsonInput();
 $resultId = (int)($input['db_id'] ?? 0);
