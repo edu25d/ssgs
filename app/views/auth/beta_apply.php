@@ -14,7 +14,9 @@ $prefillEmail = trim((string)($_GET['email'] ?? ''));
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title>베타 테스터 신청 - 쌤글라스</title>
+    <script src="/public/js/csrf.js"></script>
     <style>
         :root {
             --primary: #b95a14;

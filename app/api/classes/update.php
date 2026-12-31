@@ -10,11 +10,7 @@ require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('학급 정보 수정');
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: /views/dashboard/main.php");
-    exit;
-}
+requirePostAndCsrf();
 
 $isJson = (!empty($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
        || (!empty($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false);

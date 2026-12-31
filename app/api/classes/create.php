@@ -12,11 +12,7 @@ require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('학급 생성');
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: /views/dashboard/main.php");
-    exit;
-}
+requirePostAndCsrf();
 
 // [중복 클릭 및 동시 생성 방어] 세션 락 (최대 10초)
 if (!empty($_SESSION['is_creating_class']) && (time() - $_SESSION['is_creating_class']) < 10) {

@@ -254,7 +254,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title>새 평가지 템플릿 등록 - 쌤글라스</title>
+    <script src="/public/js/csrf.js"></script>
     <!-- PDF.js CDN (Mozilla 공식) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>

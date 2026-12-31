@@ -15,11 +15,8 @@ require_once APP_ROOT . '/includes/common/answer_key_parser.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('정답표 분석');
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    if (ob_get_length()) ob_clean();
-    jsonError('POST 요청만 허용됩니다.', 405);
-}
+if (ob_get_length()) ob_clean();
+requirePostAndCsrf();
 
 $templateId = (int)($_POST['template_id'] ?? 0);
 $answerKeyText = trim($_POST['answer_key_text'] ?? '');

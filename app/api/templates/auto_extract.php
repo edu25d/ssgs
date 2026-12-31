@@ -10,6 +10,7 @@ require_once APP_ROOT . '/includes/common/upstage.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('AI 문항 자동 추출');
+requirePostAndCsrf();
 
 $isMultipart = !empty($_FILES);
 $templateId = 0;

@@ -7,9 +7,7 @@
 require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/response.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    jsonError('POST 요청만 허용됩니다.', 405);
-}
+requirePostAndCsrf();
 
 $input = getJsonInput();
 if (empty($input)) {

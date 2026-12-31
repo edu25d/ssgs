@@ -9,11 +9,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('평가 배정');
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: /views/dashboard/main.php");
-    exit;
-}
+requirePostAndCsrf();
 
 $isJson = (!empty($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
        || (!empty($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false);

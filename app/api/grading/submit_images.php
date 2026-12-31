@@ -254,6 +254,7 @@ try {
         throw new Exception("로그인이 필요합니다.");
     }
     requireNonDemo('답안 제출 및 AI 채점');
+    requirePostAndCsrf();
 
     $assignmentId = (int)($_POST['assignment_id'] ?? $_POST['assign_id'] ?? 0);
     $students     = json_decode($_POST['students_json'] ?? '[]', true);

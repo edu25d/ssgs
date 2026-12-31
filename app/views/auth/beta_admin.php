@@ -30,7 +30,9 @@ foreach ($applications as $a) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title>베타 신청 관리 - 쌤글라스</title>
+    <script src="/public/js/csrf.js"></script>
     <style>
         * { box-sizing: border-box; }
         body {

@@ -9,6 +9,7 @@ require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
 
 $studentId = requireStudentAuth();
+requirePostAndCsrf();
 $input = getJsonInput();
 
 $assignId = (int)($input['assignment_id'] ?? 0);

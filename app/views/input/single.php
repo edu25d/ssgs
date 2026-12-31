@@ -60,7 +60,9 @@ try {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title><?= e($examName) ?> - 시험지 제출</title>
+    <script src="/public/js/csrf.js"></script>
     <style>
         :root {
             --primary: #b95a14;
