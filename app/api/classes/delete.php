@@ -10,6 +10,7 @@ require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('학급 삭제');
+requirePostAndCsrf();
 
 // JSON 요청 또는 Fetch API 요청 감지
 $isJson = (!empty($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
@@ -18,7 +19,7 @@ $isJson = (!empty($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'a
        || (isset($_SERVER['HTTP_SEC_FETCH_DEST']) && $_SERVER['HTTP_SEC_FETCH_DEST'] === 'empty');
 
 $jsonBody = getJsonInput();
-$input = !empty($jsonBody) ? $jsonBody : $_REQUEST;
+$input = !empty($jsonBody) ? $jsonBody : $_POST;
 $classId = (int)($input['class_id'] ?? 0);
 
 if (!$classId) {

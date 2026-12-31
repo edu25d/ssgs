@@ -8,11 +8,17 @@ require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
 
+requirePostAndCsrf(false);
+
 $data = getJsonInput();
 $studentId   = (int)($data['student_id'] ?? 0);
 $sheetId     = trim($data['sheet_id'] ?? '');
 $studentName = trim($data['student_name'] ?? '');
 $newPin      = trim($data['new_pin'] ?? '');
+
+if ($studentId > 0) {
+    requirePostAndCsrf(true);
+}
 
 if (strlen($newPin) !== 4 || !ctype_digit($newPin)) {
     jsonError('새 PIN 번호는 4자리 숫자여야 합니다.');

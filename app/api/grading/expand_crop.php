@@ -5,13 +5,19 @@
  */
 
 require_once dirname(__DIR__, 2) . '/config/db.php';
+require_once APP_ROOT . '/includes/common/auth.php';
 require_once APP_ROOT . '/includes/common/response.php';
 require_once APP_ROOT . '/includes/google/google_drive_helper.php';
 
-$resultId  = (int)($_GET['db_id'] ?? 0);
-$itemId    = $_GET['item_id'] ?? '';
-$direction = $_GET['direction'] ?? '';
-$subIndex  = isset($_GET['sub_index']) ? (int)$_GET['sub_index'] : 0;
+$userId = requireTeacherAuth();
+requireNonDemo('답안 크롭 확장');
+requirePostAndCsrf();
+
+$input     = getJsonInput();
+$resultId  = (int)($input['db_id'] ?? ($_POST['db_id'] ?? 0));
+$itemId    = (string)($input['item_id'] ?? ($_POST['item_id'] ?? ''));
+$direction = (string)($input['direction'] ?? ($_POST['direction'] ?? ''));
+$subIndex  = isset($input['sub_index']) ? (int)$input['sub_index'] : (isset($_POST['sub_index']) ? (int)$_POST['sub_index'] : 0);
 
 if (!$resultId || $itemId === '' || !in_array($direction, ['top', 'bottom', 'left', 'right'])) {
     jsonError('잘못된 요청 파라미터입니다.');
@@ -23,9 +29,10 @@ try {
         FROM exam_results er
         JOIN assignments a ON er.assignment_id = a.id
         JOIN templates t ON a.template_id = t.id
-        WHERE er.id = :id
+        LEFT JOIN classes c ON a.class_id = c.id
+        WHERE er.id = :id AND (t.user_id = :tu OR c.user_id = :cu)
     ");
-    $stmt->execute(['id' => $resultId]);
+    $stmt->execute(['id' => $resultId, 'tu' => $userId, 'cu' => $userId]);
     $data = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$data) {

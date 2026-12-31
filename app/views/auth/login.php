@@ -444,9 +444,11 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
                 현재는 <b>사전 승인된 계정</b>으로만 정식 이용이 가능합니다.<br>
                 로그인 없이 <b>체험 모드(데모)</b>로 실제 화면과 채점 검수 기능을 바로 살펴보실 수 있습니다.
             </p>
-            <a href="/api/auth/demo_login.php" class="btn-modal-primary">
-                👀 로그인 없이 체험하기 (데모)
-            </a>
+            <form method="POST" action="/api/auth/demo_login.php" style="margin:0;">
+                <button type="submit" class="btn-modal-primary" style="width:100%; border:none; cursor:pointer; font-family:inherit;">
+                    👀 로그인 없이 체험하기 (데모)
+                </button>
+            </form>
             <div class="beta-apply-wrap" style="margin-top:12px;">
                 직접 사용해 보고 싶으신가요?
                 <a href="<?= htmlspecialchars($betaApplyUrl !== '' ? $betaApplyUrl : ('/views/auth/beta_apply.php' . (!empty($errorEmail) ? '?email=' . urlencode($errorEmail) : '')), ENT_QUOTES, 'UTF-8') ?>"
@@ -518,9 +520,11 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
         </a>
 
         <!-- 체험용 데모 모드 원클릭 진입 -->
-        <a href="/api/auth/demo_login.php" class="btn-demo-entry">
-            👀 로그인 없이 체험하기 (데모)
-        </a>
+        <form method="POST" action="/api/auth/demo_login.php" style="margin:0;">
+            <button type="submit" class="btn-demo-entry" style="width:100%; cursor:pointer; font-family:inherit;">
+                👀 로그인 없이 체험하기 (데모)
+            </button>
+        </form>
         <div class="beta-apply-wrap">
             직접 사용해 보고 싶으신가요?
             <a href="<?= htmlspecialchars($betaApplyHref, ENT_QUOTES, 'UTF-8') ?>"
