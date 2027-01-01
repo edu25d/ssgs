@@ -784,15 +784,19 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-size: 10.5px;
             padding: 3px 6px;
             border-radius: 4px;
-            border: 1px solid #8b5cf6;
-            background: rgba(139, 92, 246, 0.2);
-            color: #6d28d9;
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--text-muted);
             cursor: pointer;
             white-space: nowrap;
-            font-weight: 700;
+            font-weight: 600;
             transition: all 0.15s;
         }
-        .btn-add-sub:hover { background: #8b5cf6; color: #fff; }
+        .btn-add-sub:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary-strong);
+        }
 
         .btn-delete {
             background: transparent;
