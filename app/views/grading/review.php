@@ -519,9 +519,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
         .sub-tab-pill:hover { border-color: #94a3b8; background: var(--bg); }
         .sub-tab-pill.active { 
-            background: #1e293b; 
-            border-color: #1e293b; 
-            box-shadow: 0 2px 6px rgba(30,41,59,0.25);
+            background: var(--primary); 
+            border-color: var(--primary); 
+            box-shadow: 0 2px 6px rgba(28, 96, 242, 0.25);
         }
         .sub-tab-pill.student-pill {
             flex: 0 0 auto;
@@ -1164,12 +1164,26 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .btn-side-nav:disabled { opacity: 0.4; cursor: not-allowed; }
 
         .side-shortcut-box {
-            background: var(--gray-900);
-            color: var(--border);
-            border-radius: 8px;
+            background: var(--gray-100);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
             padding: 8px 10px;
             font-size: 0.75rem;
             line-height: 1.5;
+        }
+        /* C안 버튼 위계: 역인쇄 보조 외곽선으로 정리 (주 행동 버튼만 진한 파랑) */
+        .navbar-compact .btn-nav-reverse-print {
+            background: var(--surface);
+            color: var(--primary-strong) !important;
+            border: 1.5px solid var(--primary-border);
+            border-radius: var(--radius-btn);
+            box-shadow: none;
+        }
+        .navbar-compact .btn-nav-reverse-print:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            box-shadow: none;
         }
 
         /* 1열 리스트 맨 아래 다음 문항 전환 카드 */
