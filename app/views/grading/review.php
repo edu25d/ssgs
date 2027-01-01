@@ -497,7 +497,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .sub-tabs::-webkit-scrollbar { height: 4px; }
         .sub-tabs::-webkit-scrollbar-track { background: transparent; }
         .sub-tabs::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
-        .sub-tabs::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .sub-tabs::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
         /* 컴팩트 문항 알약 (폭 42px) */
         .sub-tab-pill { 
@@ -517,7 +517,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             user-select: none;
             box-sizing: border-box;
         }
-        .sub-tab-pill:hover { border-color: #94a3b8; background: var(--bg); }
+        .sub-tab-pill:hover { border-color: var(--text-muted); background: var(--bg); }
         .sub-tab-pill.active { 
             background: var(--primary); 
             border-color: var(--primary); 
@@ -604,7 +604,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
         .benchmark-answer-tag {
             background: var(--primary-light);
-            border: 1px solid #bfdbfe;
+            border: 1px solid var(--primary-border);
             color: var(--primary-hover);
             padding: 3px 8px;
             border-radius: 5px;
@@ -713,14 +713,14 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 
         /* Level 2: 소문항 단위 포커스 시 부모 행 스타일 */
         tr.focused-sub td {
-            border-top: 1.5px solid #94a3b8 !important;
-            border-bottom: 1.5px solid #94a3b8 !important;
+            border-top: 1.5px solid var(--text-muted) !important;
+            border-bottom: 1.5px solid var(--text-muted) !important;
         }
         tr.focused-sub td:first-child {
-            border-left: 4px solid #94a3b8 !important;
+            border-left: 4px solid var(--text-muted) !important;
         }
         tr.focused-sub td:last-child {
-            border-right: 1.5px solid #94a3b8 !important;
+            border-right: 1.5px solid var(--text-muted) !important;
         }
 
         /* 3색 상태 뱃지 */
@@ -771,7 +771,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             min-height: 82px;
         }
         .sub-crop-pane:hover {
-            border-color: #94a3b8;
+            border-color: var(--text-muted);
         }
         /* Level 2 소문항 활성 포커스 스타일 */
         .sub-crop-pane.active {
@@ -810,8 +810,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
         .sub-crop-pane.active .sub-pane-tag {
             color: var(--primary-hover);
-            background: #dbeafe;
-            border-color: #bfdbfe;
+            background: var(--primary-light);
+            border-color: var(--primary-border);
         }
 
         /* 소문항 상태 뱃지 */
@@ -909,7 +909,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .btn-p:hover { background: #d97706; color: white; border-color: #d97706; }
         .btn-tab-drill-compact { 
             color: var(--primary); 
-            border: 1px solid #bfdbfe; 
+            border: 1px solid var(--primary-border); 
             background: var(--primary-light); 
             font-size: 0.78em; 
             padding: 3px 8px;
@@ -957,7 +957,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             top: 20px;
             left: 50%;
             transform: translateX(-50%);
-            background: #1e293b;
+            background: var(--gray-800);
             color: white;
             padding: 8px 18px;
             border-radius: 8px;
@@ -999,7 +999,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
         .btn-bot-nav {
             padding: 4px 10px;
-            background: #1e293b;
+            background: var(--gray-800);
             color: var(--bg);
             border: 1px solid var(--text);
             border-radius: 5px;
@@ -1027,8 +1027,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .bot-scrub-chip {
             padding: 3px 8px;
             border-radius: 4px;
-            background: #1e293b;
-            color: #94a3b8;
+            background: var(--gray-800);
+            color: var(--text-muted);
             border: 1px solid var(--text);
             font-size: 0.76rem;
             font-weight: 700;
@@ -1038,7 +1038,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             flex-shrink: 0;
         }
         .bot-scrub-chip:hover { background: var(--text); color: #fff; }
-        .bot-scrub-chip.active { background: var(--primary); color: #fff; border-color: #3b82f6; }
+        .bot-scrub-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
         .bot-shortcut-wrap {
             display: flex;
@@ -1115,7 +1115,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             position: relative;
             overflow: hidden;
         }
-        .side-prompt-box:hover { border-color: #94a3b8; }
+        .side-prompt-box:hover { border-color: var(--text-muted); }
         #sidePromptCanvas {
             max-width: 100%;
             height: auto;
@@ -1148,14 +1148,14 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             border-radius: 7px;
             border: 1.5px solid var(--border-strong);
             background: #ffffff;
-            color: #1e293b;
+            color: var(--text);
             font-size: 0.82rem;
             font-weight: 800;
             cursor: pointer;
             transition: 0.15s;
             text-align: center;
         }
-        .btn-side-nav:hover:not(:disabled) { background: var(--gray-100); border-color: #94a3b8; }
+        .btn-side-nav:hover:not(:disabled) { background: var(--gray-100); border-color: var(--text-muted); }
         .btn-side-nav.primary {
             background: var(--primary);
             border-color: var(--primary);
@@ -1287,8 +1287,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
         .prompt-page-tab:hover { background: var(--border); color: var(--gray-900); }
         .prompt-page-tab.active {
-            background: #1e293b;
-            border-color: #1e293b;
+            background: var(--gray-800);
+            border-color: var(--text);
             color: #ffffff;
         }
         .side-prompt-box {
@@ -1432,7 +1432,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             </div>
 
             <div class="side-benchmark-box" id="sideBenchmarkBox">
-                <div style="font-size:0.82rem; color:#64748b;">문항을 선택하면 기준 모범답안이 표시됩니다.</div>
+                <div style="font-size:0.82rem; color:var(--text-muted);">문항을 선택하면 기준 모범답안이 표시됩니다.</div>
             </div>
 
             <div class="side-nav-actions">
@@ -1442,7 +1442,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 
             <div class="side-shortcut-box">
                 <div id="shortcutKeyText"></div>
-                <div style="color:#94a3b8; margin-top:3px; font-size:0.72rem;">[ / ] 문항 이동 · Shift+방향키 크롭 확장</div>
+                <div style="color:var(--text-muted); margin-top:3px; font-size:0.72rem;">[ / ] 문항 이동 · Shift+방향키 크롭 확장</div>
             </div>
         </aside>
     </div>
@@ -2371,7 +2371,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 bar.innerHTML = '';
             }
             if (sideBox) {
-                sideBox.innerHTML = `<div style="font-size:0.82rem; color:#64748b;">${viewMode === 'student' ? '학생별 보기 모드입니다.' : '문항을 선택하면 기준 모범답안이 표시됩니다.'}</div>`;
+                sideBox.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted);">${viewMode === 'student' ? '학생별 보기 모드입니다.' : '문항을 선택하면 기준 모범답안이 표시됩니다.'}</div>`;
             }
             return;
         }
@@ -2396,7 +2396,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         let criteriaHtml = '';
         const criteriaText = pMeta.criteria || (sampleBox.subItems[0] && sampleBox.subItems[0].criteria);
         if (criteriaText) {
-            criteriaHtml = `<div style="width:100%; font-size:0.82rem; color:#475569; margin-top:4px; padding-top:4px; border-top:1px dashed #cbd5e1;">
+            criteriaHtml = `<div style="width:100%; font-size:0.82rem; color:var(--text-muted); margin-top:4px; padding-top:4px; border-top:1px dashed var(--border-strong);">
                 <b>💡 루브릭(채점 기준):</b> ${escapeHtml(criteriaText)}
             </div>`;
         }
@@ -2405,7 +2405,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             sideBox.innerHTML = `
                 <div class="benchmark-title" style="justify-content:space-between; width:100%;">
                     <span>📌 ${selectedFilterKey}번 모범답안</span>
-                    <span style="font-size:0.8rem; color:#64748b; font-weight:700;">배점 ${sampleBox.totalMaxScore}점 · ${displayRows.length}명</span>
+                    <span style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">배점 ${sampleBox.totalMaxScore}점 · ${displayRows.length}명</span>
                 </div>
                 <div class="benchmark-answers-group">${answersHtml}</div>
                 ${partialBadgeHtml ? `<div>${partialBadgeHtml}</div>` : ''}
@@ -2418,13 +2418,13 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 <div class="benchmark-info-left">
                     <div class="benchmark-title">
                         <span>📌 ${selectedFilterKey}번 기준 모범답안</span>
-                        <span style="font-size:0.85rem; color:#64748b; font-weight:normal;">(총 배점 ${sampleBox.totalMaxScore}점)</span>
+                        <span style="font-size:0.85rem; color:var(--text-muted); font-weight:normal;">(총 배점 ${sampleBox.totalMaxScore}점)</span>
                     </div>
                     <div class="benchmark-answers-group">${answersHtml}</div>
                     ${partialBadgeHtml}
                 </div>
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <span style="font-size:0.82rem; color:#64748b; font-weight:700;">응시 인원: ${displayRows.length}명</span>
+                    <span style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">응시 인원: ${displayRows.length}명</span>
                 </div>
                 ${criteriaHtml}
             `;
@@ -2716,18 +2716,18 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         if (focusLevel === 'sub') {
             textEl.innerHTML = `
                 ⌨️ <b>소문항:</b> 
-                <span style="color:#34d399">[1] O</span> | 
-                <span style="color:#f87171">[2] X</span> | 
-                <span style="color:#fbbf24">[3] △</span> | 
-                <span style="color:#60a5fa">[Tab] 다음</span> | 
+                <span style="color:var(--success); font-weight:700;">[1] O</span> | 
+                <span style="color:var(--danger); font-weight:700;">[2] X</span> | 
+                <span style="color:var(--warning); font-weight:700;">[3] △</span> | 
+                <span style="color:var(--primary); font-weight:700;">[Tab] 다음</span> | 
                 <span>[Esc] 복귀</span>
             `;
         } else {
             textEl.innerHTML = `
                 ⌨️ <b>단축키:</b> 
-                <span style="color:#34d399">[1] 만점</span> | 
-                <span style="color:#f87171">[2] 오답</span> | 
-                <span style="color:#60a5fa">[Tab] 소문항</span> | 
+                <span style="color:var(--success); font-weight:700;">[1] 만점</span> | 
+                <span style="color:var(--danger); font-weight:700;">[2] 오답</span> | 
+                <span style="color:var(--primary); font-weight:700;">[Tab] 소문항</span> | 
                 <span>[↑/↓] 학생</span> | 
                 <span>[Backspace] 취소</span>
             `;
@@ -2804,7 +2804,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                     tagLabelHtml = `
                         <div class="sub-pane-tag">
                             <span>${sub.item_id}번${pageBadge}</span>
-                            ${isSubActive ? '<span style="color:#2563eb; font-weight:900;">●</span>' : ''}
+                            ${isSubActive ? '<span style="color:var(--primary); font-weight:900;">●</span>' : ''}
                         </div>
                     `;
                 }
@@ -2821,7 +2821,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                     statusBadgeHtml = `<span class="badge-status badge-partial sub-status-overlay">부분 (${sub.currentScore}점)</span>`;
                 } else {
                     if (sub.isAiPending) {
-                        statusBadgeHtml = `<span class="badge-status badge-pending sub-status-overlay" style="color:#2563eb;">AI 판독 중</span>`;
+                        statusBadgeHtml = `<span class="badge-status badge-pending sub-status-overlay" style="color:var(--primary);">AI 판독 중</span>`;
                     }
                 }
 
@@ -2859,7 +2859,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 ` : '';
                 const cropBodyHtml = hasCropImg
                     ? `<img src="${escapeHtml(sub.crop_image_url)}" class="crop-img-large" id="cropImg-${index}-${subIdx}" alt="${escapeHtml(sub.item_id)} 답안 크롭">`
-                    : `<div style="font-size:0.78rem; color:#64748b; text-align:center; padding:10px 12px; line-height:1.4;">📄 드라이브 원본 이미지 없음<br><span style="font-size:0.72rem; color:#94a3b8;">(시트 채점 기록 유지됨)</span></div>`;
+                    : `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:10px 12px; line-height:1.4;">📄 드라이브 원본 이미지 없음<br><span style="font-size:0.72rem; color:var(--text-muted);">(시트 채점 기록 유지됨)</span></div>`;
 
                 subItemsCardsHtml += `
                     <div class="sub-crop-pane ${isSubActive ? 'active' : ''}" onclick="handleSubCardClick(${index}, ${subIdx}, event)">
@@ -2911,9 +2911,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                 }
 
                 actionControlHtml = `
-                    <div style="font-size:0.8rem; font-weight:800; color:#2563eb; margin-bottom:3px;">
+                    <div style="font-size:0.8rem; font-weight:800; color:var(--primary); margin-bottom:3px;">
                         🎯 <b>[${activeSub.item_id}번]</b> 채점 중 
-                        <span style="font-size:0.72rem; color:#64748b; font-weight:normal;">(Tab: 다음)</span>
+                        <span style="font-size:0.72rem; color:var(--text-muted); font-weight:normal;">(Tab: 다음)</span>
                     </div>
                     <div class="score-btn-group">
                         <button class="score-btn btn-o" onclick="markSubScore(${index}, ${curSubIdx}, ${activeSub.score}, 'correct', event)"><b>[1]</b> O (${activeSub.score})</button>
@@ -2946,8 +2946,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 
             tr.innerHTML = `
                 <td>
-                    <div style="font-size:0.96rem; font-weight:800; color:#0f172a;">${leftHeaderTitle}</div>
-                    <div class="box-score-summary" style="font-size:0.82rem; color:#475569; margin:2px 0;">
+                    <div style="font-size:0.96rem; font-weight:800; color:var(--gray-900);">${leftHeaderTitle}</div>
+                    <div class="box-score-summary" style="font-size:0.82rem; color:var(--text-muted); margin:2px 0;">
                         <b>${box.totalCurrentScore}</b> / ${box.totalMaxScore}점
                     </div>
                     <div>${boxStatusBadge}</div>
