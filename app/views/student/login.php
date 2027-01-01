@@ -98,6 +98,7 @@ $next_url = !empty($redirect_to) ? urldecode($redirect_to) : "/views/student/mai
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($class_name) ?> - 학생 로그인</title>
+    <link rel="stylesheet" href="/public/assets/css/theme-c.css">
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f6f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
         .login-box { background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }

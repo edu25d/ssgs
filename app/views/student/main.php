@@ -159,34 +159,13 @@ unset($row);
     <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title><?= e($studentName) ?> 학생의 공부방 - 쌤글라스</title>
     <script src="/public/js/csrf.js"></script>
+    <link rel="stylesheet" href="/public/assets/css/theme-c.css">
     <style>
-        :root {
-            --primary: #b95a14;
-            --primary-hover: #a04e10;
-            --primary-light: #fdeeda;
-            --success: #27682b;
-            --success-light: #e4f2e2;
-            --warning: #8f470d;
-            --warning-light: #fdeeda;
-            --danger: #c0392b;
-            --danger-light: #fbeae7;
-            --purple: #8b5cf6;
-            --purple-light: #f5f3ff;
-            --gray-50: #faf8f4;
-            --gray-100: #f7efe0;
-            --gray-200: #f0e2c8;
-            --gray-600: #7a6e5a;
-            --gray-800: #33302a;
-            --radius-md: 18px;
-            --radius-sm: 8px;
-            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
-            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
-        }
 
         * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-            background: #faf8f4;
+            background: var(--bg);
             color: var(--gray-800);
             margin: 0;
             padding: 20px 16px 60px 16px;
@@ -295,7 +274,7 @@ unset($row);
         .badge-blue { background: var(--primary-light); color: var(--primary); }
         .badge-amber { background: var(--warning-light); color: #b45309; }
         .badge-green { background: var(--success-light); color: #047857; }
-        .badge-gray { background: #faf8f4; color: #475569; }
+        .badge-gray { background: var(--bg); color: #475569; }
         .badge-purple { background: var(--purple-light); color: var(--purple); }
         .badge-pulse {
             background: #eff6ff;

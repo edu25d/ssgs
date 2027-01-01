@@ -1,0 +1,44 @@
+/* public/assets/css/theme-c.css - 쌤글라스 C안 공통 디자인 토큰 */
+:root {
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --text: #1e293b;
+    --text-muted: #5b6b82;
+    --border: #dce5f2;
+    --border-strong: #c7d5e8;
+    --primary: #1c60f2;
+    --primary-hover: #164adf;
+    --primary-strong: #123eb8;
+    --primary-light: #e6f0ff;
+    --primary-light-hover: #d5e5ff;
+    --primary-border: #b3ceff;
+    --primary-dark: #103299;
+    --progress-active: #60a5fa;
+    --progress-done: #2563eb;
+    --success: #15803d;
+    --success-hover: #166534;
+    --success-light: #e7f6ec;
+    --warning: #d97706;
+    --warning-hover: #b45309;
+    --warning-light: #fef3c7;
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+    --danger-light: #fef2f2;
+    --danger-border: #fecaca;
+    --purple: #8b5cf6;
+    --purple-hover: #7c3aed;
+    --purple-light: #f5f3ff;
+    --gray-50: #f4f7fb;
+    --gray-100: #ebf1fa;
+    --gray-200: #dce5f2;
+    --gray-300: #c7d5e8;
+    --gray-600: #5b6b82;
+    --gray-800: #1e293b;
+    --gray-900: #0f172a;
+    --card-shadow: 0 3px 10px rgba(28, 96, 242, 0.06);
+    --card-hover-shadow: 0 10px 25px -3px rgba(15, 23, 42, 0.08);
+    --radius-sm: 10px;
+    --radius-md: 10px;
+    --radius-lg: 10px;
+    --radius-btn: 10px;
+}

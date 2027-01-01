@@ -126,12 +126,14 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     <title><?= e($templateName) ?><?= $className ? ' (' . e($className) . ')' : '' ?> - 채점 검수</title>
     <script src="/public/js/csrf.js"></script>
     <link rel="stylesheet" href="/public/assets/css/dashboard.css">
+    <link rel="stylesheet" href="/public/assets/css/theme-c.css">
     <link rel="stylesheet" href="/public/assets/css/reverse_print.css?v=<?= @filemtime(__DIR__ . '/../../public/assets/css/reverse_print.css') ?: '20261229' ?>">
     <style>
         body { 
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif; 
-            background: #f8fafc; 
-            color: #0f172a;
+            background: var(--bg); 
+            color: var(--gray-900);
+            font-size: 15px;
             padding: 12px 20px; 
             margin: 0; 
             padding-bottom: 40px; 
@@ -147,7 +149,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             padding: 0 16px;
             border-radius: 10px;
             box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--border);
             margin-bottom: 8px;
             gap: 12px;
         }
@@ -162,9 +164,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             width: 32px;
             height: 32px;
             border-radius: 8px;
-            background: #f1f5f9;
-            border: 1px solid #cbd5e1;
-            color: #334155;
+            background: var(--gray-100);
+            border: 1px solid var(--border-strong);
+            color: var(--text);
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -173,13 +175,13 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             flex-shrink: 0;
         }
         .btn-icon-back:hover {
-            background: #e2e8f0;
-            color: #0f172a;
+            background: var(--border);
+            color: var(--gray-900);
         }
         .badge-class {
-            background: #f1f5f9;
-            color: #334155;
-            border: 1px solid #cbd5e1;
+            background: var(--gray-100);
+            color: var(--text);
+            border: 1px solid var(--border-strong);
             padding: 3px 8px;
             border-radius: 6px;
             font-size: 0.8rem;
@@ -197,7 +199,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .exam-title {
             font-size: 1.05rem;
             font-weight: 800;
-            color: #0f172a;
+            color: var(--gray-900);
             margin: 0;
             white-space: nowrap;
             overflow: hidden;
@@ -205,7 +207,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
         .screen-context {
             font-size: 0.86rem;
-            color: #64748b;
+            color: var(--text-muted);
             font-weight: 600;
             white-space: nowrap;
             flex-shrink: 0;
@@ -220,10 +222,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .segmented-control {
             display: flex;
             gap: 2px;
-            background: #f1f5f9;
+            background: var(--gray-100);
             padding: 3px;
             border-radius: 8px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--border);
         }
         .seg-btn {
             padding: 5px 12px;
@@ -233,33 +235,33 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             font-size: 0.84rem;
             cursor: pointer;
             background: transparent;
-            color: #475569;
+            color: var(--text-muted);
             transition: all 0.15s ease;
         }
         .seg-btn.active {
             background: white;
-            color: #0f172a;
+            color: var(--gray-900);
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
         .chip-filter {
             padding: 5px 11px;
             border-radius: 7px;
-            border: 1.5px solid #cbd5e1;
+            border: 1.5px solid var(--border-strong);
             font-size: 0.82rem;
             font-weight: 700;
             cursor: pointer;
             background: white;
-            color: #334155;
+            color: var(--text);
             display: inline-flex;
             align-items: center;
             gap: 5px;
             transition: all 0.15s ease;
         }
-        .chip-filter:hover { background: #f8fafc; }
+        .chip-filter:hover { background: var(--bg); }
         .chip-filter.active {
-            background: #eff6ff;
-            color: #2563eb;
-            border-color: #93c5fd;
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary-border);
         }
         .chip-filter.warn-chip {
             border-color: #fcd34d;
@@ -310,18 +312,18 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             cursor: pointer;
             font-size: 0.82rem;
             font-weight: 700;
-            color: #334155;
+            color: var(--text);
             user-select: none;
             padding: 4px 8px;
             border-radius: 6px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
+            background: var(--bg);
+            border: 1px solid var(--border);
         }
         .toggle-switch-label input { display: none; }
         .toggle-track {
             width: 28px;
             height: 16px;
-            background: #cbd5e1;
+            background: var(--border-strong);
             border-radius: 10px;
             position: relative;
             transition: background 0.2s;
@@ -338,7 +340,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             transition: transform 0.2s;
         }
         .toggle-switch-label input:checked + .toggle-track {
-            background: #2563eb;
+            background: var(--primary);
         }
         .toggle-switch-label input:checked + .toggle-track::after {
             transform: translateX(12px);
@@ -347,8 +349,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .btn-nav-action {
             padding: 5px 11px;
             background: #ffffff;
-            color: #334155;
-            border: 1.5px solid #cbd5e1;
+            color: var(--text);
+            border: 1.5px solid var(--border-strong);
             border-radius: 7px;
             font-size: 0.82rem;
             font-weight: 700;
@@ -359,7 +361,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             gap: 4px;
             transition: all 0.15s ease;
         }
-        .btn-nav-action:hover { background: #f1f5f9; color: #0f172a; }
+        .btn-nav-action:hover { background: var(--gray-100); color: var(--gray-900); }
 
         .sync-status-indicator {
             display: inline-flex;
@@ -386,9 +388,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             width: 32px;
             height: 32px;
             border-radius: 7px;
-            border: 1.5px solid #cbd5e1;
+            border: 1.5px solid var(--border-strong);
             background: #ffffff;
-            color: #334155;
+            color: var(--text);
             font-size: 1.1rem;
             font-weight: bold;
             cursor: pointer;
@@ -397,7 +399,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             justify-content: center;
             transition: all 0.15s ease;
         }
-        .btn-icon-more:hover { background: #f1f5f9; }
+        .btn-icon-more:hover { background: var(--gray-100); }
         .dropdown-menu {
             display: none;
             position: absolute;
@@ -407,7 +409,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             min-width: 210px;
             border-radius: 8px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--border);
             z-index: 1000;
             padding: 6px 0;
         }
@@ -422,17 +424,17 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             border: none;
             font-size: 0.84rem;
             font-weight: 600;
-            color: #334155;
+            color: var(--text);
             text-align: left;
             cursor: pointer;
             text-decoration: none;
             transition: background 0.12s;
             box-sizing: border-box;
         }
-        .dropdown-item:hover { background: #f8fafc; color: #0f172a; }
+        .dropdown-item:hover { background: var(--bg); color: var(--gray-900); }
         .dropdown-divider {
             height: 1px;
-            background: #e2e8f0;
+            background: var(--border);
             margin: 4px 0;
         }
 
@@ -441,9 +443,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             position: sticky;
             top: 0;
             z-index: 500;
-            background: #f8fafc;
+            background: var(--bg);
             padding: 6px 0;
-            border-bottom: 1.5px solid #e2e8f0;
+            border-bottom: 1.5px solid var(--border);
             margin-bottom: 10px;
         }
         .sticky-controls-row {
@@ -466,10 +468,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .tab-scroll-btn {
             width: 28px;
             height: 36px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--border-strong);
             background: #ffffff;
             border-radius: 6px;
-            color: #475569;
+            color: var(--text-muted);
             font-weight: bold;
             font-size: 1.1rem;
             cursor: pointer;
@@ -480,7 +482,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             transition: 0.15s;
             user-select: none;
         }
-        .tab-scroll-btn:hover { background: #e2e8f0; color: #0f172a; }
+        .tab-scroll-btn:hover { background: var(--border); color: var(--gray-900); }
 
         .sub-tabs { 
             display: flex; 
@@ -490,11 +492,11 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             scroll-behavior: smooth;
             flex-grow: 1;
             scrollbar-width: thin; 
-            scrollbar-color: #cbd5e1 transparent; 
+            scrollbar-color: var(--border-strong) transparent; 
         }
         .sub-tabs::-webkit-scrollbar { height: 4px; }
         .sub-tabs::-webkit-scrollbar-track { background: transparent; }
-        .sub-tabs::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .sub-tabs::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
         .sub-tabs::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
         /* 컴팩트 문항 알약 (폭 42px) */
@@ -504,7 +506,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             height: 36px;
             padding: 2px 0;
             background: white; 
-            border: 1.5px solid #cbd5e1; 
+            border: 1.5px solid var(--border-strong); 
             border-radius: 7px; 
             cursor: pointer; 
             display: flex;
@@ -515,7 +517,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             user-select: none;
             box-sizing: border-box;
         }
-        .sub-tab-pill:hover { border-color: #94a3b8; background: #f8fafc; }
+        .sub-tab-pill:hover { border-color: #94a3b8; background: var(--bg); }
         .sub-tab-pill.active { 
             background: #1e293b; 
             border-color: #1e293b; 
@@ -530,7 +532,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .sub-tab-pill .pill-num {
             font-size: 0.82rem;
             font-weight: 800;
-            color: #334155;
+            color: var(--text);
             line-height: 1.1;
         }
         .sub-tab-pill.active .pill-num {
@@ -559,7 +561,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             border-radius: 50%;
             background: #d97706;
         }
-        .sub-tab-pill.active .type-dot.objective { background: #cbd5e1; }
+        .sub-tab-pill.active .type-dot.objective { background: var(--border-strong); }
         .sub-tab-pill.active .type-dot.short_answer { background: #38bdf8; }
         .sub-tab-pill.active .type-dot.subjective { background: #c084fc; }
         .sub-tab-pill.active .type-dot.matching_line { background: #34d399; }
@@ -568,8 +570,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         /* 💡 최상단 기준 모범답안 & 배점 벤치마크 바 */
         .benchmark-bar {
             background: #ffffff;
-            border: 1px solid #cbd5e1;
-            border-left: 4px solid #2563eb;
+            border: 1px solid var(--border-strong);
+            border-left: 4px solid var(--primary);
             border-radius: 7px;
             padding: 6px 14px;
             margin-bottom: 2px;
@@ -589,7 +591,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .benchmark-title {
             font-size: 0.92rem;
             font-weight: 800;
-            color: #0f172a;
+            color: var(--gray-900);
             display: flex;
             align-items: center;
             gap: 5px;
@@ -601,9 +603,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             flex-wrap: wrap;
         }
         .benchmark-answer-tag {
-            background: #eff6ff;
+            background: var(--primary-light);
             border: 1px solid #bfdbfe;
-            color: #1d4ed8;
+            color: var(--primary-hover);
             padding: 3px 8px;
             border-radius: 5px;
             font-size: 0.82rem;
@@ -636,12 +638,12 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         th, td { 
             padding: 6px 12px; 
             vertical-align: middle; 
-            border-top: 1.5px solid #e2e8f0; 
-            border-bottom: 1.5px solid #e2e8f0; 
+            border-top: 1.5px solid var(--border); 
+            border-bottom: 1.5px solid var(--border); 
             transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
         }
         td:first-child { 
-            border-left: 1.5px solid #e2e8f0; 
+            border-left: 1.5px solid var(--border); 
             border-radius: 8px 0 0 8px; 
             width: 15%; 
             text-align: center; 
@@ -649,7 +651,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
         td:nth-child(2) { text-align: left; padding: 6px 10px; width: 59%; } 
         td:last-child { 
-            border-right: 1.5px solid #e2e8f0; 
+            border-right: 1.5px solid var(--border); 
             border-radius: 0 8px 8px 0; 
             width: 26%; 
             text-align: center; 
@@ -682,11 +684,11 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 
         tr.pending td { 
             background-color: #ffffff !important; 
-            border-top-color: #e2e8f0 !important; 
-            border-bottom-color: #e2e8f0 !important; 
+            border-top-color: var(--border) !important; 
+            border-bottom-color: var(--border) !important; 
         }
-        tr.pending td:first-child { border-left-color: #cbd5e1 !important; }
-        tr.pending td:last-child { border-right-color: #cbd5e1 !important; }
+        tr.pending td:first-child { border-left-color: var(--border-strong) !important; }
+        tr.pending td:last-child { border-right-color: var(--border-strong) !important; }
 
         tr.needs-review td {
             background-color: #fffbeb !important;
@@ -698,15 +700,15 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
 
         /* Level 1: 학생 단위 (대문항 전체) 포커스 스타일 */
         tr.focused-box td {
-            border-top: 2px solid #2563eb !important;
-            border-bottom: 2px solid #2563eb !important;
-            box-shadow: 0 0 0 1px #2563eb inset, 0 2px 8px rgba(37, 99, 235, 0.12) !important;
+            border-top: 2px solid var(--primary) !important;
+            border-bottom: 2px solid var(--primary) !important;
+            box-shadow: 0 0 0 1px var(--primary) inset, 0 2px 8px rgba(37, 99, 235, 0.12) !important;
         }
         tr.focused-box td:first-child {
-            border-left: 4px solid #2563eb !important;
+            border-left: 4px solid var(--primary) !important;
         }
         tr.focused-box td:last-child {
-            border-right: 2px solid #2563eb !important;
+            border-right: 2px solid var(--primary) !important;
         }
 
         /* Level 2: 소문항 단위 포커스 시 부모 행 스타일 */
@@ -729,7 +731,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             font-size: 0.78rem;
             font-weight: 700;
         }
-        .badge-pending { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+        .badge-pending { background: var(--gray-100); color: var(--text-muted); border: 1px solid var(--border-strong); }
         .badge-correct { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
         .badge-incorrect { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
         .badge-partial { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
@@ -761,7 +763,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             align-items: center;
             justify-content: center;
             background: #ffffff;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--border-strong);
             border-radius: 6px;
             padding: 4px;
             cursor: pointer;
@@ -773,8 +775,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
         /* Level 2 소문항 활성 포커스 스타일 */
         .sub-crop-pane.active {
-            border-color: #2563eb !important;
-            background: #eff6ff !important;
+            border-color: var(--primary) !important;
+            background: var(--primary-light) !important;
             box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.3) !important;
         }
 
@@ -795,7 +797,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             left: 6px;
             font-size: 0.78rem;
             font-weight: 800;
-            color: #334155;
+            color: var(--text);
             display: inline-flex;
             align-items: center;
             gap: 3px;
@@ -807,7 +809,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             border: 1px solid rgba(203, 213, 225, 0.6);
         }
         .sub-crop-pane.active .sub-pane-tag {
-            color: #1d4ed8;
+            color: var(--primary-hover);
             background: #dbeafe;
             border-color: #bfdbfe;
         }
@@ -891,7 +893,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             padding: 6px 12px; 
             font-size: 0.84em; 
             font-weight: 700; 
-            border: 1.5px solid #cbd5e1; 
+            border: 1.5px solid var(--border-strong); 
             border-radius: 6px; 
             margin: 1px 2px; 
             cursor: pointer; 
@@ -905,9 +907,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .btn-p { color: #b45309; border-color: #fde68a; background: #fffbeb; }
         .btn-p:hover { background: #d97706; color: white; border-color: #d97706; }
         .btn-tab-drill-compact { 
-            color: #2563eb; 
+            color: var(--primary); 
             border: 1px solid #bfdbfe; 
-            background: #eff6ff; 
+            background: var(--primary-light); 
             font-size: 0.78em; 
             padding: 3px 8px;
             border-radius: 5px;
@@ -915,23 +917,23 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             cursor: pointer;
             font-weight: 700;
         }
-        .btn-tab-drill-compact:hover { background: #2563eb; color: white; }
+        .btn-tab-drill-compact:hover { background: var(--primary); color: white; }
         .btn-sub-exit {
-            background: #f1f5f9;
-            color: #475569;
+            background: var(--gray-100);
+            color: var(--text-muted);
             font-size: 0.75rem;
             padding: 3px 7px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--border-strong);
             border-radius: 4px;
             cursor: pointer;
             font-weight: 600;
         }
-        .btn-sub-exit:hover { background: #e2e8f0; color: #0f172a; }
+        .btn-sub-exit:hover { background: var(--border); color: var(--gray-900); }
         
         .partial-input-wrapper { display: none; margin-top: 6px; }
         tr.partial-mode .partial-input-wrapper { display: block; }
         .partial-input { width: 55px; padding: 3px; font-size: 0.95em; text-align: center; border: 2px solid #f59e0b; border-radius: 5px; font-weight: bold; outline: none; }
-        .empty-msg { text-align: center; padding: 40px; font-size: 1.05em; color: #64748b; }
+        .empty-msg { text-align: center; padding: 40px; font-size: 1.05em; color: var(--text-muted); }
 
         /* 부분점수 퀵 프리셋 버튼 */
         .preset-score-btn {
@@ -976,9 +978,9 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             right: 0;
             height: 46px;
             padding: 0 16px;
-            background: #0f172a;
-            color: #f8fafc;
-            border-top: 2px solid #2563eb;
+            background: var(--gray-900);
+            color: var(--bg);
+            border-top: 2px solid var(--primary);
             font-size: 13px;
             z-index: 1000;
             display: flex;
@@ -997,8 +999,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .btn-bot-nav {
             padding: 4px 10px;
             background: #1e293b;
-            color: #f8fafc;
-            border: 1px solid #334155;
+            color: var(--bg);
+            border: 1px solid var(--text);
             border-radius: 5px;
             font-size: 0.78rem;
             font-weight: 700;
@@ -1007,26 +1009,26 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             user-select: none;
             flex-shrink: 0;
         }
-        .btn-bot-nav:hover { background: #2563eb; border-color: #2563eb; }
+        .btn-bot-nav:hover { background: var(--primary); border-color: var(--primary); }
         .bot-scrubber {
             display: flex;
             gap: 4px;
             align-items: center;
             overflow-x: auto;
             scrollbar-width: thin;
-            scrollbar-color: #334155 transparent;
+            scrollbar-color: var(--text) transparent;
             padding: 2px 0;
             flex: 1 1 auto;
             min-width: 0;
         }
         .bot-scrubber::-webkit-scrollbar { height: 3px; }
-        .bot-scrubber::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .bot-scrubber::-webkit-scrollbar-thumb { background: var(--text); border-radius: 3px; }
         .bot-scrub-chip {
             padding: 3px 8px;
             border-radius: 4px;
             background: #1e293b;
             color: #94a3b8;
-            border: 1px solid #334155;
+            border: 1px solid var(--text);
             font-size: 0.76rem;
             font-weight: 700;
             cursor: pointer;
@@ -1034,8 +1036,8 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             white-space: nowrap;
             flex-shrink: 0;
         }
-        .bot-scrub-chip:hover { background: #334155; color: #fff; }
-        .bot-scrub-chip.active { background: #2563eb; color: #fff; border-color: #3b82f6; }
+        .bot-scrub-chip:hover { background: var(--text); color: #fff; }
+        .bot-scrub-chip.active { background: var(--primary); color: #fff; border-color: #3b82f6; }
 
         .bot-shortcut-wrap {
             display: flex;
@@ -1061,7 +1063,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             position: sticky;
             top: var(--review-sticky-top, 72px);
             background: #ffffff;
-            border: 1.5px solid #cbd5e1;
+            border: 1.5px solid var(--border-strong);
             border-radius: 10px;
             padding: 14px;
             box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
@@ -1081,7 +1083,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .side-section-title {
             font-size: 0.85rem;
             font-weight: 800;
-            color: #0f172a;
+            color: var(--gray-900);
             display: flex;
             align-items: center;
             gap: 5px;
@@ -1089,18 +1091,18 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .btn-zoom-prompt {
             padding: 3px 8px;
             border-radius: 6px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            color: #334155;
+            border: 1px solid var(--border-strong);
+            background: var(--bg);
+            color: var(--text);
             font-size: 0.74rem;
             font-weight: 700;
             cursor: pointer;
             transition: 0.15s;
         }
-        .btn-zoom-prompt:hover { background: #e2e8f0; color: #0f172a; }
+        .btn-zoom-prompt:hover { background: var(--border); color: var(--gray-900); }
         .side-prompt-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
+            background: var(--bg);
+            border: 1px solid var(--border);
             border-radius: 8px;
             padding: 6px;
             display: flex;
@@ -1121,14 +1123,14 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         }
         .side-prompt-empty {
             font-size: 0.8rem;
-            color: #64748b;
+            color: var(--text-muted);
             text-align: center;
             padding: 18px 8px;
         }
         .side-benchmark-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-left: 4px solid #2563eb;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--primary);
             border-radius: 8px;
             padding: 10px 12px;
             display: flex;
@@ -1143,7 +1145,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             flex: 1 1 0;
             padding: 8px 10px;
             border-radius: 7px;
-            border: 1.5px solid #cbd5e1;
+            border: 1.5px solid var(--border-strong);
             background: #ffffff;
             color: #1e293b;
             font-size: 0.82rem;
@@ -1152,18 +1154,18 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             transition: 0.15s;
             text-align: center;
         }
-        .btn-side-nav:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+        .btn-side-nav:hover:not(:disabled) { background: var(--gray-100); border-color: #94a3b8; }
         .btn-side-nav.primary {
-            background: #2563eb;
-            border-color: #2563eb;
+            background: var(--primary);
+            border-color: var(--primary);
             color: #ffffff;
         }
-        .btn-side-nav.primary:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+        .btn-side-nav.primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
         .btn-side-nav:disabled { opacity: 0.4; cursor: not-allowed; }
 
         .side-shortcut-box {
-            background: #0f172a;
-            color: #e2e8f0;
+            background: var(--gray-900);
+            color: var(--border);
             border-radius: 8px;
             padding: 8px 10px;
             font-size: 0.75rem;
@@ -1174,7 +1176,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .list-end-nav-card {
             margin-top: 10px;
             background: #ffffff;
-            border: 1.5px solid #cbd5e1;
+            border: 1.5px solid var(--border-strong);
             border-radius: 10px;
             padding: 12px 16px;
             display: flex;
@@ -1186,7 +1188,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .list-end-nav-info {
             font-size: 0.86rem;
             font-weight: 700;
-            color: #475569;
+            color: var(--text-muted);
         }
         .list-end-nav-btns {
             display: flex;
@@ -1197,26 +1199,26 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             padding: 8px 16px;
             border-radius: 8px;
             border: none;
-            background: #2563eb;
+            background: var(--primary);
             color: #ffffff;
             font-size: 0.86rem;
             font-weight: 800;
             cursor: pointer;
             transition: 0.15s;
         }
-        .btn-list-end-next:hover:not(:disabled) { background: #1d4ed8; }
-        .btn-list-end-next:disabled { background: #cbd5e1; cursor: not-allowed; }
+        .btn-list-end-next:hover:not(:disabled) { background: var(--primary-hover); }
+        .btn-list-end-next:disabled { background: var(--border-strong); cursor: not-allowed; }
         .btn-list-end-prev {
             padding: 8px 12px;
             border-radius: 8px;
-            border: 1.5px solid #cbd5e1;
+            border: 1.5px solid var(--border-strong);
             background: #ffffff;
-            color: #334155;
+            color: var(--text);
             font-size: 0.84rem;
             font-weight: 700;
             cursor: pointer;
         }
-        .btn-list-end-prev:hover:not(:disabled) { background: #f1f5f9; }
+        .btn-list-end-prev:hover:not(:disabled) { background: var(--gray-100); }
         .btn-list-end-prev:disabled { opacity: 0.4; cursor: not-allowed; }
 
         /* 문제 원문 크게 보기 모달 */
@@ -1247,7 +1249,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             justify-content: space-between;
             gap: 12px;
             padding: 10px 16px;
-            border-bottom: 1px solid #e2e8f0;
+            border-bottom: 1px solid var(--border);
             font-weight: 800;
             font-size: 0.92rem;
             flex-wrap: wrap;
@@ -1260,15 +1262,15 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .prompt-page-tab {
             padding: 4px 10px;
             border-radius: 6px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            color: #475569;
+            border: 1px solid var(--border-strong);
+            background: var(--bg);
+            color: var(--text-muted);
             font-size: 0.78rem;
             font-weight: 700;
             cursor: pointer;
             transition: 0.12s;
         }
-        .prompt-page-tab:hover { background: #e2e8f0; color: #0f172a; }
+        .prompt-page-tab:hover { background: var(--border); color: var(--gray-900); }
         .prompt-page-tab.active {
             background: #1e293b;
             border-color: #1e293b;
@@ -1283,7 +1285,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         .prompt-lightbox-body {
             overflow: auto;
             padding: 12px;
-            background: #f1f5f9;
+            background: var(--gray-100);
             text-align: center;
         }
         .prompt-lightbox-body img {

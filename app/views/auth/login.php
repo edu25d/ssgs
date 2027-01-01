@@ -65,20 +65,12 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>로그인 - 쌤글라스</title>
+    <link rel="stylesheet" href="/public/assets/css/theme-c.css">
     <style>
-        :root {
-            --primary: #b95a14;
-            --primary-hover: #a04e10;
-            --gray-50: #faf8f4;
-            --gray-100: #f7efe0;
-            --gray-200: #f0e2c8;
-            --gray-600: #7a6e5a;
-            --gray-800: #33302a;
-        }
         * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-            background-color: #faf8f4;
+            background-color: var(--bg);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -368,7 +360,7 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
             word-break: break-all;
         }
         .modal-guide-box {
-            background: #faf8f4;
+            background: var(--bg);
             border: 1px solid #e2e8f0;
             border-radius: 12px;
             padding: 14px 16px;
@@ -435,7 +427,7 @@ $betaApplyTarget = $betaApplyUrl !== '' ? 'target="_blank" rel="noopener"' : '';
             }
         }
         button:focus-visible, a:focus-visible, input:focus-visible {
-            outline: 2px solid #b95a14;
+            outline: 2px solid var(--primary);
             outline-offset: 2px;
         }
     </style>
