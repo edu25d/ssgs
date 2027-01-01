@@ -684,7 +684,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             cursor: pointer;
             transition: all 0.15s ease;
         }
-        .roi-item:hover { background: var(--bg-surface-elevated); border-color: var(--primary-border); }
+        .roi-item:hover { background: var(--bg-surface); border-color: var(--primary-border); box-shadow: 0 2px 8px rgba(28, 96, 242, 0.08); }
         .roi-item.objective { border-left-color: var(--color-obj); }
         .roi-item.short_answer { border-left-color: var(--color-short); }
         .roi-item.matching_line { border-left-color: var(--color-matching); }
