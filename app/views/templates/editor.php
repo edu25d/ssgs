@@ -127,20 +127,21 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
     <title><?= e($template['title']) ?> - ROI 지정 및 정답 설정</title>
     <script src="/public/js/csrf.js"></script>
 
+    <link rel="stylesheet" href="/public/assets/css/theme-c.css">
     <style>
         :root {
-            --bg-base: #0f172a;
-            --bg-surface: #1e293b;
-            --bg-surface-elevated: #283347;
-            --bg-surface-hover: #334155;
-            --bg-input: #0b1120;
-            --border-subtle: #334155;
-            --border-focus: #38bdf8;
-            --brand-primary: #0284c7;
-            --brand-primary-hover: #0369a1;
+            --bg-base: var(--bg);
+            --bg-surface: var(--surface);
+            --bg-surface-elevated: var(--gray-100);
+            --bg-surface-hover: var(--border);
+            --bg-input: var(--surface);
+            --border-subtle: var(--border-strong);
+            --border-focus: var(--primary);
+            --brand-primary: var(--primary);
+            --brand-primary-hover: var(--primary-hover);
             --brand-accent: #6366f1;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
+            --text-main: var(--text);
+            --text-muted: var(--text-muted);
             --text-dim: #64748b;
             --color-obj: #0284c7;
             --color-short: #d97706;
@@ -167,7 +168,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
            ========================================================= */
         .app-header {
             height: 52px;
-            background: #182234;
+            background: var(--surface);
             border-bottom: 1px solid var(--border-subtle);
             display: flex;
             align-items: center;
@@ -196,15 +197,15 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-weight: 600;
             padding: 6px 10px;
             border-radius: 6px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: var(--gray-100);
+            border: 1px solid var(--border-strong);
             transition: all 0.15s ease;
             white-space: nowrap;
         }
         .btn-back-dashboard:hover {
-            color: #fff;
-            background: rgba(255, 255, 255, 0.1);
-            border-color: rgba(255, 255, 255, 0.2);
+            color: var(--primary-strong);
+            background: var(--primary-light);
+            border-color: var(--primary-border);
         }
 
         .header-title-wrap {
@@ -256,12 +257,12 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             padding: 2px 4px;
         }
         .page-tabs-scroller::-webkit-scrollbar { height: 4px; }
-        .page-tabs-scroller::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+        .page-tabs-scroller::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 2px; }
 
         .page-tab-btn {
             background: #202c3f;
             color: var(--text-muted);
-            border: 1px solid #334155;
+            border: 1px solid var(--border-subtle);
             padding: 6px 12px;
             border-radius: 6px;
             font-size: 12.5px;
@@ -286,7 +287,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-size: 10.5px;
             padding: 1px 6px;
             border-radius: 10px;
-            color: #cbd5e1;
+            color: var(--text-main);
         }
         .page-tab-btn.active .tab-badge {
             background: rgba(255, 255, 255, 0.25);
@@ -332,15 +333,15 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
 
         .btn-mask-tool {
             background: #273549;
-            color: #e2e8f0;
+            color: var(--text-main);
             border: 1px solid #475569;
         }
         .btn-mask-tool:hover { background: #33445c; color: #fff; }
 
         .btn-manage-pages {
             background: #202c3f;
-            color: #cbd5e1;
-            border: 1px solid #334155;
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
         }
         .btn-manage-pages:hover { background: #28374d; color: #fff; }
 
@@ -388,9 +389,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             transition: all 0.15s ease;
         }
         .mobile-tab-btn.active {
-            background: #1e293b;
+            background: var(--bg-surface);
             color: #38bdf8;
-            border-color: #334155;
+            border-color: var(--border-subtle);
             box-shadow: 0 1px 4px rgba(0,0,0,0.25);
         }
         .mobile-tab-badge {
@@ -443,9 +444,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
 
         .btn-zoom {
-            background: #1e293b;
-            color: #cbd5e1;
-            border: 1px solid #334155;
+            background: var(--bg-surface);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
             padding: 4px 8px;
             border-radius: 5px;
             font-size: 11.5px;
@@ -456,13 +457,13 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .btn-zoom:hover { background: #0284c7; color: #fff; border-color: #38bdf8; }
 
         .zoom-badge {
-            background: #0b1120;
+            background: var(--bg-input);
             color: #38bdf8;
             padding: 3px 8px;
             border-radius: 5px;
             font-size: 11.5px;
             font-weight: 800;
-            border: 1px solid #1e293b;
+            border: 1px solid var(--bg-surface);
             min-width: 44px;
             text-align: center;
         }
@@ -488,7 +489,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             scrollbar-width: thin;
         }
         .canvas-container::-webkit-scrollbar { width: 8px; height: 8px; }
-        .canvas-container::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        .canvas-container::-webkit-scrollbar-thumb { background: var(--bg-surface); border-radius: 4px; }
 
         canvas {
             display: block;
@@ -519,7 +520,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             width: 8px;
             cursor: col-resize;
             background: #0d1424;
-            border-left: 1px solid rgba(255, 255, 255, 0.05);
+            border-left: 1px solid var(--gray-100);
             border-right: 1px solid rgba(0, 0, 0, 0.3);
             position: relative;
             flex-shrink: 0;
@@ -534,7 +535,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             content: "";
             width: 2px;
             height: 38px;
-            background: #334155;
+            background: var(--border-subtle);
             border-radius: 2px;
             transition: all 0.15s ease;
         }
@@ -570,7 +571,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             justify-content: space-between;
             font-size: 12.5px;
             font-weight: 700;
-            color: #cbd5e1;
+            color: var(--text-main);
             gap: 8px;
         }
 
@@ -582,10 +583,10 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
 
         .score-stat-pill {
-            background: #0f172a;
+            background: var(--bg-base);
             padding: 3px 8px;
             border-radius: 5px;
-            border: 1px solid #334155;
+            border: 1px solid var(--border-subtle);
             font-size: 12px;
         }
         .score-stat-pill strong { color: #38bdf8; }
@@ -607,7 +608,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             text-align: center;
             border-radius: 5px;
             border: 1px solid #475569;
-            background: #0f172a;
+            background: var(--bg-base);
             color: #fff;
             font-weight: 700;
             font-size: 12px;
@@ -649,8 +650,8 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             width: 44px;
             padding: 3px 4px;
             border-radius: 4px;
-            border: 1px solid #334155;
-            background: #0b1120;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-input);
             color: #fff;
             font-size: 11.5px;
             text-align: center;
@@ -716,7 +717,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-size: 10.5px;
             padding: 2px 5px;
             border-radius: 4px;
-            background: #0f172a;
+            background: var(--bg-base);
             color: #38bdf8;
             font-weight: 700;
         }
@@ -728,9 +729,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
 
         .type-toggle {
             display: inline-flex;
-            background: #0f172a;
+            background: var(--bg-base);
             border-radius: 5px;
-            border: 1px solid #334155;
+            border: 1px solid var(--border-subtle);
             overflow: hidden;
             flex-shrink: 0;
         }
@@ -762,7 +763,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             align-items: center;
             gap: 3px;
             font-size: 12px;
-            color: #cbd5e1;
+            color: var(--text-main);
             font-weight: 600;
         }
         .input-score {
@@ -770,8 +771,8 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             padding: 4px 2px;
             text-align: center;
             border-radius: 4px;
-            border: 1px solid #334155;
-            background: #0b1120;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-input);
             color: #fff;
             font-size: 12px;
             font-weight: 700;
@@ -814,8 +815,8 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             flex: 1;
             padding: 6px 9px;
             border-radius: 5px;
-            border: 1px solid #334155;
-            background: #0b1120;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-input);
             color: #fff;
             font-size: 12.5px;
             transition: border-color 0.15s;
@@ -856,9 +857,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
         .subgroup-header-right { display: flex; align-items: center; gap: 5px; }
         .subgroup-score-badge {
-            font-size: 11px; font-weight: 700; color: #cbd5e1;
-            background: #0f172a; padding: 2px 6px; border-radius: 4px;
-            border: 1px solid #334155;
+            font-size: 11px; font-weight: 700; color: var(--text-main);
+            background: var(--bg-base); padding: 2px 6px; border-radius: 4px;
+            border: 1px solid var(--border-subtle);
         }
         .subgroup-score-badge .score-num { color: #38bdf8; font-weight: 800; }
 
@@ -867,7 +868,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             align-items: center;
             justify-content: space-between;
             padding: 5px 8px;
-            background: #0f172a;
+            background: var(--bg-base);
             border-radius: 5px;
             border: 1px solid #28374d;
             gap: 6px;
@@ -875,7 +876,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
         .partial-score-label {
             display: flex; align-items: center; gap: 5px;
-            font-size: 11px; font-weight: 700; color: #e2e8f0;
+            font-size: 11px; font-weight: 700; color: var(--text-main);
             cursor: pointer; margin: 0;
         }
         .partial-score-label input[type="checkbox"] { accent-color: #8b5cf6; width: 14px; height: 14px; cursor: pointer; }
@@ -992,7 +993,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
         .sub-score-item {
             display: flex; align-items: center; justify-content: space-between;
-            gap: 4px; font-size: 11px; color: #cbd5e1;
+            gap: 4px; font-size: 11px; color: var(--text-main);
             background: #14222a; padding: 3px 6px; border-radius: 4px;
             border: 1px solid #203a37;
         }
@@ -1047,7 +1048,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
         .modal-card {
             background: #1a2538;
-            color: #f8fafc;
+            color: var(--text-main);
             width: 90%;
             max-width: 580px;
             border-radius: 12px;
@@ -1063,9 +1064,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             margin-bottom: 7px; border: 1px solid #28374d;
         }
         .modal-page-info { display: flex; align-items: center; gap: 10px; }
-        .modal-page-thumb { width: 42px; height: 56px; object-fit: cover; border-radius: 4px; border: 1px solid #334155; }
+        .modal-page-thumb { width: 42px; height: 56px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-subtle); }
         .btn-modal-action {
-            background: #202c3f; color: #cbd5e1; border: 1px solid #334155;
+            background: #202c3f; color: var(--text-main); border: 1px solid var(--border-subtle);
             padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11.5px;
         }
         .btn-modal-action:hover { background: #2b3b54; color: #fff; }
@@ -1082,9 +1083,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             top: 20px;
             left: 50%;
             transform: translateX(-50%);
-            background: #1e293b;
+            background: var(--bg-surface);
             border: 1.5px solid #38bdf8;
-            color: #f8fafc;
+            color: var(--text-main);
             padding: 10px 20px;
             border-radius: 8px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.5);
