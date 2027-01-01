@@ -221,7 +221,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             padding: 3px 7px;
             border-radius: 5px;
             background: rgba(2, 132, 199, 0.2);
-            color: #38bdf8;
+            color: var(--primary-strong);
             border: 1px solid rgba(56, 189, 248, 0.3);
             white-space: nowrap;
         }
@@ -260,7 +260,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .page-tabs-scroller::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 2px; }
 
         .page-tab-btn {
-            background: #202c3f;
+            background: var(--bg-surface);
             color: var(--text-muted);
             border: 1px solid var(--border-subtle);
             padding: 6px 12px;
@@ -274,16 +274,16 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             align-items: center;
             gap: 6px;
         }
-        .page-tab-btn:hover { background: #28374d; color: #fff; border-color: #475569; }
+        .page-tab-btn:hover { background: var(--bg-surface-elevated); color: #fff; border-color: var(--border-subtle); }
         .page-tab-btn.active {
-            background: #0284c7;
+            background: var(--brand-primary);
             color: #fff;
-            border-color: #38bdf8;
+            border-color: var(--primary-strong);
             box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
         }
 
         .tab-badge {
-            background: rgba(0, 0, 0, 0.25);
+            background: var(--gray-100);
             font-size: 10.5px;
             padding: 1px 6px;
             border-radius: 10px;
@@ -317,11 +317,11 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
 
         .btn-import-answer {
-            background: #0284c7;
+            background: var(--brand-primary);
             color: #fff;
-            border-color: #0369a1;
+            border-color: var(--brand-primary-hover);
         }
-        .btn-import-answer:hover { background: #0369a1; }
+        .btn-import-answer:hover { background: var(--brand-primary-hover); }
 
         .btn-ai-reextract {
             background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
@@ -332,22 +332,22 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .btn-ai-reextract:hover { filter: brightness(1.1); }
 
         .btn-mask-tool {
-            background: #273549;
-            color: var(--text-main);
-            border: 1px solid #475569;
-        }
-        .btn-mask-tool:hover { background: #33445c; color: #fff; }
-
-        .btn-manage-pages {
-            background: #202c3f;
+            background: var(--bg-surface);
             color: var(--text-main);
             border: 1px solid var(--border-subtle);
         }
-        .btn-manage-pages:hover { background: #28374d; color: #fff; }
+        .btn-mask-tool:hover { background: var(--bg-surface-hover); color: #fff; }
+
+        .btn-manage-pages {
+            background: var(--bg-surface);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+        }
+        .btn-manage-pages:hover { background: var(--bg-surface-elevated); color: #fff; }
 
         .btn-reset-rois {
             background: rgba(239, 68, 68, 0.12);
-            color: #f87171;
+            color: #dc2626;
             border: 1px solid rgba(239, 68, 68, 0.35);
         }
         .btn-reset-rois:hover { background: #dc2626; color: #fff; }
@@ -368,7 +368,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .mobile-segment-tabs {
             display: none;
             height: 42px;
-            background: #141d2c;
+            background: var(--bg-surface-elevated);
             border-bottom: 1px solid var(--border-subtle);
             padding: 4px 8px;
             gap: 6px;
@@ -390,12 +390,12 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
         .mobile-tab-btn.active {
             background: var(--bg-surface);
-            color: #38bdf8;
+            color: var(--primary-strong);
             border-color: var(--border-subtle);
-            box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+            box-shadow: 0 1px 4px var(--gray-100);
         }
         .mobile-tab-badge {
-            background: #0284c7;
+            background: var(--brand-primary);
             color: #fff;
             font-size: 11px;
             padding: 1px 6px;
@@ -427,7 +427,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         /* 캔버스 상단 슬림 툴바 */
         .canvas-top-bar {
             height: 38px;
-            background: #141d2c;
+            background: var(--bg-surface-elevated);
             border-bottom: 1px solid var(--border-subtle);
             display: flex;
             align-items: center;
@@ -454,11 +454,11 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             cursor: pointer;
             transition: all 0.15s;
         }
-        .btn-zoom:hover { background: #0284c7; color: #fff; border-color: #38bdf8; }
+        .btn-zoom:hover { background: var(--brand-primary); color: #fff; border-color: var(--primary-strong); }
 
         .zoom-badge {
             background: var(--bg-input);
-            color: #38bdf8;
+            color: var(--primary-strong);
             padding: 3px 8px;
             border-radius: 5px;
             font-size: 11.5px;
@@ -506,13 +506,13 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             min-width: 280px;
             max-width: calc(100vw - 320px);
             flex: 0 0 auto;
-            background: #141c2b;
+            background: var(--bg-base);
             border-left: 1px solid var(--border-subtle);
             padding: 12px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            box-shadow: -4px 0 20px rgba(0,0,0,0.25);
+            box-shadow: -4px 0 20px var(--gray-100);
         }
 
         /* 좌우 분할 조절 스플리터 리사이저 바 */
@@ -545,7 +545,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
         .gutter-resizer:hover::after,
         .gutter-resizer.is-dragging::after {
-            background: #38bdf8;
+            background: var(--primary-strong);
             height: 64px;
             box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
         }
@@ -555,7 +555,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
 
         /* 스마트 배점 컨트롤 패널 */
         .score-control-panel {
-            background: #1c273a;
+            background: var(--bg-surface-elevated);
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
             padding: 10px 12px;
@@ -589,11 +589,11 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             border: 1px solid var(--border-subtle);
             font-size: 12px;
         }
-        .score-stat-pill strong { color: #38bdf8; }
+        .score-stat-pill strong { color: var(--primary-strong); }
 
-        .base-score { color: #34d399; font-weight: 800; }
-        .base-score.exceeded { color: #f87171; font-weight: 800; }
-        .base-score.matched { color: #38bdf8; font-weight: 800; }
+        .base-score { color: #15803d; font-weight: 800; }
+        .base-score.exceeded { color: #dc2626; font-weight: 800; }
+        .base-score.matched { color: var(--primary-strong); font-weight: 800; }
 
         .target-score-group {
             display: flex;
@@ -607,7 +607,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             padding: 3px 5px;
             text-align: center;
             border-radius: 5px;
-            border: 1px solid #475569;
+            border: 1px solid var(--border-subtle);
             background: var(--bg-base);
             color: #fff;
             font-weight: 700;
@@ -616,7 +616,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
 
         .btn-action {
             padding: 4px 9px;
-            background: #0284c7;
+            background: var(--brand-primary);
             color: #fff;
             border: none;
             border-radius: 4px;
@@ -625,15 +625,15 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-weight: 700;
             transition: all 0.15s;
         }
-        .btn-action:hover { background: #0369a1; }
+        .btn-action:hover { background: var(--brand-primary-hover); }
 
         /* 배점 일괄 적용 서브 바 */
         .score-batch-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: #131b29;
-            border: 1px solid #273549;
+            background: var(--bg-base);
+            border: 1px solid var(--bg-surface);
             border-radius: 6px;
             padding: 6px 9px;
             font-size: 11.5px;
@@ -656,7 +656,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-size: 11.5px;
             text-align: center;
         }
-        .batch-divider { color: #475569; }
+        .batch-divider { color: var(--border-subtle); }
 
         /* 문항 목록 박스 */
         .roi-list-box {
@@ -667,14 +667,14 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             scrollbar-width: thin;
         }
         .roi-list-box::-webkit-scrollbar { width: 6px; }
-        .roi-list-box::-webkit-scrollbar-thumb { background: #28374d; border-radius: 3px; }
+        .roi-list-box::-webkit-scrollbar-thumb { background: var(--bg-surface-elevated); border-radius: 3px; }
 
         /* 문항 카드 */
         .roi-item {
             display: flex;
             flex-direction: column;
             gap: 6px;
-            background: #1a2436;
+            background: var(--bg-surface);
             padding: 9px 11px;
             margin-bottom: 8px;
             border-radius: 8px;
@@ -683,7 +683,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             cursor: pointer;
             transition: all 0.15s ease;
         }
-        .roi-item:hover { background: #212e45; border-color: #3b4e6f; }
+        .roi-item:hover { background: var(--bg-surface-elevated); border-color: var(--primary-border); }
         .roi-item.objective { border-left-color: var(--color-obj); }
         .roi-item.short_answer { border-left-color: var(--color-short); }
         .roi-item.matching_line { border-left-color: var(--color-matching); }
@@ -692,13 +692,13 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .roi-item.sub_item { border-left-color: var(--color-short); }
 
         .roi-item.selected-focus {
-            background: #182842 !important;
-            border-color: #38bdf8 !important;
-            border-left-color: #38bdf8 !important;
+            background: var(--primary-light) !important;
+            border-color: var(--primary-strong) !important;
+            border-left-color: var(--primary-strong) !important;
             border-left-width: 6px !important;
             box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 6px 16px rgba(0, 0, 0, 0.45) !important;
         }
-        .roi-item.other-page { opacity: 0.65; background: #131a26; }
+        .roi-item.other-page { opacity: 0.65; background: var(--bg-base); }
 
         .roi-item-main-row {
             display: flex;
@@ -718,13 +718,13 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             padding: 2px 5px;
             border-radius: 4px;
             background: var(--bg-base);
-            color: #38bdf8;
+            color: var(--primary-strong);
             font-weight: 700;
         }
         .roi-title {
             font-weight: 800;
             font-size: 14px;
-            color: #fbbf24;
+            color: #b45309;
         }
 
         .type-toggle {
@@ -745,7 +745,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             transition: all 0.15s;
             font-weight: 600;
         }
-        .type-btn:hover { background: #243247; color: #fff; }
+        .type-btn:hover { background: var(--bg-surface-elevated); color: #fff; }
         .type-btn.active.obj { background: var(--color-obj); color: #fff; }
         .type-btn.active.short { background: var(--color-short); color: #fff; }
         .type-btn.active.matching { background: var(--color-matching); color: #fff; }
@@ -777,7 +777,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-size: 12px;
             font-weight: 700;
         }
-        .input-score:focus { outline: none; border-color: #38bdf8; }
+        .input-score:focus { outline: none; border-color: var(--primary-strong); }
 
         .btn-add-sub {
             font-size: 10.5px;
@@ -785,7 +785,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             border-radius: 4px;
             border: 1px solid #8b5cf6;
             background: rgba(139, 92, 246, 0.2);
-            color: #c4b5fd;
+            color: #6d28d9;
             cursor: pointer;
             white-space: nowrap;
             font-weight: 700;
@@ -795,7 +795,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
 
         .btn-delete {
             background: transparent;
-            color: #f87171;
+            color: #dc2626;
             border: 1px solid rgba(239, 68, 68, 0.4);
             padding: 3px 6px;
             border-radius: 4px;
@@ -821,7 +821,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-size: 12.5px;
             transition: border-color 0.15s;
         }
-        .input-answer:focus { outline: none; border-color: #0284c7; background: #070d18; }
+        .input-answer:focus { outline: none; border-color: var(--brand-primary); background: #070d18; }
 
         /* 소문항 그룹 카드 */
         .roi-subgroup-card {
@@ -848,11 +848,11 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             cursor: pointer;
         }
         .subgroup-header-left { display: flex; align-items: center; gap: 6px; }
-        .subgroup-title { font-size: 14.5px; font-weight: 800; color: #fbbf24; }
+        .subgroup-title { font-size: 14.5px; font-weight: 800; color: #b45309; }
         .subgroup-badge {
             font-size: 10.5px; font-weight: 700;
             padding: 2px 6px; border-radius: 10px;
-            background: rgba(139, 92, 246, 0.25); color: #c4b5fd;
+            background: rgba(139, 92, 246, 0.25); color: #6d28d9;
             border: 1px solid rgba(139, 92, 246, 0.4);
         }
         .subgroup-header-right { display: flex; align-items: center; gap: 5px; }
@@ -861,7 +861,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             background: var(--bg-base); padding: 2px 6px; border-radius: 4px;
             border: 1px solid var(--border-subtle);
         }
-        .subgroup-score-badge .score-num { color: #38bdf8; font-weight: 800; }
+        .subgroup-score-badge .score-num { color: var(--primary-strong); font-weight: 800; }
 
         .subgroup-partial-bar {
             display: flex;
@@ -870,7 +870,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             padding: 5px 8px;
             background: var(--bg-base);
             border-radius: 5px;
-            border: 1px solid #28374d;
+            border: 1px solid var(--bg-surface-elevated);
             gap: 6px;
             user-select: none;
         }
@@ -885,10 +885,10 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 4px;
         }
         .subgroup-partial-status.is-partial {
-            background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);
+            background: rgba(16, 185, 129, 0.15); color: #15803d; border: 1px solid rgba(16, 185, 129, 0.35);
         }
         .subgroup-partial-status.is-all-or-nothing {
-            background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35);
+            background: rgba(239, 68, 68, 0.15); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.35);
         }
 
         .subgroup-children {
@@ -908,14 +908,14 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             padding: 6px 9px;
             margin-bottom: 0;
         }
-        .roi-item.sub-item-card:hover { background: #1c283d; border-color: #3b4d68; }
+        .roi-item.sub-item-card:hover { background: var(--bg-surface-elevated); border-color: var(--primary-border); }
         .roi-item.sub-item-card.selected-focus {
-            background: #182842 !important;
-            border-color: #38bdf8 !important;
-            border-left-color: #38bdf8 !important;
+            background: var(--primary-light) !important;
+            border-color: var(--primary-strong) !important;
+            border-left-color: var(--primary-strong) !important;
         }
         .sub-item-pill {
-            font-size: 11px; font-weight: 800; color: #c4b5fd;
+            font-size: 11px; font-weight: 800; color: #6d28d9;
             background: #231d34; padding: 2px 5px; border-radius: 4px;
             border: 1px solid #7c3aed;
         }
@@ -941,7 +941,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .matching-accordion-header:hover { opacity: 0.95; }
         .btn-acc-toggle {
             font-size: 11px;
-            color: #5eead4;
+            color: #0f766e;
             background: rgba(13, 148, 136, 0.2);
             border: 1px solid #14b8a6;
             padding: 2px 6px;
@@ -954,7 +954,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             display: inline-flex; align-items: center; gap: 4px;
             padding: 2px 6px; border-radius: 4px;
             background: rgba(13, 148, 136, 0.25); border: 1px solid #14b8a6;
-            color: #5eead4; font-size: 11px; font-weight: 700;
+            color: #0f766e; font-size: 11px; font-weight: 700;
         }
         .pair-chip-empty { color: #64748b; font-size: 11px; font-style: italic; }
 
@@ -968,7 +968,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .thumb-header {
             display: flex; align-items: center; justify-content: space-between;
             padding: 4px 8px; background: rgba(15, 23, 42, 0.8);
-            font-size: 11px; font-weight: 700; color: #5eead4;
+            font-size: 11px; font-weight: 700; color: #0f766e;
         }
         .thumb-badge {
             background: #0f766e; color: #fff; font-size: 10px;
@@ -1023,7 +1023,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             padding: 12px;
             font-size: 14.5px;
             font-weight: 800;
-            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            background: linear-gradient(135deg, var(--brand-primary) 0%, #2563eb 100%);
             color: white;
             border: none;
             border-radius: 6px;
@@ -1060,20 +1060,20 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .modal-page-list { max-height: 350px; overflow-y: auto; margin-bottom: 14px; }
         .modal-page-row {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 9px 12px; background: #131b29; border-radius: 6px;
-            margin-bottom: 7px; border: 1px solid #28374d;
+            padding: 9px 12px; background: var(--bg-base); border-radius: 6px;
+            margin-bottom: 7px; border: 1px solid var(--bg-surface-elevated);
         }
         .modal-page-info { display: flex; align-items: center; gap: 10px; }
         .modal-page-thumb { width: 42px; height: 56px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-subtle); }
         .btn-modal-action {
-            background: #202c3f; color: var(--text-main); border: 1px solid var(--border-subtle);
+            background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-subtle);
             padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11.5px;
         }
         .btn-modal-action:hover { background: #2b3b54; color: #fff; }
         .btn-modal-action.btn-del:hover { background: #dc2626; border-color: #dc2626; color: #fff; }
         .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
         .btn-modal-close {
-            background: #0284c7; color: white; border: none;
+            background: var(--brand-primary); color: white; border: none;
             padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer;
         }
 
@@ -1084,7 +1084,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             left: 50%;
             transform: translateX(-50%);
             background: var(--bg-surface);
-            border: 1.5px solid #38bdf8;
+            border: 1.5px solid var(--primary-strong);
             color: var(--text-main);
             padding: 10px 20px;
             border-radius: 8px;
@@ -1165,7 +1165,124 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             .batch-item input { width: 38px; }
         }
 
-    </style>
+    
+        /* 라이트 C안 공통: 입력창 글자색/배경, 호버 대비 보장 */
+        input, select, textarea {
+            color: var(--text-main) !important;
+            background-color: var(--bg-input);
+        }
+        .page-tab-btn:hover, .btn-mask-tool:hover, .btn-manage-pages:hover, .type-btn:hover {
+            color: var(--primary-strong) !important;
+        }
+        .btn-zoom:hover {
+            color: #ffffff !important;
+        }
+
+        /* === 안 1: C안 표준 라이트 (대시보드·검수 통일형) === */
+        body.c-var-1 {
+            --bg-base: #e5ecf6;
+            --bg-surface: #ffffff;
+            --bg-surface-elevated: #ebf1fa;
+            --bg-surface-hover: #dce5f2;
+            --bg-input: #ffffff;
+            --border-subtle: #c7d5e8;
+            --brand-primary: #1c60f2;
+            --brand-primary-hover: #164adf;
+        }
+        body.c-var-1 .sidebar { background: #ffffff; border-left: 1px solid #c7d5e8; }
+        body.c-var-1 .btn-save-header,
+        body.c-var-1 .btn-save-all {
+            background: #1c60f2 !important;
+            border-color: #1c60f2 !important;
+            box-shadow: 0 2px 6px rgba(28, 96, 242, 0.25) !important;
+        }
+        body.c-var-1 .btn-import-answer {
+            background: #ffffff;
+            color: #123eb8;
+            border-color: #b3ceff;
+        }
+        body.c-var-1 .btn-import-answer:hover { background: #e6f0ff; }
+        body.c-var-1 .btn-ai-reextract {
+            background: #eef2ff;
+            color: #4338ca;
+            border-color: #c7d2fe;
+            box-shadow: none;
+        }
+
+        /* === 안 2: 소프트 슬레이트 워크스페이스 (눈 피로 최소화 + 완료 초록 저장) === */
+        body.c-var-2 {
+            --bg-base: #dce4f0;
+            --bg-surface: #ffffff;
+            --bg-surface-elevated: #f4f7fb;
+            --bg-surface-hover: #e6eef9;
+            --bg-input: #ffffff;
+            --border-subtle: #c7d5e8;
+            --brand-primary: #1c60f2;
+            --brand-primary-hover: #164adf;
+        }
+        body.c-var-2 .sidebar { background: #f4f7fb; border-left: 1px solid #c7d5e8; }
+        body.c-var-2 .roi-item { background: #ffffff; box-shadow: 0 1px 3px rgba(15,23,42,0.05); }
+        body.c-var-2 .btn-save-header {
+            background: #15803d !important;
+            border-color: #15803d !important;
+        }
+        body.c-var-2 .btn-import-answer {
+            background: #e6f0ff;
+            color: #123eb8;
+            border-color: #b3ceff;
+        }
+        body.c-var-2 .btn-ai-reextract {
+            background: #1c60f2;
+            color: #ffffff;
+            border-color: #1c60f2;
+            box-shadow: none;
+        }
+
+        /* === 안 3: 딥 네이비 헤더 + 라이트 본문 (도구 집중형) === */
+        body.c-var-3 {
+            --bg-base: #e5ecf6;
+            --bg-surface: #ffffff;
+            --bg-surface-elevated: #ebf1fa;
+            --bg-surface-hover: #dce5f2;
+            --bg-input: #ffffff;
+            --border-subtle: #c7d5e8;
+            --brand-primary: #1c60f2;
+            --brand-primary-hover: #164adf;
+        }
+        body.c-var-3 .app-header {
+            background: #172554;
+            border-bottom-color: #1e3a8a;
+        }
+        body.c-var-3 .app-header .header-title-wrap,
+        body.c-var-3 .app-header .template-title-text { color: #ffffff; }
+        body.c-var-3 .app-header .btn-back-dashboard {
+            background: rgba(255,255,255,0.12);
+            color: #e2e8f0;
+            border-color: rgba(255,255,255,0.2);
+        }
+        body.c-var-3 .app-header .page-tab-btn {
+            background: rgba(255,255,255,0.08);
+            color: #e2e8f0;
+            border-color: rgba(255,255,255,0.16);
+        }
+        body.c-var-3 .app-header .page-tab-btn.active {
+            background: #1c60f2;
+            color: #ffffff;
+            border-color: #60a5fa;
+        }
+        body.c-var-3 .app-header .btn-mask-tool,
+        body.c-var-3 .app-header .btn-manage-pages {
+            background: rgba(255,255,255,0.1);
+            color: #f1f5f9;
+            border-color: rgba(255,255,255,0.2);
+        }
+        body.c-var-3 .sidebar { background: #f4f7fb; border-left: 1px solid #c7d5e8; }
+        body.c-var-3 .roi-item { background: #ffffff; }
+        body.c-var-3 .roi-item.selected-focus {
+            background: #e6f0ff !important;
+            border-color: #1c60f2 !important;
+        }
+</style>
 
 </head>
 
