@@ -479,7 +479,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
 
         .canvas-container {
             flex: 1;
-            background: #070a11;
+            background: var(--bg-base);
             overflow: auto;
             position: relative;
             text-align: center;
@@ -489,12 +489,13 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             scrollbar-width: thin;
         }
         .canvas-container::-webkit-scrollbar { width: 8px; height: 8px; }
-        .canvas-container::-webkit-scrollbar-thumb { background: var(--bg-surface); border-radius: 4px; }
+        .canvas-container::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 4px; }
 
         canvas {
             display: block;
             margin: auto;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
+            border: 1px solid var(--border-subtle);
             transition: width 0.1s ease, height 0.1s ease;
         }
 
@@ -519,9 +520,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .gutter-resizer {
             width: 8px;
             cursor: col-resize;
-            background: #0d1424;
-            border-left: 1px solid var(--gray-100);
-            border-right: 1px solid rgba(0, 0, 0, 0.3);
+            background: var(--gray-100);
+            border-left: 1px solid var(--border-subtle);
+            border-right: 1px solid var(--border-subtle);
             position: relative;
             flex-shrink: 0;
             transition: background 0.15s ease;
@@ -677,8 +678,8 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             background: var(--bg-surface);
             padding: 9px 11px;
             margin-bottom: 8px;
-            border-radius: 8px;
-            border: 1px solid #2b3952;
+            border-radius: var(--radius-md, 10px);
+            border: 1px solid var(--border);
             border-left: 5px solid var(--color-obj);
             cursor: pointer;
             transition: all 0.15s ease;
@@ -693,10 +694,10 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
 
         .roi-item.selected-focus {
             background: var(--primary-light) !important;
-            border-color: var(--primary-strong) !important;
-            border-left-color: var(--primary-strong) !important;
+            border-color: var(--primary) !important;
+            border-left-color: var(--primary) !important;
             border-left-width: 6px !important;
-            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 6px 16px rgba(0, 0, 0, 0.45) !important;
+            box-shadow: 0 0 0 2px rgba(28, 96, 242, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08) !important;
         }
         .roi-item.other-page { opacity: 0.65; background: var(--bg-base); }
 
@@ -901,8 +902,8 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
 
         .roi-item.sub-item-card {
-            background: #141d2d;
-            border: 1px solid #2d3b50;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
             border-left: 4px solid #8b5cf6;
             border-radius: 6px;
             padding: 6px 9px;
@@ -925,9 +926,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             width: 100%;
             margin-top: 3px;
             padding: 7px 9px;
-            background: #101c22;
-            border-radius: 6px;
-            border: 1px solid #115e59;
+            background: #f0fdfa;
+            border-radius: 8px;
+            border: 1px solid #99f6e4;
             box-sizing: border-box;
         }
         .matching-accordion-header {
@@ -1286,7 +1287,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
 
 </head>
 
-<body class="mobile-view-canvas">
+<body class="mobile-view-canvas c-var-<?= in_array($_GET['c_var'] ?? '1', ['1', '2', '3'], true) ? ($_GET['c_var'] ?? '1') : '1' ?>">
 
     <!-- 최상단 스마트 헤더 -->
     <header class="app-header">
@@ -6153,7 +6154,7 @@ if (document.readyState === 'loading') {
                     matchingHtml = `
                         <div class="matching-box" onclick="event.stopPropagation()">
                             <div class="matching-accordion-header" onclick="toggleMatchingAccordion(${idx})">
-                                <span style="font-size:12px; font-weight:700; color:#5eead4; display:flex; align-items:center; gap:6px;">
+                                <span style="font-size:12px; font-weight:700; color:#0f766e; display:flex; align-items:center; gap:6px;">
                                     🔗 선잇기 연결선 및 설정
                                     <button type="button" class="btn-acc-toggle" id="matching-acc-btn-${idx}">${isMatchingExp ? "▲ 접기" : "▼ 펼치기"}</button>
                                 </span>
@@ -6165,10 +6166,10 @@ if (document.readyState === 'loading') {
                             <div class="matching-accordion-body" id="matching-body-${idx}" style="display:${isMatchingExp ? "block" : "none"};">
 
 
-                            <div class="matching-status-bar" style="display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:6px 8px; background:rgba(15,23,42,0.6); border-radius:6px; border:1px solid rgba(255,255,255,0.08);">
+                            <div class="matching-status-bar" style="display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:6px 8px; background:#ffffff; border-radius:6px; border:1px solid #ccfbf1;">
                                 <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
-                                    <span class="badge-ai-status" style="font-size:11px; color:#5eead4;">✨ 방향: <strong>${curDir === 'vertical' ? '세로형 (위 ➔ 아래)' : '가로형 (좌 ➔ 우)'}</strong></span>
-                                    <span class="badge-dot-hint" style="font-size:10px; color:#94a3b8;">💡 점 드래그 이동 가능</span>
+                                    <span class="badge-ai-status" style="font-size:11px; color:#0f766e;">✨ 방향: <strong>${curDir === 'vertical' ? '세로형 (위 ➔ 아래)' : '가로형 (좌 ➔ 우)'}</strong></span>
+                                    <span class="badge-dot-hint" style="font-size:10px; color:var(--text-muted);">💡 점 드래그 이동 가능</span>
                                 </div>
                                 <div style="display:flex; gap:4px; width:100%;">
                                     <button type="button" class="btn" style="flex:1; font-size:10.5px; padding:3px 4px; border-radius:4px; font-weight:600; cursor:pointer; background:${curDir === 'horizontal' ? '#0284c7' : 'rgba(255,255,255,0.08)'}; color:#fff; border:1px solid ${curDir === 'horizontal' ? '#38bdf8' : 'rgba(255,255,255,0.15)'};" onclick="setMatchingDirection(${idx}, 'horizontal')">가로형 (좌➔우)</button>
