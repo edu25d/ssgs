@@ -31,7 +31,7 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
             margin-top: 15px;
         }
         .template-card {
-            background: #ffffff;
+            background: var(--surface);
             border: 1px solid var(--gray-300);
             border-radius: var(--radius-md);
             overflow: hidden;
@@ -137,7 +137,7 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         <!-- 템플릿 카드 그리드 -->
         <?php if (empty($templates)): ?>
-            <div style="background: #ffffff; border: 1px dashed var(--gray-300); border-radius: var(--radius-md); padding: 60px 20px; text-align: center; color: var(--text-muted);">
+            <div style="background: var(--surface); border: 1px dashed var(--gray-300); border-radius: var(--radius-md); padding: 60px 20px; text-align: center; color: var(--text-muted);">
                 <p style="font-size: 1.15rem; margin-bottom: 16px;">등록된 평가지 템플릿이 없습니다.</p>
                 <a href="/views/templates/upload.php" class="btn btn-primary">+ 지금 새 템플릿 등록하기</a>
             </div>
@@ -180,15 +180,15 @@ $templates = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             <!-- ROI 문항 통계 요약 -->
                             <div class="template-roi-summary">
                                 <?php if ($totalItems === 0): ?>
-                                    <span style="color:#dc3545; font-weight:bold;">⚠️ ROI 미설정 (영역 지정 필요)</span>
+                                    <span style="color:var(--danger); font-weight:bold;">⚠️ ROI 미설정 (영역 지정 필요)</span>
                                 <?php else: ?>
                                     <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                                         <strong>총 문항수: <?= $totalItems ?>문항</strong>
-                                        <strong style="color:#198754;">총 배점: <?= $totalScore ?>점</strong>
+                                        <strong style="color:var(--success);">총 배점: <?= $totalScore ?>점</strong>
                                     </div>
                                     <div>
                                         <span class="roi-stat-badge" style="background:var(--primary-light); color:var(--primary-strong);">객관식 <?= $objCount ?></span>
-                                        <span class="roi-stat-badge" style="background:#d1e7dd; color:#198754;">주관식 <?= $subjCount ?></span>
+                                        <span class="roi-stat-badge" style="background:var(--success-light); color:var(--success);">주관식 <?= $subjCount ?></span>
                                     </div>
                                 <?php endif; ?>
                             </div>

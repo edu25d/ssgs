@@ -112,7 +112,7 @@ $next_url = !empty($redirect_to) ? urldecode($redirect_to) : "/views/student/mai
         
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
         .modal-content { background: var(--surface); border: 1px solid var(--border); padding: 25px; border-radius: var(--radius-md); width: 90%; max-width: 350px; text-align: center; box-shadow: var(--card-hover-shadow); }
-        .modal-content h3 { margin-top: 0; color: var(--warning); }
+        .modal-content h3 { margin-top: 0; color: var(--danger); }
         .modal-content p { color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; font-size: 15px; }
         .btn-group { display: flex; gap: 10px; }
         .btn-change { flex: 1; padding: 10px; background-color: var(--primary); color: #ffffff; border: none; border-radius: var(--radius-btn); cursor: pointer; text-decoration: none; font-weight: bold; }

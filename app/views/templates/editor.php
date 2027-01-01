@@ -274,7 +274,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             align-items: center;
             gap: 6px;
         }
-        .page-tab-btn:hover { background: var(--bg-surface-elevated); color: #fff; border-color: var(--border-subtle); }
+        .page-tab-btn:hover { background: var(--bg-surface-elevated); color: var(--primary-strong); border-color: var(--border-subtle); }
         .page-tab-btn.active {
             background: var(--brand-primary);
             color: #fff;
@@ -336,14 +336,14 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             color: var(--text-main);
             border: 1px solid var(--border-subtle);
         }
-        .btn-mask-tool:hover { background: var(--bg-surface-hover); color: #fff; }
+        .btn-mask-tool:hover { background: var(--bg-surface-hover); color: var(--primary-strong); }
 
         .btn-manage-pages {
             background: var(--bg-surface);
             color: var(--text-main);
             border: 1px solid var(--border-subtle);
         }
-        .btn-manage-pages:hover { background: var(--bg-surface-elevated); color: #fff; }
+        .btn-manage-pages:hover { background: var(--bg-surface-elevated); color: var(--primary-strong); }
 
         .btn-reset-rois {
             background: rgba(239, 68, 68, 0.12);
@@ -746,7 +746,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             transition: all 0.15s;
             font-weight: 600;
         }
-        .type-btn:hover { background: var(--bg-surface-elevated); color: #fff; }
+        .type-btn:hover { background: var(--bg-surface-elevated); color: var(--primary-strong); }
         .type-btn.active.obj { background: var(--color-obj); color: #fff; }
         .type-btn.active.short { background: var(--color-short); color: #fff; }
         .type-btn.active.matching { background: var(--color-matching); color: #fff; }
