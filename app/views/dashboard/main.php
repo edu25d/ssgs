@@ -469,7 +469,7 @@ $baseUrl = getBaseUrl();
                                             <?php elseif ($pendingCount > 0): ?>
                                                 <span class="d1-st-wait">검수 대기 <span id="pending-count-<?= $aId ?>"><?= $pendingCount ?></span></span>
                                             <?php else: ?>
-                                                <span class="d1-st-muted">대기 <span id="pending-count-<?= $aId ?>">0</span></span>
+                                                <span class="d1-st-done">검수 완료</span>
                                             <?php endif; ?>
                                         </div>
                                         <div class="d1-p-track">
@@ -613,7 +613,7 @@ $baseUrl = getBaseUrl();
                                     <?php elseif ($pendingCount > 0): ?>
                                         <span class="d1-st-wait">검수 대기 <span class="pending-count-<?= $aId ?>"><?= $pendingCount ?></span></span>
                                     <?php else: ?>
-                                        <span class="d1-st-muted">대기 <span class="pending-count-<?= $aId ?>">0</span></span>
+                                        <span class="d1-st-done">검수 완료</span>
                                     <?php endif; ?>
                                 </div>
                                 <div class="m4-prog-row">

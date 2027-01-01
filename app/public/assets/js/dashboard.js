@@ -783,8 +783,8 @@ function transitionAssignCardState(assignId, targetTab) {
                         newBadge.className = 'd1-st-wait';
                         newBadge.innerHTML = `검수 대기 <span id="pending-count-${idKey}">${pending}</span>`;
                     } else {
-                        newBadge.className = 'd1-st-muted';
-                        newBadge.innerHTML = `대기 <span id="pending-count-${idKey}">0</span>`;
+                        newBadge.className = 'd1-st-done';
+                        newBadge.textContent = '검수 완료';
                     }
                 }
                 oldBadge.replaceWith(newBadge);
@@ -1082,12 +1082,17 @@ function pollAssignStatuses() {
                     
                     subEls.forEach(el => el.textContent = `${item.submitted_count}명`);
                     pendEls.forEach(el => {
-                        el.textContent = `${item.pending_review_count}명`;
+                        const parent = el.parentElement;
                         if (item.pending_review_count > 0) {
-                            el.style.color = '#dc3545';
-                            el.style.fontWeight = 'bold';
+                            el.textContent = `${item.pending_review_count}`;
+                            el.style.color = '';
+                            if (parent) parent.className = 'd1-st-wait';
+                        } else if (parent && (parent.classList.contains('d1-st-wait') || parent.classList.contains('d1-st-muted') || parent.classList.contains('d1-st-done'))) {
+                            parent.className = Number(item.submitted_count) > 0 ? 'd1-st-done' : 'd1-st-muted';
+                            parent.textContent = Number(item.submitted_count) > 0 ? '검수 완료' : '제출 전';
                         } else {
-                            el.style.color = '#16a34a';
+                            el.textContent = '0';
+                            el.style.color = 'var(--progress-done)';
                         }
                     });
 
