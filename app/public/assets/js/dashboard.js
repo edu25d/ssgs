@@ -1081,18 +1081,21 @@ function pollAssignStatuses() {
                     const pendEls = document.querySelectorAll(`#pending-count-${assignId}, .pending-count-${assignId}`);
                     
                     subEls.forEach(el => el.textContent = `${item.submitted_count}명`);
-                    pendEls.forEach(el => {
-                        const parent = el.parentElement;
+                    document.querySelectorAll(`[data-assign-id="${idKey}"]`).forEach(card => {
+                        if (card.dataset.tab === 'archived') return;
+                        const isDesktop = card.classList.contains('d1-card');
+                        const badge = card.querySelector('.d1-st-top > span, .m4-meta-row > span:not(.m4-meta-sub)');
+                        if (!badge) return;
                         if (item.pending_review_count > 0) {
-                            el.textContent = `${item.pending_review_count}`;
-                            el.style.color = '';
-                            if (parent) parent.className = 'd1-st-wait';
-                        } else if (parent && (parent.classList.contains('d1-st-wait') || parent.classList.contains('d1-st-muted') || parent.classList.contains('d1-st-done'))) {
-                            parent.className = Number(item.submitted_count) > 0 ? 'd1-st-done' : 'd1-st-muted';
-                            parent.textContent = Number(item.submitted_count) > 0 ? '검수 완료' : '제출 전';
+                            badge.className = 'd1-st-wait';
+                            const attr = isDesktop ? `id="pending-count-${idKey}"` : `class="pending-count-${idKey}"`;
+                            badge.innerHTML = `검수 대기 <span ${attr}>${item.pending_review_count}</span>`;
+                        } else if (Number(item.submitted_count) > 0) {
+                            badge.className = 'd1-st-done';
+                            badge.textContent = '검수 완료';
                         } else {
-                            el.textContent = '0';
-                            el.style.color = 'var(--progress-done)';
+                            badge.className = 'd1-st-muted';
+                            badge.textContent = '제출 전';
                         }
                     });
 
