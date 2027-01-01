@@ -829,13 +829,13 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             position: absolute;
             bottom: 4px;
             right: 6px;
-            font-size: 0.76rem;
+            font-size: 0.82rem;
             font-weight: 700;
-            padding: 2px 7px;
-            border-radius: 4px;
-            background: rgba(15, 23, 42, 0.82);
+            padding: 3px 9px;
+            border-radius: 6px;
+            background: rgba(15, 23, 42, 0.88);
             color: #ffffff;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.18);
             backdrop-filter: blur(3px);
             z-index: 4;
             pointer-events: none;
@@ -844,20 +844,21 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             gap: 4px;
         }
         .ai-recognition-overlay b {
-            color: #60a5fa;
-            font-size: 0.95em;
+            color: #ffffff;
+            font-size: 1.04em;
+            font-weight: 800;
         }
         .ai-recognition-overlay.is-correct {
-            background: rgba(4, 120, 87, 0.9);
+            background: rgba(4, 120, 87, 0.94);
         }
         .ai-recognition-overlay.is-incorrect {
-            background: rgba(185, 28, 28, 0.9);
+            background: rgba(185, 28, 28, 0.94);
         }
         .ai-recognition-overlay.is-review {
-            background: rgba(180, 83, 9, 0.94);
+            background: rgba(180, 83, 9, 0.96);
         }
         .ai-recognition-overlay.is-review b {
-            color: #fef08a;
+            color: #ffffff;
         }
 
         /* 크롭 확장 버튼 */
