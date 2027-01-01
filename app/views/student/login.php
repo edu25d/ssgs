@@ -100,23 +100,23 @@ $next_url = !empty($redirect_to) ? urldecode($redirect_to) : "/views/student/mai
     <title><?= e($class_name) ?> - 학생 로그인</title>
     <link rel="stylesheet" href="/public/assets/css/theme-c.css">
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f6f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .login-box { background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
-        .login-box h2 { text-align: center; margin-bottom: 20px; color: #333; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif; background-color: var(--bg); color: var(--text); font-size: 15px; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-box { background: var(--surface); border: 1px solid var(--border); padding: 30px; border-radius: var(--radius-md); box-shadow: var(--card-shadow); width: 100%; max-width: 400px; }
+        .login-box h2 { text-align: center; margin-bottom: 20px; color: var(--gray-900); }
         .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; margin-bottom: 5px; color: #666; font-size: 0.95em; }
-        .form-control { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 1em; }
-        .btn-submit { width: 100%; padding: 12px; background-color: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; }
-        .btn-submit:hover { background-color: #45a049; }
-        .error { color: #dc3545; text-align: center; margin-bottom: 15px; font-size: 14px; font-weight: bold; }
+        .form-group label { display: block; margin-bottom: 5px; color: var(--text-muted); font-size: 0.95em; font-weight: 600; }
+        .form-control { width: 100%; padding: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); box-sizing: border-box; font-size: 1em; color: var(--text); background: var(--surface); }
+        .btn-submit { width: 100%; padding: 12px; background-color: var(--primary); color: #ffffff; border: none; border-radius: var(--radius-btn); cursor: pointer; font-size: 16px; font-weight: bold; }
+        .btn-submit:hover { background-color: var(--primary-hover); }
+        .error { color: var(--danger); text-align: center; margin-bottom: 15px; font-size: 14px; font-weight: bold; }
         
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
-        .modal-content { background: white; padding: 25px; border-radius: 10px; width: 90%; max-width: 350px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
-        .modal-content h3 { margin-top: 0; color: #d9534f; }
-        .modal-content p { color: #555; line-height: 1.5; margin-bottom: 20px; font-size: 15px; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: var(--surface); border: 1px solid var(--border); padding: 25px; border-radius: var(--radius-md); width: 90%; max-width: 350px; text-align: center; box-shadow: var(--card-hover-shadow); }
+        .modal-content h3 { margin-top: 0; color: var(--warning); }
+        .modal-content p { color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; font-size: 15px; }
         .btn-group { display: flex; gap: 10px; }
-        .btn-change { flex: 1; padding: 10px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; font-weight: bold; }
-        .btn-later { flex: 1; padding: 10px; background-color: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; font-weight: bold; }
+        .btn-change { flex: 1; padding: 10px; background-color: var(--primary); color: #ffffff; border: none; border-radius: var(--radius-btn); cursor: pointer; text-decoration: none; font-weight: bold; }
+        .btn-later { flex: 1; padding: 10px; background-color: var(--gray-100); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius-btn); cursor: pointer; text-decoration: none; font-weight: bold; }
     </style>
 </head>
 <body>
