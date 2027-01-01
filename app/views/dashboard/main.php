@@ -171,9 +171,9 @@ $baseUrl = getBaseUrl();
         }
         .kiosk-shake-highlight {
             animation: kioskShake 0.4s ease-in-out;
-            border-color: #f59e0b !important;
-            background-color: #fffbeb !important;
-            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25) !important;
+            border-color: var(--warning) !important;
+            background-color: var(--warning-light) !important;
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.25) !important;
         }
     </style>
 </head>
@@ -346,7 +346,7 @@ $baseUrl = getBaseUrl();
                                 <input type="checkbox" id="selectAllClasses" onchange="toggleAllClasses(this)">
                                 <b>전체 선택</b>
                             </label>
-                            <hr style="border:0; border-top:1px solid #eee; margin:4px 0;">
+                            <hr style="border:0; border-top:1px solid var(--border); margin:4px 0;">
                             <?php foreach ($classes as $c): ?>
                                 <label class="dropdown-item">
                                     <input type="checkbox" name="class_ids[]" value="<?= (int)$c['id'] ?>" class="class-checkbox" onchange="updateSelectLabel()">
@@ -473,7 +473,7 @@ $baseUrl = getBaseUrl();
                                             <?php endif; ?>
                                         </div>
                                         <div class="d1-p-track">
-                                            <div class="d1-p-fill" id="progress-fill-<?= $aId ?>" style="width: <?= $percent ?>%;"></div>
+                                            <div class="d1-p-fill <?= ($isClosed || ($percent >= 100 && $pendingCount === 0)) ? 'is-complete' : '' ?>" id="progress-fill-<?= $aId ?>" style="width: <?= $percent ?>%;"></div>
                                         </div>
                                     </div>
 
@@ -617,7 +617,7 @@ $baseUrl = getBaseUrl();
                                     <?php endif; ?>
                                 </div>
                                 <div class="m4-prog-row">
-                                    <div class="d1-p-track" style="flex:1;"><div class="d1-p-fill" style="width: <?= $progressPct ?>%;"></div></div>
+                                    <div class="d1-p-track" style="flex:1;"><div class="d1-p-fill <?= ($isClosed || ($progressPct >= 100 && $pendingCount === 0)) ? 'is-complete' : '' ?>" style="width: <?= $progressPct ?>%;"></div></div>
                                     <span class="m4-prog-txt"><b class="submitted-count-<?= $aId ?>"><?= $submittedCount ?></b>/<?= $totalStudents ?>명<?= $isZero ? '' : " ({$progressPct}%)" ?></span>
                                 </div>
                             </div>
@@ -782,10 +782,10 @@ $baseUrl = getBaseUrl();
                 <div style="text-align:left; margin-bottom:15px;">
                     <label style="font-weight:bold; display:block; margin-bottom:5px;">학급명</label>
                     <input type="text" name="class_name" id="editClassName" required oninput="this.value = this.value.replace(/,/g, '');" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:4px; box-sizing:border-box;" placeholder="수정할 학급명 입력">
-                    <small style="color:#888;">※ 쉼표(,)는 입력할 수 없습니다.</small>
+                    <small style="color:var(--text-muted);">※ 쉼표(,)는 입력할 수 없습니다.</small>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
-                    <button type="button" onclick="deleteClass()" style="color:#dc3545; background:none; border:none; cursor:pointer; text-decoration:underline; font-weight:bold;">이 학급 삭제</button>
+                    <button type="button" onclick="deleteClass()" style="color:var(--danger); background:none; border:none; cursor:pointer; text-decoration:underline; font-weight:bold;">이 학급 삭제</button>
                     <div style="display:flex; gap:8px;">
                         <button type="button" class="btn btn-secondary" onclick="closeModal('editClassModal')">취소</button>
                         <button type="submit" class="btn btn-success">저장</button>
@@ -815,7 +815,7 @@ $baseUrl = getBaseUrl();
                     <button type="button" class="btn btn-sm btn-primary" onclick="saveKioskClassPassword()" style="padding: 7px 12px; font-size: 0.82rem; font-weight: 700; white-space: nowrap;">저장</button>
                     <button type="button" id="kioskPasswordCancelBtn" class="btn btn-sm btn-secondary" onclick="cancelKioskPasswordChange()" style="display: none; padding: 7px 10px; font-size: 0.82rem; white-space: nowrap;">취소</button>
                 </div>
-                <div id="kioskPasswordNotice" style="display: none; color: #dc2626; font-size: 0.78rem; font-weight: 700; margin-top: 6px;"></div>
+                <div id="kioskPasswordNotice" style="display: none; color: var(--danger); font-size: 0.78rem; font-weight: 700; margin-top: 6px;"></div>
             </div>
 
             <!-- 발급된 키오스크 ID 목록 -->
@@ -835,7 +835,7 @@ $baseUrl = getBaseUrl();
     <div class="modal" id="folderModal">
         <div class="modal-content">
             <h3 id="folderModalTitle">작업 폴더 선택 및 자료 이동</h3>
-            <p style="font-size: 0.9rem; color: #666; word-break: keep-all;">구글 드라이브 내의 폴더를 선택하면, 기존 자료들이 <b>새 폴더로 자동 이동</b>합니다.</p>
+            <p style="font-size: 0.9rem; color: var(--text-muted); word-break: keep-all;">구글 드라이브 내의 폴더를 선택하면, 기존 자료들이 <b>새 폴더로 자동 이동</b>합니다.</p>
             <form action="/api/google/change_folder.php" method="POST">
                 <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
                 <input type="hidden" name="new_folder_name" id="newFolderName" value="">
@@ -864,7 +864,7 @@ $baseUrl = getBaseUrl();
                 <div style="background:var(--gray-50); padding:15px; border-radius:10px; border:1px solid var(--border); font-size:0.9rem; line-height:1.8;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span style="color:var(--text-muted); font-weight:600;">연동 상태:</span>
-                        <span style="color:#16a34a; font-weight:700;">● 정상 연동됨</span>
+                        <span style="color:var(--success); font-weight:700;">● 정상 연동됨</span>
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
                         <span style="color:var(--text-muted); font-weight:600;">현재 작업 폴더:</span>
@@ -896,7 +896,7 @@ $baseUrl = getBaseUrl();
     <div class="modal" id="qrModal">
         <div class="modal-content">
             <h3 id="qrModalTitle">접속 QR 코드</h3>
-            <p style="font-size: 0.9rem; color: #666;">교실 TV에 띄우거나 출력하여 활용하세요.</p>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">교실 TV에 띄우거나 출력하여 활용하세요.</p>
             <div id="qrcode-container"></div>
             <div style="display:flex; justify-content:center; margin-top:15px;">
                 <button type="button" class="btn btn-secondary" onclick="closeModal('qrModal')">닫기</button>

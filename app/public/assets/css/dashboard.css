@@ -1,47 +1,49 @@
 /* public/assets/css/dashboard.css - 교사 대시보드 모던 & 반응형 디자인 시스템 */
 
 :root {
-    /* B안 토큰 층 (2026-12-30): 배치 무변경, 색·버튼 위계만 교체.
-       주황 원안 #e07b24는 흰 글자 대비 2.99:1로 미달이라 #b95a14(4.63:1)로 조정 */
-    --bg: #faf8f4;
+    /* C안 토큰 층 (2027-01-01): 원래 파랑 중심, 채도 +6p, 배지 채도 +5p, 배경 밝기 97%, 모서리 10px, 글자 15px
+       진행 바 2단계(진행 중 #60a5fa → 완료 #2563eb), 검수 대기 앰버(#d97706) */
+    --bg: #f4f7fb;
     --surface: #ffffff;
-    --text: #33302a;
-    --text-muted: #7a6e5a;
-    --border: #f0e2c8;
-    --border-strong: #e8d9bd;
-    --primary-strong: #8f470d;
-    --danger-border: #e8b4ac;
-    --radius-btn: 999px;
-    --primary: #b95a14;
-    --primary-hover: #a04e10;
-    --primary-light: #fdeeda;
-    --primary-light-hover: #f7e0bd;
-    --primary-border: #e3b978;
-    --primary-dark: #7a3c0a;
-    --success: #27682b;
-    --success-hover: #1f5622;
-    --success-light: #e4f2e2;
-    --warning: #8f470d;
-    --warning-hover: #7a3c0a;
-    --warning-light: #fdeeda;
-    --danger: #c0392b;
-    --danger-hover: #a93226;
-    --danger-light: #fbeae7;
+    --text: #1e293b;
+    --text-muted: #5b6b82;
+    --border: #dce5f2;
+    --border-strong: #c7d5e8;
+    --primary-strong: #123eb8;
+    --danger-border: #fecaca;
+    --radius-btn: 10px;
+    --primary: #1c60f2;
+    --primary-hover: #164adf;
+    --primary-light: #e6f0ff;
+    --primary-light-hover: #d5e5ff;
+    --primary-border: #b3ceff;
+    --primary-dark: #103299;
+    --progress-active: #60a5fa;
+    --progress-done: #2563eb;
+    --success: #15803d;
+    --success-hover: #166534;
+    --success-light: #e7f6ec;
+    --warning: #d97706;
+    --warning-hover: #b45309;
+    --warning-light: #fef3c7;
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+    --danger-light: #fef2f2;
     --purple: #8b5cf6;
     --purple-hover: #7c3aed;
     --purple-light: #f5f3ff;
-    --gray-50: #faf8f4;
-    --gray-100: #f7efe0;
-    --gray-200: #f0e2c8;
-    --gray-300: #e8d9bd;
-    --gray-600: #7a6e5a;
-    --gray-800: #33302a;
-    --gray-900: #26231e;
-    --card-shadow: 0 3px 10px rgba(180, 130, 60, 0.08);
-    --card-hover-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.08);
-    --radius-sm: 8px;
-    --radius-md: 14px;
-    --radius-lg: 16px;
+    --gray-50: #f4f7fb;
+    --gray-100: #ebf1fa;
+    --gray-200: #dce5f2;
+    --gray-300: #c7d5e8;
+    --gray-600: #5b6b82;
+    --gray-800: #1e293b;
+    --gray-900: #0f172a;
+    --card-shadow: 0 3px 10px rgba(28, 96, 242, 0.06);
+    --card-hover-shadow: 0 10px 25px -3px rgba(15, 23, 42, 0.08);
+    --radius-sm: 10px;
+    --radius-md: 10px;
+    --radius-lg: 10px;
 }
 
 * { box-sizing: border-box; }
@@ -54,6 +56,7 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
     background-color: var(--bg);
     color: var(--text);
+    font-size: 15px;
     margin: 0;
     padding: 0;
     line-height: 1.5;
@@ -113,7 +116,7 @@ body {
     background: var(--gray-100);
 }
 .header-drive-btn.not-connected {
-    color: #d97706;
+    color: var(--warning);
 }
 .header-sep {
     color: var(--border-strong);
@@ -129,8 +132,8 @@ body {
     transition: all 0.2s ease;
 }
 .header-logout-btn:hover {
-    color: #b91c1c;
-    background: #fef2f2;
+    color: var(--danger-hover);
+    background: var(--danger-light);
 }
 .desktop-only {
     display: inline-flex;
@@ -1941,7 +1944,7 @@ table.dashboard-table th {
     position: relative;
 }
 .d1-card.is-archived {
-    background: #fcfaf6;
+    background: var(--gray-50);
 }
 .d1-gutter {
     background: var(--gray-100);
@@ -1987,7 +1990,7 @@ table.dashboard-table th {
 .d1-title {
     font-size: 0.96rem;
     font-weight: 800;
-    color: #3d2e1e;
+    color: var(--gray-900);
 }
 .ans-pub-badge {
     display: inline-flex;
@@ -2010,7 +2013,7 @@ table.dashboard-table th {
 .d1-avg-badge {
     font-size: 0.76rem;
     font-weight: 700;
-    color: #4a3520;
+    color: var(--text);
     background: var(--gray-50);
     border: 1px solid var(--border);
     padding: 3px 10px;
@@ -2077,7 +2080,7 @@ table.dashboard-table th {
     background: var(--gray-50);
 }
 .d1-menu-item.is-danger {
-    color: #c0392b;
+    color: var(--danger);
 }
 .d1-menu-check input {
     accent-color: var(--primary);
@@ -2109,11 +2112,11 @@ table.dashboard-table th {
     font-size: 0.76rem;
 }
 .d1-st-wait {
-    color: #b91c1c;
+    color: var(--warning);
     font-weight: 800;
 }
 .d1-st-done {
-    color: #047857;
+    color: var(--progress-done);
     font-weight: 800;
 }
 .d1-st-muted {
@@ -2128,8 +2131,11 @@ table.dashboard-table th {
 }
 .d1-p-fill {
     height: 100%;
-    background: #10b981;
+    background: var(--progress-active);
     transition: width 0.25s ease;
+}
+.d1-p-fill.is-complete {
+    background: var(--progress-done);
 }
 .d1-stage-grp {
     display: flex;
@@ -2150,7 +2156,7 @@ table.dashboard-table th {
     color: var(--text-muted);
 }
 .d1-arrow {
-    color: #c9b496;
+    color: var(--border-strong);
     font-weight: 800;
 }
 .d1-capsule {
@@ -2262,7 +2268,7 @@ table.dashboard-table th {
     position: relative;
 }
 .m4-card.is-archived {
-    background: #fcfaf6;
+    background: var(--gray-50);
 }
 .m4-head {
     display: flex;
@@ -2290,7 +2296,7 @@ table.dashboard-table th {
 .m4-title {
     font-size: 0.94rem;
     font-weight: 800;
-    color: #3d2e1e;
+    color: var(--gray-900);
 }
 .m4-meta {
     display: flex;
