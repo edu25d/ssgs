@@ -962,13 +962,13 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .matching-diagram-thumb-wrap {
             margin-top: 6px;
             border-radius: 6px;
-            border: 1px solid rgba(20, 184, 166, 0.3);
+            border: 1px solid #99f6e4;
             overflow: hidden;
-            background: #091316;
+            background: #ffffff;
         }
         .thumb-header {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 4px 8px; background: rgba(15, 23, 42, 0.8);
+            padding: 4px 8px; background: #ccfbf1;
             font-size: 11px; font-weight: 700; color: #0f766e;
         }
         .thumb-badge {
@@ -977,13 +977,13 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         }
         .matching-diagram-canvas {
             display: block; width: 100%; height: auto; max-height: 140px;
-            background: #000;
+            background: #ffffff;
         }
 
         .partial-score-box {
             margin-top: 6px;
-            background: #0d171d;
-            border: 1px solid #134e4a;
+            background: #ffffff;
+            border: 1px solid #99f6e4;
             border-radius: 5px;
             padding: 6px 8px;
         }
@@ -995,13 +995,13 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         .sub-score-item {
             display: flex; align-items: center; justify-content: space-between;
             gap: 4px; font-size: 11px; color: var(--text-main);
-            background: #14222a; padding: 3px 6px; border-radius: 4px;
-            border: 1px solid #203a37;
+            background: #f0fdfa; padding: 3px 6px; border-radius: 4px;
+            border: 1px solid #99f6e4;
         }
         .sub-score-input {
             width: 36px; padding: 2px; text-align: center;
-            background: #091216; border: 1px solid #335552;
-            border-radius: 3px; color: #fff; font-size: 11px; font-weight: 700;
+            background: #ffffff; border: 1px solid #5eead4;
+            border-radius: 3px; color: var(--text-main); font-size: 11px; font-weight: 700;
         }
         .sub-score-total-bar {
             margin-top: 5px; font-size: 10.5px; font-weight: 700; color: #14b8a6;
@@ -1179,8 +1179,8 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             color: #ffffff !important;
         }
 
-        /* === 안 1: C안 표준 라이트 (대시보드·검수 통일형) === */
-        body.c-var-1 {
+        /* 확정안: 나머지 영역(var1: 헤더 #fff, 캔버스 #e5ecf6, 저장 #1c60f2) + 우측 패널(var2: #f4f7fb 배경 + 순백 카드) */
+        body {
             --bg-base: #e5ecf6;
             --bg-surface: #ffffff;
             --bg-surface-elevated: #ebf1fa;
@@ -1190,104 +1190,31 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             --brand-primary: #1c60f2;
             --brand-primary-hover: #164adf;
         }
-        body.c-var-1 .sidebar { background: #ffffff; border-left: 1px solid #c7d5e8; }
-        body.c-var-1 .btn-save-header,
-        body.c-var-1 .btn-save-all {
+        .sidebar { background: #f4f7fb; border-left: 1px solid #c7d5e8; }
+        .roi-item { background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
+        .btn-save-header,
+        .btn-save-all {
             background: #1c60f2 !important;
             border-color: #1c60f2 !important;
             box-shadow: 0 2px 6px rgba(28, 96, 242, 0.25) !important;
         }
-        body.c-var-1 .btn-import-answer {
+        .btn-import-answer {
             background: #ffffff;
             color: #123eb8;
             border-color: #b3ceff;
         }
-        body.c-var-1 .btn-import-answer:hover { background: #e6f0ff; }
-        body.c-var-1 .btn-ai-reextract {
+        .btn-import-answer:hover { background: #e6f0ff; }
+        .btn-ai-reextract {
             background: #eef2ff;
             color: #4338ca;
             border-color: #c7d2fe;
             box-shadow: none;
         }
-
-        /* === 안 2: 소프트 슬레이트 워크스페이스 (눈 피로 최소화 + 완료 초록 저장) === */
-        body.c-var-2 {
-            --bg-base: #dce4f0;
-            --bg-surface: #ffffff;
-            --bg-surface-elevated: #f4f7fb;
-            --bg-surface-hover: #e6eef9;
-            --bg-input: #ffffff;
-            --border-subtle: #c7d5e8;
-            --brand-primary: #1c60f2;
-            --brand-primary-hover: #164adf;
-        }
-        body.c-var-2 .sidebar { background: #f4f7fb; border-left: 1px solid #c7d5e8; }
-        body.c-var-2 .roi-item { background: #ffffff; box-shadow: 0 1px 3px rgba(15,23,42,0.05); }
-        body.c-var-2 .btn-save-header {
-            background: #15803d !important;
-            border-color: #15803d !important;
-        }
-        body.c-var-2 .btn-import-answer {
-            background: #e6f0ff;
-            color: #123eb8;
-            border-color: #b3ceff;
-        }
-        body.c-var-2 .btn-ai-reextract {
-            background: #1c60f2;
-            color: #ffffff;
-            border-color: #1c60f2;
-            box-shadow: none;
-        }
-
-        /* === 안 3: 딥 네이비 헤더 + 라이트 본문 (도구 집중형) === */
-        body.c-var-3 {
-            --bg-base: #e5ecf6;
-            --bg-surface: #ffffff;
-            --bg-surface-elevated: #ebf1fa;
-            --bg-surface-hover: #dce5f2;
-            --bg-input: #ffffff;
-            --border-subtle: #c7d5e8;
-            --brand-primary: #1c60f2;
-            --brand-primary-hover: #164adf;
-        }
-        body.c-var-3 .app-header {
-            background: #172554;
-            border-bottom-color: #1e3a8a;
-        }
-        body.c-var-3 .app-header .header-title-wrap,
-        body.c-var-3 .app-header .template-title-text { color: #ffffff; }
-        body.c-var-3 .app-header .btn-back-dashboard {
-            background: rgba(255,255,255,0.12);
-            color: #e2e8f0;
-            border-color: rgba(255,255,255,0.2);
-        }
-        body.c-var-3 .app-header .page-tab-btn {
-            background: rgba(255,255,255,0.08);
-            color: #e2e8f0;
-            border-color: rgba(255,255,255,0.16);
-        }
-        body.c-var-3 .app-header .page-tab-btn.active {
-            background: #1c60f2;
-            color: #ffffff;
-            border-color: #60a5fa;
-        }
-        body.c-var-3 .app-header .btn-mask-tool,
-        body.c-var-3 .app-header .btn-manage-pages {
-            background: rgba(255,255,255,0.1);
-            color: #f1f5f9;
-            border-color: rgba(255,255,255,0.2);
-        }
-        body.c-var-3 .sidebar { background: #f4f7fb; border-left: 1px solid #c7d5e8; }
-        body.c-var-3 .roi-item { background: #ffffff; }
-        body.c-var-3 .roi-item.selected-focus {
-            background: #e6f0ff !important;
-            border-color: #1c60f2 !important;
-        }
 </style>
 
 </head>
 
-<body class="mobile-view-canvas c-var-<?= in_array($_GET['c_var'] ?? '1', ['1', '2', '3'], true) ? ($_GET['c_var'] ?? '1') : '1' ?>">
+<body class="mobile-view-canvas">
 
     <!-- 최상단 스마트 헤더 -->
     <header class="app-header">
