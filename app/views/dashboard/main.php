@@ -75,12 +75,54 @@ $assignments = $assignStmt->fetchAll(PDO::FETCH_ASSOC);
 
 $activeAssignCount = 0;
 $archivedAssignCount = 0;
+$totalPendingReview = 0;
 foreach ($assignments as $a) {
     if ($a['status'] === 'completed') {
         $archivedAssignCount++;
     } else {
         $activeAssignCount++;
+        $totalPendingReview += (int)($a['pending_review_count'] ?? 0);
     }
+}
+
+$currentTab = in_array($_GET['tab'] ?? 'dashboard', ['dashboard', 'classes', 'settings'], true)
+    ? ($_GET['tab'] ?? 'dashboard')
+    : 'dashboard';
+$preselectTplId = isset($_GET['assign_tpl']) ? (int)$_GET['assign_tpl'] : 0;
+
+// 템플릿별 문항수·배점 요약 계산 (list.php와 동일 기준)
+$templateSummaries = [];
+foreach ($templates as $t) {
+    $roiItems = json_decode($t['roi_data'] ?? '[]', true);
+    $qCnt = is_array($roiItems) ? count($roiItems) : 0;
+    $tScore = 0;
+    if (is_array($roiItems)) {
+        foreach ($roiItems as $r) {
+            $tScore += (float)($r['score'] ?? 0);
+        }
+    }
+    $templateSummaries[(int)$t['id']] = [
+        'count' => $qCnt,
+        'score' => (int)round($tScore),
+    ];
+}
+
+// 학급을 학년별 그룹으로 분류 (B안 알약 박스용)
+$classesByGrade = [];
+foreach ($classes as $c) {
+    $cName = trim((string)($c['class_name'] ?? ''));
+    if (preg_match('/^(\d+)\s*학년\s*(.+)$/u', $cName, $gm)) {
+        $gLabel = $gm[1] . '학년';
+        $shortName = trim($gm[2]);
+    } elseif (preg_match('/^(\d+)-(\d+)$/u', $cName, $gm)) {
+        $gLabel = $gm[1] . '학년';
+        $shortName = $gm[2] . '반';
+    } else {
+        $gLabel = '기타';
+        $shortName = $cName;
+    }
+    $c['short_label'] = $shortName;
+    $classesByGrade[$gLabel][] = $c;
 }
 
 // [신규] 활성(진행 중) 평가 중 가장 최근 1건 추출 (모바일 퀵 스캔 히어로 배너용)
@@ -180,9 +222,17 @@ $baseUrl = getBaseUrl();
 <body>
     <div id="toast">알림</div>
 
+    <div class="ssg-app-shell">
+        <?php
+            $activeNav = $currentTab;
+            $sideActiveCount = $activeAssignCount;
+            $sideWaitCount = $totalPendingReview;
+            include APP_ROOT . '/includes/components/sidebar.php';
+        ?>
+        <main class="ssg-main">
     <div class="dashboard-container">
         <?php if (isDemoUser()): ?>
-        <div style="background:var(--primary-light); border:1px solid var(--primary-border); color:var(--primary-strong); padding:12px 16px; border-radius:12px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:0.9rem;">
+        <div style="background:var(--primary-light); border:1px solid var(--primary-border); color:var(--primary-strong); padding:12px 16px; border-radius:10px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:0.9rem;">
             <div>
                 <strong>체험용 데모 모드 (일부 제한)</strong> — 샘플 학급과 채점 검수 화면, 템플릿 등록을 체험하실 수 있습니다. (삭제·학급 변경·AI 채점 실행은 제한됩니다)
             </div>
@@ -193,49 +243,36 @@ $baseUrl = getBaseUrl();
         </div>
         <?php endif; ?>
 
-        <!-- 상단 헤더 바 (슬림 & 미니멀) -->
-        <header class="header-bar">
-            <h1 class="header-title">
-                <?= e($user['name'] ?? '선생님') ?> 선생님의 대시보드
-            </h1>
-            <div class="header-actions">
-                <?php if (($_SESSION['user_role'] ?? '') === 'internal'): ?>
-                    <a href="/views/auth/beta_admin.php" class="header-drive-btn" title="베타 테스터 신청 관리">
-                        베타 관리
-                    </a>
-                    <span class="header-sep">·</span>
-                <?php endif; ?>
-                <?php if (!isDemoUser()): ?>
-                    <?php if ($isGoogleConnected): ?>
-                        <button type="button" class="header-drive-btn" onclick="openModal('driveSettingsModal')" title="구글 드라이브 작업 폴더 설정">
-                            드라이브 설정
-                        </button>
-                    <?php else: ?>
-                        <a href="<?= $googleAuthUrl ?>" class="header-drive-btn not-connected" title="구글 계정 연동하기">
-                            드라이브 연동
-                        </a>
-                    <?php endif; ?>
-                    <span class="header-sep">·</span>
-                <?php endif; ?>
-                <form method="POST" action="/api/auth/logout.php" style="display:inline; margin:0;">
-                    <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
-                    <button type="submit" class="header-logout-btn" style="background:none; border:none; cursor:pointer; font-family:inherit;"><?= isDemoUser() ? '체험 종료' : '로그아웃' ?></button>
-                </form>
-            </div>
-        </header>
-
-        <!-- [신규] 모바일 세그먼트 탭 컨트롤러 (2단 집중 탭) -->
-        <div class="mobile-segment-tabs">
-            <button type="button" class="segment-tab-btn active" onclick="switchMobileTab('assignments', this)">평가 & 시험지 촬영</button>
-            <button type="button" class="segment-tab-btn" onclick="switchMobileTab('classes', this)">학급 & 학생 관리</button>
-        </div>
-
-        <!-- 1. 평가 학급 관리 카드 그리드 (상단 배치) -->
-        <section id="tabSectionClasses" class="dashboard-card tab-section">
+        <?php if ($currentTab === 'classes'): ?>
+        <!-- [학급 관리 탭] 최상단 대형 내 공부방 접속 QR 배너 + 학급 카드 그리드 -->
+        <section id="tabSectionClasses" class="dashboard-card" style="display:block;">
             <div class="section-header">
-                <h2 class="section-title">평가 학급 관리</h2>
+                <h2 class="section-title">학급 관리 &amp; 내 공부방 QR</h2>
                 <button type="button" class="btn btn-sm btn-primary" onclick="openAddModal()">+ 새 학급 추가</button>
             </div>
+
+            <?php if (!empty($classes)): ?>
+            <div class="classes-qr-hero">
+                <div class="classes-qr-hero-left">
+                    <div class="classes-qr-preview-box" id="classesHeroQrBox"></div>
+                    <div>
+                        <div style="font-size:1.05rem; font-weight:800; color:var(--gray-900); margin-bottom:4px;">내 공부방 접속 QR</div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <select id="classesHeroQrSelect" onchange="updateClassesHeroQr()" style="padding:6px 10px; border:1px solid var(--primary-border); border-radius:8px; background:#fff; font-weight:700; font-size:0.88rem; color:var(--gray-900);">
+                                <?php foreach ($classes as $c):
+                                    $cId = (int)$c['id'];
+                                    $cUrl = "{$baseUrl}/views/student/login.php?class_id={$cId}";
+                                ?>
+                                    <option value="<?= e($cUrl) ?>" data-class-id="<?= $cId ?>" data-class-name="<?= e($c['class_name']) ?>"><?= e($c['class_name']) ?> (<?= (int)($c['student_count'] ?? 0) ?>명)</option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyClassesHeroUrl()">학생 접속 링크 복사</button>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="openClassesHeroQrModal()">교실 TV 크게 띄우기</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
 
             <?php if (empty($classes)): ?>
                 <div id="emptyClassNotice" style="background: var(--gray-50); padding: 30px; border-radius: 8px; text-align: center; border: 1px dashed var(--border-strong);">
@@ -310,80 +347,256 @@ $baseUrl = getBaseUrl();
                 </div>
             <?php endif; ?>
         </section>
+        <?php endif; ?>
 
-        <!-- 2. 평가 배정 및 진행 현황 (하단 배치) -->
-        <section id="tabSectionAssignments" class="dashboard-card tab-section active">
+        <?php if ($currentTab === 'settings'): ?>
+        <!-- [설정 탭] 구글 드라이브, 계정, 관리자 메뉴 -->
+        <section class="dashboard-card settings-card">
             <div class="section-header">
-                <h2 class="section-title">평가 진행 현황 & 배정 관리</h2>
-                <div style="display:flex; gap:8px;" class="desktop-only">
-                    <a href="/views/templates/list.php" class="btn btn-sm btn-outline-primary" style="text-decoration:none;">템플릿 보관함</a>
-                    <a href="/views/templates/upload.php" class="btn btn-sm btn-primary" style="text-decoration:none;">+ 새 템플릿 등록</a>
-                </div>
+                <h2 class="section-title">설정</h2>
             </div>
+            <div class="settings-stack">
+                <?php if (!isDemoUser()): ?>
+                <div class="settings-row-box">
+                    <div>
+                        <div style="font-weight:800; font-size:1rem; color:var(--gray-900); margin-bottom:6px;">구글 드라이브 &amp; 작업 폴더</div>
+                        <?php if ($isGoogleConnected): ?>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.86rem; color:var(--text-muted);">
+                                <span class="settings-status-pill">연동됨</span>
+                                <a href="<?= e($driveUrl) ?>" target="_blank" class="settings-folder-chip" title="구글 드라이브에서 열기"><?= e($fullPath) ?> ↗</a>
+                            </div>
+                        <?php else: ?>
+                            <div style="font-size:0.88rem; color:var(--warning); font-weight:700;">구글 계정이 연동되지 않았습니다.</div>
+                        <?php endif; ?>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <?php if ($isGoogleConnected): ?>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="openFolderModal()">작업 폴더 변경</button>
+                            <div class="settings-more-wrap" id="settingsDriveMoreWrap">
+                                <button type="button" class="settings-more-btn" onclick="toggleSettingsMore(event)" title="더보기">⋯</button>
+                                <div class="settings-more-menu" id="settingsDriveMoreMenu">
+                                    <form method="POST" action="/api/google/disconnect.php" style="margin:0;" onsubmit="return confirm('구글 드라이브 연결을 해제하시겠습니까?');">
+                                        <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
+                                        <button type="submit" class="settings-more-del">연동 해제</button>
+                                    </form>
+                                </div>
+                            </div>
+                        <?php else: ?>
+                            <a href="<?= $googleAuthUrl ?>" class="btn btn-sm btn-primary">구글 계정 연동하기</a>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
 
-            <!-- 새 평가 배정 폼 (콤팩트 인라인 바: 약 550px) -->
-            <form action="/api/templates/assign.php" method="POST" class="assign-form-compact-bar" onsubmit="return handleAssignSubmit(event)">
-                <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
-                <div class="assign-inline-row">
-                    <span class="assign-inline-label">새 평가 배정:</span>
-                    
-                    <div class="assign-inline-select-box">
-                        <select name="template_id" id="assignTemplateSelect" required class="assign-select" onchange="onTemplateSelectChange(this.value)">
-                            <option value="">평가지 템플릿 선택</option>
-                            <?php foreach ($templates as $t): ?>
-                                <option value="<?= (int)$t['id'] ?>"><?= e($t['title']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                <div class="settings-row-box">
+                    <div>
+                        <div style="font-weight:800; font-size:1rem; color:var(--gray-900); margin-bottom:4px;">계정</div>
+                        <div style="font-size:0.88rem; color:var(--text-muted);">
+                            <?= e($user['name'] ?? '선생님') ?> (<?= e($user['email'] ?? $teacherUsername) ?>)
+                        </div>
+                    </div>
+                    <form method="POST" action="/api/auth/logout.php" style="display:inline; margin:0;">
+                        <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
+                        <button type="submit" class="btn btn-sm btn-secondary"><?= isDemoUser() ? '체험 종료' : '로그아웃' ?></button>
+                    </form>
+                </div>
+
+                <?php if (($_SESSION['user_role'] ?? '') === 'internal'): ?>
+                <div class="settings-row-box">
+                    <div>
+                        <div style="font-weight:800; font-size:1rem; color:var(--gray-900); margin-bottom:4px;">
+                            관리자 메뉴 <span style="font-size:0.74rem; padding:2px 7px; border-radius:999px; background:var(--primary-light); color:var(--primary-strong); margin-left:6px;">internal 전용</span>
+                        </div>
+                        <div style="font-size:0.88rem; color:var(--text-muted);">베타 테스터 신청 목록 확인 및 승인 관리</div>
+                    </div>
+                    <a href="/views/auth/beta_admin.php" class="btn btn-sm btn-outline-primary">베타 신청 관리</a>
+                </div>
+                <?php endif; ?>
+            </div>
+        </section>
+        <?php endif; ?>
+
+        <?php if ($currentTab === 'dashboard'): ?>
+        <!-- [대시보드 탭] 1. 새 평가 시작 (안 2: 헤더 통합 · 슬림 카드 + 초기 빈 상태 분기) -->
+        <section class="dashboard-card assign-slim-card">
+            <?php
+            $hasTemplates = !empty($templates);
+            $hasClasses = !empty($classes);
+            $totalTplCount = count($templates);
+            $visibleTemplates = array_slice($templates, 0, 3);
+            if ($preselectTplId > 0 && $totalTplCount > 3) {
+                $preFoundInVisible = false;
+                foreach ($visibleTemplates as $vt) {
+                    if ((int)$vt['id'] === $preselectTplId) { $preFoundInVisible = true; break; }
+                }
+                if (!$preFoundInVisible) {
+                    foreach ($templates as $ft) {
+                        if ((int)$ft['id'] === $preselectTplId) {
+                            $visibleTemplates = array_merge([$ft], array_slice($visibleTemplates, 0, 2));
+                            break;
+                        }
+                    }
+                }
+            }
+            ?>
+            <?php if (!$hasTemplates && !$hasClasses): ?>
+                <div class="section-header assign-head-inline" style="justify-content:space-between;">
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <h2 class="section-title">새 평가 시작</h2>
+                        <span class="assign-flow-pill">처음 오셨나요? 2단계만 준비하면 바로 채점을 시작할 수 있어요</span>
+                    </div>
+                </div>
+                <div class="onboard-grid">
+                    <div class="onboard-step">
+                        <div class="onboard-step-left">
+                            <span class="onboard-step-num">1</span>
+                            <div>
+                                <div class="onboard-step-title">학급 만들기</div>
+                                <div class="onboard-step-desc">시험을 볼 반과 학생 명단을 등록하세요.</div>
+                            </div>
+                        </div>
+                        <a href="?tab=classes" class="btn-onboard-ghost">학급 관리로 →</a>
+                    </div>
+                    <div class="onboard-step">
+                        <div class="onboard-step-left">
+                            <span class="onboard-step-num">2</span>
+                            <div>
+                                <div class="onboard-step-title">첫 평가지 템플릿 등록</div>
+                                <div class="onboard-step-desc">시험지 PDF나 이미지를 올리면 AI가 문항을 잡아줍니다.</div>
+                            </div>
+                        </div>
+                        <a href="/views/templates/upload.php" class="btn-onboard-primary">+ 새 템플릿 등록</a>
+                    </div>
+                </div>
+            <?php else: ?>
+                <form action="/api/templates/assign.php" method="POST" id="assignStartForm" onsubmit="return handleAssignSubmit(event)">
+                    <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
+                    <input type="hidden" name="template_id" id="assignTemplateSelect" value="<?= $preselectTplId > 0 ? $preselectTplId : '' ?>">
+                    <div id="hiddenClassCheckboxes" style="display:none;">
+                        <?php foreach ($classes as $c): ?>
+                            <input type="checkbox" name="class_ids[]" value="<?= (int)$c['id'] ?>" class="class-checkbox" id="chk-class-<?= (int)$c['id'] ?>">
+                        <?php endforeach; ?>
                     </div>
 
-                    <div class="assign-inline-multi-box multi-select-container">
-                        <button type="button" class="multi-select-btn" onclick="toggleClassDropdown()">
-                            <span id="selectLabel">대상 학급 선택</span>
-                            <small>▼</small>
-                        </button>
-                        <div class="multi-select-dropdown" id="classDropdown">
-                            <label class="dropdown-item">
-                                <input type="checkbox" id="selectAllClasses" onchange="toggleAllClasses(this)">
-                                <b>전체 선택</b>
-                            </label>
-                            <hr style="border:0; border-top:1px solid var(--border); margin:4px 0;">
-                            <?php foreach ($classes as $c): ?>
-                                <label class="dropdown-item">
-                                    <input type="checkbox" name="class_ids[]" value="<?= (int)$c['id'] ?>" class="class-checkbox" onchange="updateSelectLabel()">
-                                    <?= e($c['class_name']) ?>
-                                </label>
-                            <?php endforeach; ?>
+                    <div class="section-header assign-head-inline" style="justify-content:space-between;">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <h2 class="section-title">새 평가 시작</h2>
+                            <span class="assign-flow-pill">① 템플릿 → ② 반 → 시작</span>
+                            <?php if ($totalTplCount > 3): ?>
+                                <a href="/views/templates/list.php" class="assign-all-tpl-link">전체 <?= $totalTplCount ?>개 보기 →</a>
+                            <?php endif; ?>
+                        </div>
+                        <div class="assign-head-actions">
+                            <span class="assign-inline-summary" id="assignSummaryText">
+                                <?= !$hasClasses ? '학급을 먼저 등록하세요.' : (!$hasTemplates ? '템플릿을 먼저 등록하세요.' : '템플릿과 반을 선택하세요.') ?>
+                            </span>
+                            <button type="submit" class="btn-assign-start" id="btnAssignStart" disabled>평가 시작</button>
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-assign-inline">평가 시작</button>
-                </div>
+                    <div class="assign-tpl-grid" id="assignTplGrid">
+                        <?php if (!$hasTemplates): ?>
+                            <div class="assign-tpl-guided">
+                                <div>
+                                    <div class="assign-tpl-guided-title">등록된 평가지 템플릿이 없습니다</div>
+                                    <div class="assign-tpl-guided-desc">시험지 PDF나 이미지를 올리면 AI가 문항과 답란을 자동으로 잡아줍니다.</div>
+                                </div>
+                                <a href="/views/templates/upload.php" class="btn-onboard-primary">+ 새 템플릿 추가</a>
+                            </div>
+                        <?php else: ?>
+                            <?php foreach ($visibleTemplates as $t):
+                                $tId = (int)$t['id'];
+                                $sum = $templateSummaries[$tId] ?? ['count' => 0, 'score' => 0];
+                                $isPre = ($preselectTplId > 0 && $preselectTplId === $tId);
+                                $thumbPath = trim((string)($t['image_path'] ?? ''));
+                                if ($thumbPath === '' && !empty($t['pages_data'])) {
+                                    $pData = json_decode($t['pages_data'], true);
+                                    if (is_array($pData) && !empty($pData[0]['image_path'])) {
+                                        $thumbPath = (string)$pData[0]['image_path'];
+                                    }
+                                }
+                            ?>
+                                <div class="assign-tpl-card <?= $isPre ? 'selected' : '' ?>" role="button" tabindex="0" data-tpl-id="<?= $tId ?>" data-tpl-title="<?= e($t['title']) ?>" onclick="selectAssignTemplate(<?= $tId ?>, this)">
+                                    <span class="assign-tpl-check">✓ 선택됨</span>
+                                    <div class="assign-tpl-acts">
+                                        <a href="/views/templates/editor.php?id=<?= $tId ?>&from=dashboard" target="_blank" class="assign-tpl-act-btn" title="ROI/정답 수정" onclick="event.stopPropagation()">✎</a>
+                                        <a href="/views/templates/list.php" class="assign-tpl-act-btn" title="보관함에서 관리" onclick="event.stopPropagation()">▤</a>
+                                    </div>
+                                    <div class="assign-tpl-thumb <?= $thumbPath !== '' ? 'has-img' : '' ?>" aria-hidden="true">
+                                        <?php if ($thumbPath !== ''): ?>
+                                            <img src="<?= e($thumbPath) ?>" alt="<?= e($t['title']) ?>" loading="lazy">
+                                        <?php else: ?>
+                                            <div class="thumb-top-bar"><span></span><i></i></div>
+                                            <div class="thumb-cols">
+                                                <div><span></span><span></span><span></span></div>
+                                                <div><span></span><span></span><span></span></div>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="assign-tpl-body">
+                                        <div class="assign-tpl-foot">
+                                            <div class="assign-tpl-title"><?= e($t['title']) ?></div>
+                                            <div class="assign-tpl-meta"><?= $sum['count'] ?>문항 · <?= $sum['score'] ?>점</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                            <a href="/views/templates/upload.php" class="assign-tpl-add">+ 새 템플릿 추가</a>
+                        <?php endif; ?>
+                    </div>
 
-                <!-- 평가지 선택 시 나타나는 ROI/정답 점검 링크 -->
-                <div id="selectedTemplateEditWrapper" style="display:none; text-align:left; margin-top:4px; padding-left:90px;">
-                    <a id="btnEditSelectedTemplate" href="#" target="_blank" style="font-size:0.8rem; color:var(--primary); text-decoration:none; font-weight:700;" title="선택한 평가지의 ROI 및 정답을 점검/수정합니다">
-                        선택된 평가지 ROI/정답 수정 ▶
-                    </a>
-                </div>
-            </form>
+                    <div class="grade-pills-row" id="gradePillsRow" style="margin-top:12px;">
+                        <?php if (!$hasClasses): ?>
+                            <div class="missing-cls-banner">
+                                <span>아직 등록된 학급이 없어요. 평가할 반을 먼저 만들어 주세요.</span>
+                                <a href="?tab=classes" class="missing-cls-link">학급 만들기 →</a>
+                            </div>
+                        <?php else: ?>
+                            <?php foreach ($classesByGrade as $gLabel => $gClasses): ?>
+                                <div class="grade-pill" data-grade="<?= e($gLabel) ?>">
+                                    <button type="button" class="grade-label-btn" onclick="toggleGradePillOpen(this)"><?= e($gLabel) ?></button>
+                                    <div class="grade-inner">
+                                        <button type="button" class="grade-all-link" onclick="toggleGradeAllClasses(this)">모두</button>
+                                        <span class="grade-vdiv"></span>
+                                        <?php foreach ($gClasses as $c):
+                                            $cId = (int)$c['id'];
+                                            $cnt = (int)($c['student_count'] ?? 0);
+                                        ?>
+                                            <button type="button" class="cls-pill" data-class-id="<?= $cId ?>" data-class-name="<?= e($c['class_name']) ?>" data-count="<?= $cnt ?>" onclick="toggleAssignClassPill(this)">
+                                                <?= e($c['short_label']) ?><span class="cls-hover-cnt"><?= $cnt ?>명</span>
+                                            </button>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            <?php endif; ?>
+        </section>
 
-            <!-- 상단 필터/탭 컨트롤 바 (진행 중 / 보관함 · 반 필터 · 반별 묶어보기) -->
-            <div class="assign-ctrl-bar">
-                <div class="assign-ctrl-left">
-                    <button type="button" class="assign-tab-pill active" data-assign-tab="active" onclick="setAssignTab('active', this)">
-                        진행 중 (<span id="activeTabCount"><?= $activeAssignCount ?></span>)
-                    </button>
-                    <button type="button" class="assign-tab-pill" data-assign-tab="archived" onclick="setAssignTab('archived', this)">
-                        보관함 (<span id="archivedTabCount"><?= $archivedAssignCount ?></span>)
-                    </button>
-                    <span class="assign-vsep"></span>
-                    <div class="assign-class-chips" id="assignClassChips">
-                        <button type="button" class="assign-filter-chip active" data-class-id="all" onclick="setAssignClassFilter('all', this)">전체</button>
-                        <?php foreach ($classes as $c): ?>
-                            <button type="button" class="assign-filter-chip" data-class-id="<?= (int)$c['id'] ?>" onclick="setAssignClassFilter('<?= (int)$c['id'] ?>', this)">
-                                <?= e($c['class_name']) ?>
-                            </button>
-                        <?php endforeach; ?>
+        <!-- [대시보드 탭] 2. 진행 중 평가 관리 (안 2: 헤더 통합 · D-1 카드 유지) -->
+        <section id="tabSectionAssignments" class="dashboard-card assign-slim-card" style="display:block;">
+            <!-- 상단 통합 헤더 (제목 + 진행 중/보관함 · 반 필터 · 반별 묶어보기) -->
+            <div class="assign-unified-head">
+                <div class="assign-unified-left">
+                    <h2 class="section-title" style="margin:0;">진행 중 평가 관리</h2>
+                    <div class="assign-ctrl-left">
+                        <button type="button" class="assign-tab-pill active" data-assign-tab="active" onclick="setAssignTab('active', this)">
+                            진행 중 (<span id="activeTabCount"><?= $activeAssignCount ?></span>)
+                        </button>
+                        <button type="button" class="assign-tab-pill" data-assign-tab="archived" onclick="setAssignTab('archived', this)">
+                            보관함 (<span id="archivedTabCount"><?= $archivedAssignCount ?></span>)
+                        </button>
+                        <span class="assign-vsep"></span>
+                        <div class="assign-class-chips" id="assignClassChips">
+                            <button type="button" class="assign-filter-chip active" data-class-id="all" onclick="setAssignClassFilter('all', this)">전체</button>
+                            <?php foreach ($classes as $c): ?>
+                                <button type="button" class="assign-filter-chip" data-class-id="<?= (int)$c['id'] ?>" onclick="setAssignClassFilter('<?= (int)$c['id'] ?>', this)">
+                                    <?= e($c['class_name']) ?>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
                     </div>
                 </div>
                 <button type="button" class="assign-group-switch" id="assignGroupSwitch" onclick="toggleAssignGroupByClass()" aria-pressed="false">
@@ -534,8 +747,8 @@ $baseUrl = getBaseUrl();
                             </div>
                         </article>
                     <?php endforeach; ?>
+                    <div class="assign-empty-box" id="desktopAssignEmptyFiltered" style="display:none;">선택한 조건에 해당하는 평가가 없습니다.</div>
                 <?php endif; ?>
-                <div class="assign-empty-box" id="desktopAssignEmptyFiltered" style="display:none;">선택한 조건에 해당하는 평가가 없습니다.</div>
             </div>
 
             <!-- 모바일 전용 스타일 4 (변형 B) 카드 리스트 -->
@@ -655,10 +868,13 @@ $baseUrl = getBaseUrl();
                             </div>
                         </article>
                     <?php endforeach; ?>
+                    <div class="assign-empty-box" id="mobileAssignEmptyFiltered" style="display:none;">선택한 조건에 해당하는 평가가 없습니다.</div>
                 <?php endif; ?>
-                <div class="assign-empty-box" id="mobileAssignEmptyFiltered" style="display:none;">선택한 조건에 해당하는 평가가 없습니다.</div>
             </div>
         </section>
+        <?php endif; ?>
+    </div>
+        </main>
     </div>
 
     <!-- ========================================================================= -->
@@ -1029,6 +1245,135 @@ $baseUrl = getBaseUrl();
             }
             return false;
         }
+
+        /* =========================================================
+           새 평가 시작 (카드 선택형 + B안 클릭 펼침) & 학급 관리 QR 히어로
+           ========================================================= */
+        function toggleSettingsMore(e) {
+            if (e) e.stopPropagation();
+            document.getElementById('settingsDriveMoreMenu')?.classList.toggle('open');
+        }
+        document.addEventListener('click', (e) => {
+            const wrap = document.getElementById('settingsDriveMoreWrap');
+            if (wrap && !wrap.contains(e.target)) {
+                document.getElementById('settingsDriveMoreMenu')?.classList.remove('open');
+            }
+        });
+
+        function selectAssignTemplate(tplId, cardEl) {
+            const input = document.getElementById('assignTemplateSelect');
+            if (!input) return;
+            const wasSelected = cardEl.classList.contains('selected');
+            document.querySelectorAll('.assign-tpl-card').forEach(c => c.classList.remove('selected'));
+            if (wasSelected) {
+                input.value = '';
+            } else {
+                cardEl.classList.add('selected');
+                input.value = String(tplId);
+            }
+            updateAssignSummary();
+        }
+
+        function syncGradePillState(gp, forceOpen) {
+            if (!gp) return;
+            const pills = Array.from(gp.querySelectorAll('.cls-pill'));
+            const selectedCount = pills.filter(p => p.classList.contains('on')).length;
+            const allOn = pills.length > 0 && selectedCount === pills.length;
+            const allBtn = gp.querySelector('.grade-all-link');
+            if (allBtn) allBtn.classList.toggle('on', allOn);
+            const shouldOpen = forceOpen !== undefined ? Boolean(forceOpen || selectedCount > 0) : (selectedCount > 0);
+            gp.classList.toggle('open', shouldOpen);
+        }
+
+        function toggleGradePillOpen(btn) {
+            const gp = btn.closest('.grade-pill');
+            if (!gp) return;
+            const isOpen = gp.classList.contains('open');
+            syncGradePillState(gp, !isOpen);
+        }
+
+        function toggleGradeAllClasses(btn) {
+            const gp = btn.closest('.grade-pill');
+            if (!gp) return;
+            const pills = Array.from(gp.querySelectorAll('.cls-pill'));
+            const allOn = pills.length > 0 && pills.every(p => p.classList.contains('on'));
+            pills.forEach(p => {
+                p.classList.toggle('on', !allOn);
+                const chk = document.getElementById('chk-class-' + p.dataset.classId);
+                if (chk) chk.checked = !allOn;
+            });
+            syncGradePillState(gp, true);
+            updateAssignSummary();
+        }
+
+        function toggleAssignClassPill(btn) {
+            const gp = btn.closest('.grade-pill');
+            const isOn = btn.classList.toggle('on');
+            const chk = document.getElementById('chk-class-' + btn.dataset.classId);
+            if (chk) chk.checked = isOn;
+            syncGradePillState(gp, true);
+            updateAssignSummary();
+        }
+
+        function updateAssignSummary() {
+            const sumEl = document.getElementById('assignSummaryText');
+            const startBtn = document.getElementById('btnAssignStart');
+            const tplInput = document.getElementById('assignTemplateSelect');
+            if (!sumEl || !startBtn || !tplInput) return;
+
+            const activeCard = document.querySelector('.assign-tpl-card.selected');
+            const selectedPills = Array.from(document.querySelectorAll('.cls-pill.on'));
+            const ready = Boolean(activeCard && tplInput.value && selectedPills.length > 0);
+            startBtn.disabled = !ready;
+
+            if (!activeCard && selectedPills.length === 0) {
+                sumEl.textContent = '템플릿과 반을 선택하세요.';
+            } else if (!activeCard) {
+                sumEl.textContent = '템플릿 카드를 선택하세요.';
+            } else if (selectedPills.length === 0) {
+                sumEl.innerHTML = '<b>' + activeCard.dataset.tplTitle + '</b> · 반을 선택하세요.';
+            } else {
+                const names = selectedPills.map(p => p.dataset.className).join(', ');
+                sumEl.innerHTML = '<b>' + names + '</b> 학급에 <b>' + activeCard.dataset.tplTitle + '</b> 평가 배정';
+            }
+        }
+
+        function updateClassesHeroQr() {
+            const sel = document.getElementById('classesHeroQrSelect');
+            const box = document.getElementById('classesHeroQrBox');
+            if (!sel || !box || typeof QRCode === 'undefined') return;
+            box.innerHTML = '';
+            new QRCode(box, {
+                text: sel.value,
+                width: 98,
+                height: 98,
+                colorDark: '#0f172a',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        function copyClassesHeroUrl() {
+            const sel = document.getElementById('classesHeroQrSelect');
+            if (!sel || !sel.value) return;
+            navigator.clipboard?.writeText(sel.value).then(() => {
+                if (typeof showToast === 'function') showToast('학생 접속 링크가 복사되었습니다.');
+            });
+        }
+
+        function openClassesHeroQrModal() {
+            const sel = document.getElementById('classesHeroQrSelect');
+            if (!sel) return;
+            const opt = sel.options[sel.selectedIndex];
+            if (opt && typeof openClassShareSheet === 'function') {
+                openClassShareSheet(Number(opt.dataset.classId), opt.dataset.className, sel.value);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateAssignSummary();
+            updateClassesHeroQr();
+        });
     </script>
     <script src="/public/assets/js/dashboard.js?v=<?= file_exists(APP_ROOT . '/public/assets/js/dashboard.js') ? filemtime(APP_ROOT . '/public/assets/js/dashboard.js') : time() ?>"></script>
 </body>

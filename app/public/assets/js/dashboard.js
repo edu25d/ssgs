@@ -57,7 +57,19 @@ function handleAssignSubmit(event) {
             class_ids: classIds
         })
     })
-    .then(res => res.json())
+    .then(async res => {
+        const rawText = await res.text();
+        let data = null;
+        try {
+            data = JSON.parse(rawText);
+        } catch (e) {
+            throw new Error(`HTTP ${res.status}: 응답 형식 오류`);
+        }
+        if (!res.ok) {
+            throw new Error((data && (data.error || data.message)) || `HTTP ${res.status}`);
+        }
+        return data;
+    })
     .then(data => {
         if (submitBtn) {
             submitBtn.disabled = false;
@@ -73,12 +85,13 @@ function handleAssignSubmit(event) {
             alert('❌ 배정 실패: ' + ((data && (data.error || data.message)) || '오류가 발생했습니다.'));
         }
     })
-    .catch(() => {
+    .catch((err) => {
         if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.textContent = submitBtn.dataset.origText || '평가 시작';
         }
-        alert('평가 배정 중 서버 통신 오류가 발생했습니다.');
+        const detail = err && err.message ? `\n(${err.message})` : '';
+        alert('평가 배정 중 서버 통신 오류가 발생했습니다.' + detail);
     });
 
     return false;
@@ -650,13 +663,13 @@ function updateSelectLabel() {
     const master = document.getElementById('selectAllClasses');
 
     if (checked.length === 0) {
-        label.innerText = '-- 학급 선택 --';
+        if (label) label.innerText = '-- 학급 선택 --';
         if (master) { master.checked = false; master.indeterminate = false; }
     } else if (checked.length === total) {
-        label.innerText = `전체 학급 (${checked.length}개)`;
+        if (label) label.innerText = `전체 학급 (${checked.length}개)`;
         if (master) { master.checked = true; master.indeterminate = false; }
     } else {
-        label.innerText = `${checked.length}개 학급 선택됨`;
+        if (label) label.innerText = `${checked.length}개 학급 선택됨`;
         if (master) { master.checked = false; master.indeterminate = true; }
     }
 }

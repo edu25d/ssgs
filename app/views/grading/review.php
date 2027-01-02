@@ -698,17 +698,67 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         tr.needs-review td:first-child { border-left: 4px solid #f59e0b !important; }
         tr.needs-review td:last-child { border-right-color: #fcd34d !important; }
 
-        /* Level 1: 학생 단위 (대문항 전체) 포커스 스타일 */
+        /* Level 1: 학생 단위 (대문항 전체) 포커스 스타일 (내부 세로선 창살 제거: 외곽만 표시) */
         tr.focused-box td {
             border-top: 2px solid var(--primary) !important;
             border-bottom: 2px solid var(--primary) !important;
-            box-shadow: 0 0 0 1px var(--primary) inset, 0 2px 8px rgba(37, 99, 235, 0.12) !important;
+            box-shadow: none !important;
         }
         tr.focused-box td:first-child {
             border-left: 4px solid var(--primary) !important;
         }
         tr.focused-box td:last-child {
             border-right: 2px solid var(--primary) !important;
+        }
+
+        /* 상단 고정 열 맞춤 정답 기준 헤더 */
+        #stickyAnswerHead th {
+            position: sticky;
+            top: var(--review-sticky-top, 72px);
+            z-index: 45;
+            background: var(--surface);
+            border-top: 1.5px solid var(--primary-border);
+            border-bottom: 2px solid var(--primary-border);
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            padding: 7px 10px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+        }
+        #stickyAnswerHead th:first-child {
+            width: 15%;
+            border-left: 1.5px solid var(--primary-border);
+            border-radius: 8px 0 0 8px;
+            text-align: center;
+        }
+        #stickyAnswerHead th:nth-child(2) {
+            width: 59%;
+            text-align: left;
+        }
+        #stickyAnswerHead th:last-child {
+            width: 26%;
+            border-right: 1.5px solid var(--primary-border);
+            border-radius: 0 8px 8px 0;
+            text-align: center;
+        }
+        .sticky-ans-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .sticky-ans-cell {
+            flex: 1;
+            min-width: 0;
+            background: var(--primary-light);
+            border: 1px solid var(--primary-border);
+            color: var(--primary-strong);
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         /* Level 2: 소문항 단위 포커스 시 부모 행 스타일 */
@@ -751,13 +801,13 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         /* 플랫 소문항 패널 구조 */
         .sub-items-row {
             display: flex;
-            gap: 10px;
+            gap: 6px;
             align-items: stretch;
             width: 100%;
         }
         .sub-crop-pane {
             flex: 1 1 0;
-            min-width: 180px;
+            min-width: 0;
             position: relative;
             display: flex;
             align-items: center;
@@ -769,6 +819,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             cursor: pointer;
             transition: all 0.15s ease;
             min-height: 82px;
+            overflow: hidden;
         }
         .sub-crop-pane:hover {
             border-color: var(--text-muted);
@@ -891,9 +942,10 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             justify-content: center;
         }
         .score-btn { 
-            padding: 6px 12px; 
+            padding: 6px 10px; 
             font-size: 0.84em; 
             font-weight: 700; 
+            white-space: nowrap;
             border: 1.5px solid var(--border-strong); 
             border-radius: 6px; 
             margin: 1px 2px; 
@@ -1053,10 +1105,14 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             display: flex;
             align-items: flex-start;
             gap: 16px;
+            width: 100%;
         }
         .review-main-col {
             flex: 1 1 auto;
+            width: 100%;
             min-width: 0;
+            container-type: inline-size;
+            container-name: reviewcol;
         }
         .review-side-card {
             width: 460px;
@@ -1310,12 +1366,124 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
 
-        @media (min-width: 1121px) {
+        /* 소문항 반응형: 좌측 열 폭이 780px 이하로 줄면 채점 버튼만 2줄 스택 */
+        @container reviewcol (max-width: 780px) {
+            #stickyAnswerHead th:last-child { width: 112px; }
+            .score-btn-group {
+                flex-direction: column;
+                gap: 4px;
+            }
+            .score-btn {
+                width: 100%;
+                padding: 5px 6px;
+                font-size: 0.8em;
+                margin: 0;
+            }
+        }
+        @container reviewcol (max-width: 560px) {
+            .sub-items-row,
+            .sticky-ans-row {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        /* 1200px 미만: 우측 패널 기본 접힘 + 우측 가장자리 서랍 손잡이 오버레이 */
+        .side-edge-tab,
+        .side-backdrop,
+        .btn-side-close {
+            display: none;
+        }
+        @media (min-width: 1200px) {
             #benchmarkBar { display: none !important; }
         }
-        @media (max-width: 1120px) {
-            .review-workspace { flex-direction: column; }
-            .review-side-card { width: 100%; position: static; max-height: none; }
+        @media (max-width: 1199px) {
+            #benchmarkBar { display: none !important; }
+            .review-workspace {
+                padding-right: 34px;
+            }
+            .side-edge-tab {
+                display: flex;
+                position: fixed;
+                top: 170px;
+                right: 0;
+                z-index: 510;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 4px;
+                width: 30px;
+                padding: 12px 4px;
+                border: 1.5px solid var(--border-strong);
+                border-right: none;
+                border-radius: 10px 0 0 10px;
+                background: #ffffff;
+                color: var(--primary-strong);
+                box-shadow: -3px 2px 12px rgba(15, 23, 42, 0.12);
+                cursor: pointer;
+                transition: right 0.18s ease, background 0.15s ease, width 0.15s ease;
+            }
+            .side-edge-tab:hover {
+                background: var(--primary-light);
+                border-color: var(--primary-border);
+                width: 34px;
+            }
+            .side-edge-chevron {
+                font-size: 16px;
+                font-weight: 900;
+                line-height: 1;
+            }
+            .side-edge-label {
+                writing-mode: vertical-rl;
+                text-orientation: upright;
+                font-size: 11px;
+                font-weight: 800;
+                letter-spacing: 1px;
+                line-height: 1.1;
+            }
+            .review-side-card {
+                display: none;
+            }
+            body.side-panel-open .side-backdrop {
+                display: block;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.28);
+                z-index: 900;
+            }
+            body.side-panel-open .review-side-card {
+                display: flex;
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                width: min(440px, calc(100vw - 36px));
+                max-height: 100vh;
+                border-radius: 12px 0 0 12px;
+                border-right: none;
+                z-index: 910;
+                overflow-y: auto;
+                box-shadow: -8px 0 28px rgba(15, 23, 42, 0.18);
+            }
+            body.side-panel-open .side-edge-tab {
+                right: min(440px, calc(100vw - 36px));
+                background: var(--primary);
+                border-color: var(--primary);
+                color: #ffffff;
+                z-index: 920;
+            }
+            body.side-panel-open .btn-side-close {
+                display: inline-flex;
+                align-items: center;
+                padding: 3px 9px;
+                border-radius: 6px;
+                border: 1px solid var(--border-strong);
+                background: var(--bg);
+                color: var(--text);
+                font-size: 0.76rem;
+                font-weight: 700;
+                cursor: pointer;
+            }
         }
     </style>
 </head>
@@ -1401,9 +1569,16 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
         <div id="benchmarkBar" class="benchmark-bar" style="display:none; margin-top:6px;"></div>
     </div>
 
+    <div class="side-backdrop" onclick="toggleReviewSidePanel(false)"></div>
+    <button type="button" class="side-edge-tab" id="sideEdgeTab" onclick="toggleReviewSidePanel()" title="문제 원문 · 모범답안">
+        <span class="side-edge-chevron" id="sideEdgeChevron">‹</span>
+        <span class="side-edge-label">원문</span>
+    </button>
+
     <div class="review-workspace">
         <div class="review-main-col">
             <table id="reviewTable">
+                <thead id="stickyAnswerHead" style="display:none;"></thead>
                 <tbody id="studentList"></tbody>
             </table>
             <div id="listEndNavCard" class="list-end-nav-card" style="display:none;">
@@ -1423,6 +1598,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                     <div style="display:flex; align-items:center; gap:4px;">
                         <button type="button" class="btn-zoom-prompt" id="btnResetPromptPan" onclick="resetSidePromptPan()" style="display:none;" title="원래 문항 위치로 복귀">↺ 원위치</button>
                         <button type="button" class="btn-zoom-prompt" id="btnZoomPrompt" onclick="openPromptLightbox()" style="display:none;">🔍 크게 보기</button>
+                        <button type="button" class="btn-side-close" onclick="toggleReviewSidePanel(false)">접기 ✕</button>
                     </div>
                 </div>
                 <div class="side-prompt-box" id="sidePromptBox" title="드래그: 주변 영역 이동 · 클릭: 원문 크게 보기">
@@ -2363,12 +2539,17 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
     function updateBenchmarkBar() {
         const bar = document.getElementById('benchmarkBar');
         const sideBox = document.getElementById('sideBenchmarkBox');
+        const stickyHead = document.getElementById('stickyAnswerHead');
         renderSidePromptPreview();
 
         if (viewMode !== 'question' || !selectedFilterKey || displayRows.length === 0) {
             if (bar) {
                 bar.style.display = 'none';
                 bar.innerHTML = '';
+            }
+            if (stickyHead) {
+                stickyHead.style.display = 'none';
+                stickyHead.innerHTML = '';
             }
             if (sideBox) {
                 sideBox.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted);">${viewMode === 'student' ? '학생별 보기 모드입니다.' : '문항을 선택하면 기준 모범답안이 표시됩니다.'}</div>`;
@@ -2399,6 +2580,15 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             criteriaHtml = `<div style="width:100%; font-size:0.82rem; color:var(--text-muted); margin-top:4px; padding-top:4px; border-top:1px dashed var(--border-strong);">
                 <b>💡 루브릭(채점 기준):</b> ${escapeHtml(criteriaText)}
             </div>`;
+        }
+
+        let stickyCellsHtml = '';
+        sampleBox.subItems.forEach(sub => {
+            stickyCellsHtml += `<div class="sticky-ans-cell" title="${escapeHtml(sub.answer)}">${hasMultipleSub ? `<b>${escapeHtml(sub.item_id)}</b> ` : ''}정답: ${escapeHtml(sub.answer)} <span style="opacity:0.75;">(${sub.score}점)</span></div>`;
+        });
+        if (stickyHead) {
+            stickyHead.innerHTML = `<tr><th>학생 (${displayRows.length}명)</th><th><div class="sticky-ans-row">${stickyCellsHtml}</div></th><th>채점</th></tr>`;
+            stickyHead.style.display = 'table-header-group';
         }
 
         if (sideBox) {
@@ -2774,16 +2964,12 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             }
 
             let boxStatusBadge = '';
-            if (box.status === 'correct') {
-                boxStatusBadge = `<span class="badge-status badge-correct">✅ 정답 (${box.totalCurrentScore}점)</span>`;
-            } else if (box.status === 'incorrect' && box.needsReview) {
-                boxStatusBadge = `<span class="badge-status badge-review">⚠️ 확인 필요 (0점 보류)</span>`;
-            } else if (box.status === 'incorrect') {
-                boxStatusBadge = `<span class="badge-status badge-incorrect">❌ 오답 (0점)</span>`;
+            if (box.status === 'incorrect' && box.needsReview) {
+                boxStatusBadge = `<span class="badge-status badge-review">⚠️ 확인 필요</span>`;
             } else if (box.status === 'partial') {
                 boxStatusBadge = `<span class="badge-status badge-partial">△ 부분 (${box.totalCurrentScore}점)</span>`
                     + (box.needsReview ? ` <span class="badge-status badge-review">⚠️ 확인 필요</span>` : '');
-            } else {
+            } else if (box.status !== 'correct' && box.status !== 'incorrect') {
                 boxStatusBadge = `<span class="badge-status badge-pending">⏳ 검수대기</span>`;
             }
 
@@ -2796,33 +2982,15 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             let subItemsCardsHtml = `<div class="sub-items-row">`;
             box.subItems.forEach((sub, subIdx) => {
                 const isSubActive = (isCurrent && focusLevel === 'sub' && box.activeSubIndex === subIdx);
-                
-                // 소문항 번호 (소문항 2개 이상일 때만 좌상단에 미니멀 칩으로 표시)
-                let tagLabelHtml = '';
-                if (hasMultipleSub) {
-                    const pageBadge = sub.page && sub.page > 1 ? ` ${sub.page}쪽` : '';
-                    tagLabelHtml = `
-                        <div class="sub-pane-tag">
-                            <span>${sub.item_id}번${pageBadge}</span>
-                            ${isSubActive ? '<span style="color:var(--primary); font-weight:900;">●</span>' : ''}
-                        </div>
-                    `;
-                }
+                // 소문항 번호 태그는 상단 고정 헤더(#stickyAnswerHead)가 열 위치로 안내하므로 제거
+                const tagLabelHtml = '';
 
-                // 소문항 개별 상태 뱃지 (우측 상단 오버레이)
+                // 소문항 개별 상태 뱃지: 중복 제거 (AI 판독 중·확인 필요 예외만 표시)
                 let statusBadgeHtml = '';
-                if (sub.status === 'correct') {
-                    statusBadgeHtml = `<span class="badge-status badge-correct sub-status-overlay">정답 (${sub.currentScore}점)</span>`;
+                if (sub.isAiPending) {
+                    statusBadgeHtml = `<span class="badge-status badge-pending sub-status-overlay" style="color:var(--primary);">AI 판독 중</span>`;
                 } else if (sub.status === 'incorrect' && sub.needsReview) {
-                    statusBadgeHtml = `<span class="badge-status badge-review sub-status-overlay">확인 필요 (0점 보류)</span>`;
-                } else if (sub.status === 'incorrect') {
-                    statusBadgeHtml = `<span class="badge-status badge-incorrect sub-status-overlay">오답 (0점)</span>`;
-                } else if (sub.status === 'partial') {
-                    statusBadgeHtml = `<span class="badge-status badge-partial sub-status-overlay">부분 (${sub.currentScore}점)</span>`;
-                } else {
-                    if (sub.isAiPending) {
-                        statusBadgeHtml = `<span class="badge-status badge-pending sub-status-overlay" style="color:var(--primary);">AI 판독 중</span>`;
-                    }
+                    statusBadgeHtml = `<span class="badge-status badge-review sub-status-overlay">확인 필요</span>`;
                 }
 
                 // AI 인식값 (세로 공간 0px 소모! 우측 하단 플로팅 오버레이 칩)
@@ -2841,7 +3009,7 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
                         const resText = isMatch ? '일치' : (isReview ? '유사' : (isMismatch ? '불일치' : ''));
                         aiOverlayHtml = `
                             <div class="ai-recognition-overlay ${overlayClass}">
-                                <span>인식: <b>${escapeHtml(sub.rawText)}</b></span>
+                                <span><b>${escapeHtml(sub.rawText)}</b></span>
                                 ${resText ? `<span style="font-size:0.75em; opacity:0.9;">(${resText})</span>` : ''}
                             </div>
                         `;
@@ -3479,6 +3647,24 @@ $initialRows = $stmtResult->fetchAll(PDO::FETCH_ASSOC);
             new ResizeObserver(update).observe(panel);
         }
     })();
+
+    // 1200px 미만 우측 원문/모범답안 패널 오버레이 토글
+    function toggleReviewSidePanel(force) {
+        const next = typeof force === 'boolean' ? force : !document.body.classList.contains('side-panel-open');
+        document.body.classList.toggle('side-panel-open', next);
+        const chev = document.getElementById('sideEdgeChevron');
+        if (chev) chev.textContent = next ? '›' : '‹';
+    }
+    window.addEventListener('resize', () => {
+        if (window.innerWidth >= 1200 && document.body.classList.contains('side-panel-open')) {
+            toggleReviewSidePanel(false);
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('side-panel-open')) {
+            toggleReviewSidePanel(false);
+        }
+    });
 </script>
 
 <!-- 채점 역인쇄(Overprinting) 3단계 안전 인터로킹 모달 및 엔진 스크립트 -->

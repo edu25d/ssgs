@@ -6,6 +6,7 @@
 
 require_once dirname(__DIR__, 2) . '/config/db.php';
 require_once APP_ROOT . '/includes/common/auth.php';
+require_once APP_ROOT . '/includes/common/utils.php';
 
 $userId = requireTeacherAuth();
 requireNonDemo('평가 배정');

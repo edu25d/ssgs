@@ -257,6 +257,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="csrf-token" content="<?= e(getCsrfToken()) ?>">
     <title>새 평가지 템플릿 등록 - 쌤글라스</title>
     <script src="/public/js/csrf.js"></script>
+    <link rel="stylesheet" href="/public/assets/css/theme-c.css?v=<?= @filemtime(APP_ROOT . '/public/assets/css/theme-c.css') ?: '1' ?>">
+    <link rel="stylesheet" href="/public/assets/css/dashboard.css?v=<?= @filemtime(APP_ROOT . '/public/assets/css/dashboard.css') ?: '1' ?>">
     <!-- PDF.js CDN (Mozilla 공식) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
@@ -264,26 +266,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </script>
     <style>
         :root {
-            --primary: #b95a14;
-            --primary-hover: #a04e10;
-            --primary-light: #fdeeda;
-            --primary-strong: #8f470d;
-            --success: #27682b;
-            --danger: #c0392b;
-            --gray-100: #f7efe0;
-            --gray-200: #f0e2c8;
-            --gray-300: #e8d9bd;
-            --gray-600: #7a6e5a;
-            --gray-800: #33302a;
+            --primary: #1c60f2;
+            --primary-hover: #123eb8;
+            --primary-light: #e6f0ff;
+            --primary-strong: #123eb8;
+            --success: #15803d;
+            --danger: #dc2626;
+            --gray-100: #ebf1fa;
+            --gray-200: #dce5f2;
+            --gray-300: #c7d5e8;
+            --gray-600: #5b6b82;
+            --gray-800: #1e293b;
             --radius: 10px;
         }
         * { box-sizing: border-box; }
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif; 
-            background-color: #faf8f4;
-            margin: 0; 
-            padding: 40px 20px; 
-            color: #333; 
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg, #f4f7fb);
+            margin: 0;
+            padding: 0;
+            color: var(--text, #1e293b);
         }
         .container { 
             background: white; 
@@ -675,7 +677,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             width: 50px;
             height: 50px;
             border: 4px solid rgba(255,255,255,0.2);
-            border-top-color: #38bdf8;
+            border-top-color: #60a5fa;
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
             margin-bottom: 16px;
@@ -687,48 +689,285 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             .upload-tabs { flex-direction: column; }
         }
         .loading-subtext { font-size: 0.88rem; color: #cbd5e1; margin-top: 6px; }
+
+        /* C안 Stitch 통일 레이아웃 */
+        .upload-shell-wrap {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 24px 28px;
+        }
+        .upload-top-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .upload-top-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .upload-back-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 8px;
+            background: #ffffff;
+            border: 1px solid var(--border-strong, #c7d5e8);
+            color: var(--text, #1e293b);
+            text-decoration: none;
+            font-size: 0.86rem;
+            font-weight: 700;
+        }
+        .upload-back-pill:hover {
+            border-color: var(--primary);
+            color: var(--primary-strong);
+            background: var(--primary-light);
+        }
+        .upload-page-title {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--gray-900, #0f172a);
+        }
+        .upload-meta-card {
+            background: #ffffff;
+            border: 1px solid var(--border, #dce5f2);
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 16px;
+            align-items: end;
+        }
+        .upload-meta-card .form-group {
+            margin-bottom: 0;
+        }
+        .upload-meta-card .ai-toggle-box {
+            margin-top: 0;
+            min-width: 280px;
+            background: #f8fafd;
+            border: 1px solid var(--border, #dce5f2);
+            padding: 10px 14px;
+            border-radius: 10px;
+        }
+        .ai-badge {
+            background: var(--primary-light) !important;
+            color: var(--primary-strong) !important;
+            border: 1px solid var(--primary-border, #b3ceff);
+        }
+        .switch input:checked + .slider {
+            background-color: var(--primary) !important;
+        }
+        .upload-two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            align-items: stretch;
+        }
+        .upload-panel-card {
+            background: #ffffff;
+            border: 1px solid var(--border, #dce5f2);
+            border-radius: 12px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        .exam-subbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 41px;
+            padding: 0 12px;
+            background: #f1f5f9;
+            border-radius: 9px;
+            margin-bottom: 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted, #5b6b82);
+        }
+        .upload-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .upload-panel-title {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--gray-900, #0f172a);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .upload-panel-badge {
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--gray-100);
+            color: var(--text-muted, #5b6b82);
+            border: 1px solid var(--border, #dce5f2);
+        }
+        .upload-panel-badge.ready {
+            background: var(--primary-light);
+            color: var(--primary-strong);
+            border-color: var(--primary-border, #b3ceff);
+        }
+        .dropzone {
+            background: #f8fafd !important;
+            border: 1.5px dashed var(--border-strong, #c7d5e8) !important;
+            border-radius: 10px !important;
+            padding: 24px 16px !important;
+            min-height: 196px;
+            display: flex !important;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .dropzone:hover, .dropzone.dragover {
+            background: var(--primary-light) !important;
+            border-color: var(--primary) !important;
+        }
+        .pages-strip-container {
+            background: #f8fafd !important;
+            border: 1px solid var(--border, #dce5f2) !important;
+            border-radius: 10px !important;
+            padding: 12px !important;
+            margin-top: 0 !important;
+        }
+        .pages-grid {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)) !important;
+            gap: 10px !important;
+        }
+        .page-card {
+            min-width: 0;
+            overflow: hidden;
+            background: #ffffff !important;
+            border: 1px solid var(--border, #dce5f2) !important;
+            border-radius: 8px !important;
+        }
+        .page-badge {
+            background: var(--primary-light) !important;
+            color: var(--primary-strong) !important;
+        }
+        .badge-count {
+            background: var(--primary) !important;
+            color: #ffffff !important;
+        }
+        .btn-add-more {
+            background: #ffffff !important;
+            color: var(--primary-strong) !important;
+            border: 1px solid var(--primary-border, #b3ceff) !important;
+            border-radius: 7px !important;
+        }
+        .ans-subtabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 9px;
+            margin-bottom: 12px;
+        }
+        .ans-subtab-btn {
+            background: transparent;
+            border: none;
+            border-radius: 7px;
+            padding: 8px 10px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #475569;
+        }
+        .ans-subtab-btn.active {
+            background: #ffffff !important;
+            color: var(--primary-strong) !important;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+        }
+        .upload-footer-bar {
+            margin-top: 16px;
+            background: #ffffff;
+            border: 1px solid var(--border, #dce5f2);
+            border-radius: 12px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .upload-readiness-text {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-muted, #5b6b82);
+        }
+        .upload-readiness-text b {
+            color: var(--primary-strong);
+        }
+        .btn-submit {
+            width: auto !important;
+            margin-top: 0 !important;
+            padding: 11px 24px !important;
+            background: var(--primary) !important;
+            color: #ffffff !important;
+            border-radius: 9px !important;
+            font-size: 0.95rem !important;
+            font-weight: 700 !important;
+        }
+        .btn-submit:hover:not(:disabled) {
+            background: var(--primary-hover) !important;
+        }
+        .btn-submit:disabled {
+            background: var(--gray-300, #c7d5e8) !important;
+            cursor: not-allowed;
+            opacity: 0.85;
+        }
+        @media (max-width: 980px) {
+            .upload-shell-wrap {
+                padding: 16px;
+            }
+            .upload-meta-card,
+            .upload-two-col {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
-
-    <div class="container">
-        <h2>📤 새 평가지 템플릿 등록</h2>
-        
-        <?php if (!empty($errorMessage)): ?>
-            <div class="error"><?= e($errorMessage) ?></div>
-        <?php endif; ?>
-
-        <form id="uploadForm" action="" method="POST" enctype="multipart/form-data" onsubmit="event.preventDefault(); submitTemplate();">
-            <input type="hidden" name="is_ajax" value="1">
-            <div class="form-group">
-                <label for="title">평가지 제목</label>
-                <input type="text" name="title" id="title" required placeholder="예: 2026학년도 1학기 중간고사 수학" value="<?= e($_POST['title'] ?? '') ?>">
+<?php
+$activeTab = 'templates';
+$pendingReviewCount = 0;
+?>
+<div class="ssg-app-shell">
+    <?php include APP_ROOT . '/includes/components/sidebar.php'; ?>
+    <main class="ssg-main">
+        <div class="upload-shell-wrap">
+            <div class="upload-top-head">
+                <div class="upload-top-left">
+                    <a href="/views/templates/list.php" class="upload-back-pill">← 템플릿 보관함</a>
+                    <h1 class="upload-page-title">새 평가지 템플릿 등록</h1>
+                </div>
             </div>
 
-            <!-- 상단 탭 네비게이션: 시험지 등록 vs 정답표 등록 -->
-            <div class="upload-tabs">
-                <button type="button" class="upload-tab-btn active" id="tabBtn-exam" onclick="switchTab('exam')">
-                    <span>📄 [1] 시험지 등록</span>
-                    <span class="tab-badge" id="tabBadge-exam">0쪽</span>
-                </button>
-                <button type="button" class="upload-tab-btn" id="tabBtn-anskey" onclick="switchTab('anskey')">
-                    <span>📋 [2] 정답표 / 이원목적분류표 등록</span>
-                    <span class="tab-badge" id="tabBadge-anskey">선택</span>
-                </button>
-            </div>
+            <?php if (!empty($errorMessage)): ?>
+                <div class="error"><?= e($errorMessage) ?></div>
+            <?php endif; ?>
 
-            <!-- [탭 1] 시험지 등록 콘텐츠 -->
-            <div class="tab-content active" id="tabContent-exam">
-                <div class="form-group">
-                    <label>시험지 파일 (PDF 또는 이미지 복수 선택 가능)</label>
-                    <input type="file" id="examFileInput" accept="application/pdf,image/jpeg,image/png,image/webp" multiple style="display: none;">
-                    
-                    <div class="dropzone" id="examDropzone">
-                        <span class="dropzone-icon">📄</span>
-                        <div class="dropzone-text" id="examDropTitle">PDF 문서 또는 시험지 이미지 끌어다 놓기</div>
-                        <div class="dropzone-subtext" id="examDropSub">클릭하여 파일을 선택하거나 여러 장의 이미지를 동시에 드롭하세요.</div>
+            <form id="uploadForm" action="" method="POST" enctype="multipart/form-data" onsubmit="event.preventDefault(); submitTemplate();">
+                <input type="hidden" name="is_ajax" value="1">
+                <span id="tabBadge-exam" style="display:none;">0쪽</span>
+
+                <!-- 상단 기본 정보 카드: 평가지 제목 + AI 자동 인식 토글 -->
+                <div class="upload-meta-card">
+                    <div class="form-group">
+                        <label for="title">평가지 제목 <span style="font-size:0.78rem; font-weight:500; color:#64748b;">(시험지 업로드 시 파일명에서 자동 입력)</span></label>
+                        <input type="text" name="title" id="title" required placeholder="예: 3학년 과학 3단원 평가" value="<?= e($_POST['title'] ?? '') ?>" oninput="syncUploadSummary()">
                     </div>
-
                     <div class="ai-toggle-box" id="aiToggleBox">
                         <div class="ai-toggle-label">
                             <span>AI 문항·정답란 자동 인식</span>
@@ -739,75 +978,106 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <span class="slider"></span>
                         </label>
                     </div>
+                </div>
 
-                    <!-- 시험지 전용 등록 페이지 목록 썸네일 스트립 -->
-                    <div class="pages-strip-container" id="examPagesStrip">
-                        <div class="strip-header">
-                            <div class="strip-title">
-                                <span>📑 등록된 시험지 페이지 목록</span>
-                                <span class="badge-count" id="badgePageCount">0쪽</span>
-                                <span id="examFileNameLabel" style="font-size:0.78rem; color:#64748b; font-weight:600; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+                <!-- 좌우 2단 등록 카드 -->
+                <div class="upload-two-col">
+                    <!-- 좌측: 1. 시험지 파일 등록 -->
+                    <section class="upload-panel-card">
+                        <div class="upload-panel-head">
+                            <div class="upload-panel-title">
+                                <span>📄 1. 시험지 파일 등록</span>
                             </div>
-                            <button type="button" class="btn-add-more" onclick="document.getElementById('examFileInput').click()">➕ 페이지 추가</button>
+                            <span class="upload-panel-badge" id="badgePageCount">0쪽</span>
                         </div>
-                        <div class="pages-grid" id="examPagesGrid"></div>
-                    </div>
-                </div>
-            </div>
+                        <div class="exam-subbar">
+                            <span>PDF 1개 또는 시험지 이미지 여러 장 선택</span>
+                            <span>드래그 순서 변경 가능</span>
+                        </div>
+                        <input type="file" id="examFileInput" accept="application/pdf,image/jpeg,image/png,image/webp" multiple style="display: none;">
 
-            <!-- [탭 2] 정답표 등록 콘텐츠 -->
-            <div class="tab-content" id="tabContent-anskey">
-                <div class="ans-subtabs">
-                    <button type="button" class="ans-subtab-btn active" id="ansSubtabBtn-file" onclick="switchAnsSubtab('file')">📁 파일 업로드 (PDF / 이미지)</button>
-                    <button type="button" class="ans-subtab-btn" id="ansSubtabBtn-text" onclick="switchAnsSubtab('text')">📝 직접 붙여넣기 (표/텍스트 복사)</button>
-                </div>
+                        <div class="dropzone" id="examDropzone">
+                            <span class="dropzone-icon">📄</span>
+                            <div class="dropzone-text" id="examDropTitle">PDF 문서 또는 시험지 이미지 끌어다 놓기</div>
+                            <div class="dropzone-subtext" id="examDropSub">클릭하여 파일을 선택하거나 여러 장의 이미지를 동시에 드롭하세요.</div>
+                        </div>
 
-                <!-- 파일 업로드 서브탭 -->
-                <div class="ans-subtab-content active" id="ansSubtabContent-file">
-                    <input type="file" id="ansKeyFileInput" accept="application/pdf,image/jpeg,image/png,image/webp" style="display: none;">
-                    <div class="dropzone" id="ansKeyDropzone" style="padding: 26px 20px; border-style: dashed; border-color: #cbd5e1; background: #fafafa;">
-                        <span class="dropzone-icon" style="font-size: 2.2rem; margin-bottom: 6px;">📑</span>
-                        <div class="dropzone-text" id="ansKeyDropTitle" style="font-size: 1rem;">이원목적분류표 또는 정답표 파일 끌어다 놓기</div>
-                        <div class="dropzone-subtext" id="ansKeyDropSub">클릭하여 PDF 문서 또는 정답표 이미지를 선택하세요.</div>
-                    </div>
-
-                    <!-- 정답표 전용 등록 페이지 목록 썸네일 스트립 (시험지 탭과 통일) -->
-                    <div class="pages-strip-container" id="ansKeyPagesStrip">
-                        <div class="strip-header">
-                            <div class="strip-title">
-                                <span>📑 등록된 정답표 페이지 목록</span>
-                                <span class="badge-count" id="badgeAnsKeyPageCount">0쪽</span>
-                                <span id="ansKeyFileNameLabel" style="font-size:0.78rem; color:#64748b; font-weight:600; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+                        <div class="pages-strip-container" id="examPagesStrip">
+                            <div class="strip-header">
+                                <div class="strip-title">
+                                    <span>📑 등록된 시험지 페이지</span>
+                                    <span id="examFileNameLabel" style="font-size:0.78rem; color:#64748b; font-weight:600; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+                                </div>
+                                <button type="button" class="btn-add-more" onclick="document.getElementById('examFileInput').click()">＋ 페이지 추가</button>
                             </div>
-                            <button type="button" class="btn-card-reset" onclick="clearAnswerKey()">🗑️ 등록 취소</button>
+                            <div class="pages-grid" id="examPagesGrid"></div>
                         </div>
-                        <div class="pages-grid" id="ansKeyPagesGrid"></div>
-                    </div>
-                </div>
+                    </section>
 
-                <!-- 텍스트 붙여넣기 서브탭 -->
-                <div class="ans-subtab-content" id="ansSubtabContent-text">
-                    <textarea id="ansKeyTextarea" style="width: 100%; height: 180px; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-family: monospace; font-size: 0.88rem; line-height: 1.5; resize: vertical;" placeholder="한글(.hwp)이나 엑셀 표에서 문항 번호와 정답, 배점 영역을 복사(Ctrl+C)하여 여기에 붙여넣기(Ctrl+V) 하세요.&#10;&#10;예시:&#10;1  3  4점&#10;2  5  3점&#10;3  [단답형] 광합성  5점"></textarea>
-                    <div style="font-size: 0.8rem; color: #64748b; margin-top: 6px;">* 표 복사 내용이나 텍스트를 붙여넣으면 문항 번호와 정답을 자동 인식합니다.</div>
-                </div>
-
-                <!-- 등록 상태 요약 카드 -->
-                <div class="status-card" id="ansKeyStatusCard" style="display: none;">
-                    <div class="status-card-info">
-                        <span class="status-card-icon" id="ansKeyCardIcon">✅</span>
-                        <div>
-                            <div class="status-card-title" id="ansKeyCardTitle">선택된 정답표: 파일명.pdf</div>
-                            <div class="status-card-desc" id="ansKeyCardDesc">크기: 0 KB | 시험지와 함께 자동 분석되어 정답·배점이 채워집니다.</div>
+                    <!-- 우측: 2. 정답표 입력 (선택) -->
+                    <section class="upload-panel-card">
+                        <div class="upload-panel-head">
+                            <div class="upload-panel-title">
+                                <span>📋 2. 정답표 입력 (선택)</span>
+                            </div>
+                            <span class="upload-panel-badge" id="tabBadge-anskey">선택</span>
                         </div>
-                    </div>
-                    <button type="button" class="btn-card-reset" onclick="clearAnswerKey()">🗑️ 등록 취소</button>
-                </div>
-            </div>
 
-            <button type="button" class="btn-submit" id="submitBtn" onclick="submitTemplate()">평가지 등록하고 문항 확인하기</button>
-            <a href="/views/dashboard/main.php" class="btn-back">← 메인 대시보드로 돌아가기</a>
-        </form>
-    </div>
+                        <div class="ans-subtabs">
+                            <button type="button" class="ans-subtab-btn active" id="ansSubtabBtn-file" onclick="switchAnsSubtab('file')">📁 파일 업로드</button>
+                            <button type="button" class="ans-subtab-btn" id="ansSubtabBtn-text" onclick="switchAnsSubtab('text')">📝 직접 붙여넣기</button>
+                        </div>
+
+                        <div class="ans-subtab-content active" id="ansSubtabContent-file">
+                            <input type="file" id="ansKeyFileInput" accept="application/pdf,image/jpeg,image/png,image/webp" style="display: none;">
+                            <div class="dropzone" id="ansKeyDropzone">
+                                <span class="dropzone-icon" style="font-size: 2rem; margin-bottom: 6px;">📑</span>
+                                <div class="dropzone-text" id="ansKeyDropTitle" style="font-size: 0.96rem;">이원목적분류표 또는 정답표 끌어다 놓기</div>
+                                <div class="dropzone-subtext" id="ansKeyDropSub">클릭하여 PDF 문서 또는 정답표 이미지를 선택하세요.</div>
+                            </div>
+
+                            <div class="pages-strip-container" id="ansKeyPagesStrip">
+                                <div class="strip-header">
+                                    <div class="strip-title">
+                                        <span>📑 등록된 정답표</span>
+                                        <span class="badge-count" id="badgeAnsKeyPageCount">0쪽</span>
+                                        <span id="ansKeyFileNameLabel" style="font-size:0.78rem; color:#64748b; font-weight:600; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+                                    </div>
+                                    <button type="button" class="btn-card-reset" onclick="clearAnswerKey()">등록 취소</button>
+                                </div>
+                                <div class="pages-grid" id="ansKeyPagesGrid"></div>
+                            </div>
+                        </div>
+
+                        <div class="ans-subtab-content" id="ansSubtabContent-text">
+                            <textarea id="ansKeyTextarea" oninput="syncUploadSummary()" style="width: 100%; height: 180px; padding: 12px 14px; border: 1.5px solid #c7d5e8; border-radius: 8px; font-family: monospace; font-size: 0.88rem; line-height: 1.5; resize: vertical;" placeholder="한글(.hwp)이나 엑셀 표에서 문항 번호와 정답, 배점 영역을 복사(Ctrl+C)하여 여기에 붙여넣기(Ctrl+V) 하세요.&#10;&#10;예시:&#10;1  3  4점&#10;2  5  3점&#10;3  [단답형] 광합성  5점"></textarea>
+                            <div style="font-size: 0.8rem; color: #64748b; margin-top: 6px;">* 표 복사 내용이나 텍스트를 붙여넣으면 문항 번호와 정답을 자동 인식합니다.</div>
+                        </div>
+
+                        <div class="status-card" id="ansKeyStatusCard" style="display: none;">
+                            <div class="status-card-info">
+                                <span class="status-card-icon" id="ansKeyCardIcon">✅</span>
+                                <div>
+                                    <div class="status-card-title" id="ansKeyCardTitle">선택된 정답표: 파일명.pdf</div>
+                                    <div class="status-card-desc" id="ansKeyCardDesc">시험지와 함께 자동 분석되어 정답·배점이 채워집니다.</div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-card-reset" onclick="clearAnswerKey()">등록 취소</button>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 하단 준비 상태 요약 & 등록 버튼 -->
+                <div class="upload-footer-bar">
+                    <div class="upload-readiness-text" id="uploadReadinessSummary">
+                        시험지 파일을 먼저 등록해주세요.
+                    </div>
+                    <button type="button" class="btn-submit" id="submitBtn" onclick="submitTemplate()" disabled>평가지 등록하고 문항 확인하기 →</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
 
     <!-- 로딩 모달 -->
     <div class="loading-overlay" id="loadingOverlay">
@@ -1378,21 +1648,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             const grid = document.getElementById('ansKeyPagesGrid');
             const badge = document.getElementById('badgeAnsKeyPageCount');
             const nameLabel = document.getElementById('ansKeyFileNameLabel');
+            const ansDropEl = document.getElementById('ansKeyDropzone');
             if (!strip || !grid || !badge) return;
 
             grid.innerHTML = '';
             if (!previews || previews.length === 0) {
                 strip.style.display = 'none';
+                if (ansDropEl) ansDropEl.style.display = 'flex';
                 badge.textContent = '0쪽';
                 if (nameLabel) nameLabel.textContent = '';
+                syncUploadSummary();
                 return;
             }
             strip.style.display = 'block';
+            if (ansDropEl) ansDropEl.style.display = 'none';
             badge.textContent = `${previews.length}쪽`;
             if (nameLabel) {
                 nameLabel.textContent = fileName ? `· ${fileName}` : '';
                 nameLabel.title = fileName || '';
             }
+            syncUploadSummary();
 
             previews.forEach((p, idx) => {
                 const card = document.createElement('div');
@@ -1459,9 +1734,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             tabBadgeAnskey.className = 'tab-badge';
         }
 
+        function autoFillTitleFromFileName(fileName) {
+            const titleEl = document.getElementById('title');
+            if (!titleEl || titleEl.value.trim() !== '' || !fileName) return;
+            const cleaned = String(fileName)
+                .replace(/\.[^/.]+$/, '')
+                .replace(/[_]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (cleaned) titleEl.value = cleaned;
+        }
+
+        function syncUploadSummary() {
+            const el = document.getElementById('uploadReadinessSummary');
+            const badgeExam = document.getElementById('badgePageCount');
+            const badgeAns = document.getElementById('tabBadge-anskey');
+            const submitEl = document.getElementById('submitBtn');
+            const examCnt = Array.isArray(examPagesQueue) ? examPagesQueue.length : 0;
+            const ansGrid = document.getElementById('ansKeyPagesGrid');
+            const ansCnt = ansGrid ? ansGrid.children.length : (selectedAnswerKeyFile ? 1 : 0);
+            const ansTxt = (document.getElementById('ansKeyTextarea')?.value || '').trim();
+
+            if (badgeExam) badgeExam.classList.toggle('ready', examCnt > 0);
+            if (badgeAns) badgeAns.classList.toggle('ready', ansCnt > 0 || ansTxt.length > 0);
+            if (submitEl) submitEl.disabled = (examCnt === 0);
+
+            if (!el) return;
+            if (examCnt === 0) {
+                el.innerHTML = '시험지 파일을 먼저 등록해주세요.';
+                return;
+            }
+            const ansLabel = ansCnt > 0 ? `정답표 ${ansCnt}쪽` : (ansTxt.length > 0 ? '정답표 텍스트 입력됨' : '정답표 미등록(선택)');
+            el.innerHTML = `<b>시험지 ${examCnt}쪽</b> · ${ansLabel} 준비됨`;
+        }
+
         // 시험지 파일 수신 처리 (다쪽 PDF 자동 분할 및 낱장 이미지 복수 등록 완벽 지원)
         async function handleExamIncomingFiles(fileList) {
             showLoading("시험지 파일 분석 중...", "파일 형식을 확인하고 있습니다.");
+
+            if (fileList && fileList.length > 0) {
+                autoFillTitleFromFileName(fileList[0].name);
+            }
 
             for (let file of fileList) {
                 const ext = file.name.split('.').pop().toLowerCase();
@@ -1479,6 +1792,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             hideLoading();
             renderExamPagesGrid();
+            syncUploadSummary();
         }
 
         // 시험지 PDF 파일 처리 (PDF.js 고해상도 렌더링 2.0x & 방안 A 정밀 글리프 좌표 추출)
@@ -1586,11 +1900,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             tabBadgeExam.innerText = `${pageCount}쪽`;
             const examNameLabel = document.getElementById('examFileNameLabel');
 
+            const dropEl = document.getElementById('examDropzone');
             if (pageCount === 0) {
                 examPagesStrip.style.display = "none";
+                if (dropEl) dropEl.style.display = "flex";
                 if (examNameLabel) examNameLabel.textContent = '';
+                syncUploadSummary();
                 return;
             }
+            if (dropEl) dropEl.style.display = "none";
 
             const firstSrc = (originalExamPdfFile && originalExamPdfFile.name)
                 ? originalExamPdfFile.name

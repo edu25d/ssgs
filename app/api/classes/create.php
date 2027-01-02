@@ -26,6 +26,13 @@ if (!empty($_SESSION['is_creating_class']) && (time() - $_SESSION['is_creating_c
     exit;
 }
 $_SESSION['is_creating_class'] = time();
+// 다른 탭 이동 시 PHP 세션 파일 잠금으로 블로킹되지 않도록 즉시 세션 쓰기 종료
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
+if (function_exists('ignore_user_abort')) {
+    ignore_user_abort(true);
+}
 
 $isJson = (!empty($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
        || (!empty($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false);

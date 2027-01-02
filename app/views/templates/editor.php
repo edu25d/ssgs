@@ -35,10 +35,13 @@ $userId = requireTeacherAuth();
 
 
 $id = (int)($_GET['id'] ?? 0);
+$fromParam = $_GET['from'] ?? 'dashboard';
+$returnUrl = ($fromParam === 'templates') ? '/views/templates/list.php' : '/views/dashboard/main.php';
+$returnLabel = ($fromParam === 'templates') ? '템플릿 보관함' : '대시보드';
 
 if (!$id) { 
 
-    header("Location: /views/dashboard/main.php"); 
+    header("Location: " . $returnUrl); 
 
     exit; 
 
@@ -230,15 +233,67 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-size: 15px;
             font-weight: 800;
             margin: 0;
-            color: #fff;
+            color: var(--gray-900);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 320px;
+            max-width: 260px;
             letter-spacing: -0.3px;
         }
+        .header-manage-wrap {
+            position: relative;
+            display: inline-flex;
+        }
+        .header-manage-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            min-width: 176px;
+            background: #ffffff;
+            border: 1.5px solid var(--border-strong);
+            border-radius: 10px;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+            padding: 6px;
+            z-index: 300;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .header-manage-menu.open {
+            display: flex;
+        }
+        .header-manage-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            text-align: left;
+            padding: 8px 10px;
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .header-manage-item:hover {
+            background: var(--gray-100);
+        }
+        .header-manage-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 4px 2px;
+        }
+        .header-manage-item.danger {
+            color: #dc2626;
+        }
+        .header-manage-item.danger:hover {
+            background: #fef2f2;
+        }
 
-        /* 헤더 중앙: 페이지 탭 바 */
+        /* 헤더 중앙: 페이지 탭 바 (시험지 캔버스 영역 기준 중앙 정렬) */
         .header-center {
             flex: 1;
             display: flex;
@@ -246,6 +301,17 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             justify-content: center;
             min-width: 0;
             padding: 0 8px;
+        }
+        @media (min-width: 1025px) {
+            .header-center {
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+                left: var(--canvas-tabs-left, 50%);
+                flex: none;
+                padding: 0;
+                z-index: 10;
+            }
         }
 
         .page-tabs-scroller {
@@ -826,13 +892,13 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             font-size: 12.5px;
             transition: border-color 0.15s;
         }
-        .input-answer:focus { outline: none; border-color: var(--brand-primary); background: #070d18; }
+        .input-answer:focus { outline: none; border-color: var(--primary); background: #ffffff; box-shadow: 0 0 0 2px rgba(28, 96, 242, 0.14); }
 
-        /* 소문항 그룹 카드 */
+        /* 소문항 그룹 카드 (C안 라이트 테마 통일) */
         .roi-subgroup-card {
-            background: #182236;
-            border: 1px solid #4338ca;
-            border-left: 5px solid #8b5cf6;
+            background: #f8faff;
+            border: 1px solid var(--border-strong);
+            border-left: 4px solid #7c3aed;
             border-radius: 8px;
             margin-bottom: 8px;
             padding: 8px 10px;
@@ -841,9 +907,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             gap: 6px;
             transition: all 0.2s ease;
         }
-        .roi-subgroup-card:hover { border-color: #6366f1; background: #1d2940; }
-        .roi-subgroup-card.has-focus { border-color: #8b5cf6; box-shadow: 0 0 0 1px #8b5cf6, 0 4px 14px rgba(139, 92, 246, 0.35); }
-        .roi-subgroup-card.other-page { opacity: 0.65; background: #111724; }
+        .roi-subgroup-card:hover { border-color: #8b5cf6; background: #f3f6ff; }
+        .roi-subgroup-card.has-focus { border-color: #7c3aed; box-shadow: 0 0 0 1px #7c3aed, 0 4px 12px rgba(124, 58, 237, 0.14); }
+        .roi-subgroup-card.other-page { opacity: 0.68; background: #f1f5f9; }
 
         .subgroup-header {
             display: flex;
@@ -853,18 +919,18 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             cursor: pointer;
         }
         .subgroup-header-left { display: flex; align-items: center; gap: 6px; }
-        .subgroup-title { font-size: 14.5px; font-weight: 800; color: #b45309; }
+        .subgroup-title { font-size: 14.5px; font-weight: 800; color: #5b21b6; }
         .subgroup-badge {
             font-size: 10.5px; font-weight: 700;
             padding: 2px 6px; border-radius: 10px;
-            background: rgba(139, 92, 246, 0.25); color: #6d28d9;
-            border: 1px solid rgba(139, 92, 246, 0.4);
+            background: #ede9fe; color: #5b21b6;
+            border: 1px solid #ddd6fe;
         }
         .subgroup-header-right { display: flex; align-items: center; gap: 5px; }
         .subgroup-score-badge {
             font-size: 11px; font-weight: 700; color: var(--text-main);
-            background: var(--bg-base); padding: 2px 6px; border-radius: 4px;
-            border: 1px solid var(--border-subtle);
+            background: #ffffff; padding: 2px 6px; border-radius: 4px;
+            border: 1px solid var(--border);
         }
         .subgroup-score-badge .score-num { color: var(--primary-strong); font-weight: 800; }
 
@@ -873,9 +939,9 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             align-items: center;
             justify-content: space-between;
             padding: 5px 8px;
-            background: var(--bg-base);
+            background: #ffffff;
             border-radius: 5px;
-            border: 1px solid var(--bg-surface-elevated);
+            border: 1px solid var(--border);
             gap: 6px;
             user-select: none;
         }
@@ -920,9 +986,19 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             border-left-color: var(--primary-strong) !important;
         }
         .sub-item-pill {
-            font-size: 11px; font-weight: 800; color: #6d28d9;
-            background: #231d34; padding: 2px 5px; border-radius: 4px;
-            border: 1px solid #7c3aed;
+            font-size: 11px; font-weight: 800; color: #5b21b6;
+            background: #ede9fe; padding: 2px 6px; border-radius: 4px;
+            border: 1px solid #c4b5fd;
+        }
+        .adding-sub-guide {
+            background: #f5f3ff;
+            border: 1px solid #ddd6fe;
+            color: #5b21b6;
+            border-radius: 6px;
+            padding: 6px 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            line-height: 1.4;
         }
 
         /* 선 잇기 전용 UI & 아코디언 */
@@ -1223,11 +1299,10 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
     <!-- 최상단 스마트 헤더 -->
     <header class="app-header">
         <div class="header-left">
-            <a href="/views/dashboard/main.php" class="btn-back-dashboard" title="대시보드로 돌아가기">
-                <span>←</span> 대시보드
+            <a href="<?= e($returnUrl) ?>" class="btn-back-dashboard" title="<?= e($returnLabel) ?>로 돌아가기">
+                <span>←</span> <?= e($returnLabel) ?>
             </a>
             <div class="header-title-wrap">
-                <span class="header-badge-tag">에디터</span>
                 <h1 class="header-title" title="<?= e($template['title']) ?>"><?= e($template['title']) ?></h1>
             </div>
         </div>
@@ -1237,21 +1312,29 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
         </div>
 
         <div class="header-right">
-            <button type="button" class="btn-header-action btn-import-answer" onclick="openAnswerKeyModal()" title="이원목적분류표 또는 정답표를 불러와 정답·배점을 자동으로 채웁니다.">
-                📋 정답표 자동입력
-            </button>
             <button type="button" class="btn-header-action btn-ai-reextract" onclick="reExtractAi()" title="문항과 답안 영역을 다시 인식합니다.">
-                AI 영역 다시 인식
+                문항 재인식
             </button>
             <button type="button" class="btn-header-action btn-mask-tool" id="btnMaskTool" onclick="handleMaskToolClick()" title="1쪽 인적사항 마스킹 영역 확인 및 조절">
                 🛡️ 개인정보 마스킹
             </button>
-            <button type="button" class="btn-header-action btn-manage-pages" onclick="openPageManager()" title="시험지 페이지 순서 변경 및 추가/삭제">
-                ⚙️ 페이지 관리
-            </button>
-            <button type="button" class="btn-header-action btn-reset-rois" onclick="resetAllRois()" title="현재 등록된 모든 문항 영역을 삭제합니다.">
-                🗑️ 전체 초기화
-            </button>
+            <div class="header-manage-wrap" id="headerManageWrap">
+                <button type="button" class="btn-header-action btn-manage-pages" id="btnHeaderManage" onclick="toggleHeaderManageMenu(event)" aria-expanded="false">
+                    ⚙️ 관리 ▾
+                </button>
+                <div class="header-manage-menu" id="headerManageMenu">
+                    <button type="button" class="header-manage-item" onclick="closeHeaderManageMenu(); openAnswerKeyModal();">
+                        📋 정답표 입력
+                    </button>
+                    <button type="button" class="header-manage-item" onclick="closeHeaderManageMenu(); openPageManager();">
+                        ⚙️ 페이지 관리
+                    </button>
+                    <div class="header-manage-divider"></div>
+                    <button type="button" class="header-manage-item danger" onclick="closeHeaderManageMenu(); resetAllRois();">
+                        🗑️ 전체 초기화
+                    </button>
+                </div>
+            </div>
             <button type="button" class="btn-header-action btn-save-header" onclick="saveTemplate()" title="단축키: Ctrl + S">
                 💾 저장
             </button>
@@ -1282,7 +1365,7 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
                     <span class="zoom-badge" id="zoomBadge">82%</span>
                 </div>
                 <div class="canvas-shortcut-hint">
-                    <span>💡 번호 지정: <b style="color:#f59e0b">[ESC] 취소</b> | <b style="color:#10b981">[Ctrl+Z] 실행취소</b> | 답란 클릭: <b style="color:#38bdf8">객/주 전환</b></span>
+                    <span>💡 답란 클릭: <b style="color:var(--primary-strong)">객관식↔주관식 전환</b> · 실행취소 <b style="color:#059669">[Ctrl+Z]</b> · 선택 취소 <b style="color:#d97706">[ESC]</b></span>
                 </div>
             </div>
 
@@ -1328,8 +1411,6 @@ $privacyMaskData = getOrDetectPrivacyMaskRois($pdo, $id, $template);
             </div>
 
             <div class="roi-list-box" id="roiList"></div>
-
-            <button type="button" class="btn-save" onclick="saveTemplate()">💾 템플릿 설정 저장하기</button>
         </div>
     </div>
 
@@ -1617,6 +1698,8 @@ if (document.readyState === 'loading') {
         let currentStage = 'NUM';
 
         let tempNumRoi = null;
+
+        let hoveredRoiIndex = null;
 
 
 
@@ -2170,6 +2253,13 @@ if (document.readyState === 'loading') {
                 return;
             }
 
+            // 소문항 추가 모드일 때는 기존 상자 선택/이동을 막고 바로 새 답란 드래그
+            if (addAnsTargetIndex !== null && rois[addAnsTargetIndex]) {
+                selectedRoiIndex = addAnsTargetIndex;
+                dragMode = 'DRAW';
+                return;
+            }
+
             const target = findRoiAtPos(pos.x, pos.y);
 
 
@@ -2240,22 +2330,36 @@ if (document.readyState === 'loading') {
 
             const pos = getCanvasPos(e);
 
-            // [사용자 편의 제스처] Ctrl 키가 눌려있을 때 소문항 추가 프리뷰 제공
+            // [사용자 편의 제스처] Ctrl 키가 눌려있을 때 소문항 추가 프리뷰 제공 (대상 문항 유형 색·번호 미리보기)
             if ((e.ctrlKey || e.metaKey) && !dragMode) {
                 canvas.style.cursor = 'copy';
+                const matched = findSubItemTargetAtPos(pos.x, pos.y);
+                hoveredRoiIndex = matched ? matched.index : null;
                 draw();
                 const previewW = 60, previewH = 35;
+                let strokeCol = '#7c3aed';
+                let fillCol = 'rgba(124, 58, 237, 0.2)';
+                let previewLabel = '[Ctrl+클릭: 소문항 추가]';
+                if (matched && matched.roi) {
+                    const targetItem = matched.roi;
+                    const targetType = targetItem.type === 'sub_item' ? (targetItem.sub_type || 'objective') : (targetItem.type || 'objective');
+                    const tStyle = getCanvasTypeStyle(targetType);
+                    strokeCol = tStyle.color;
+                    fillCol = tStyle.dragFill;
+                    const pk = targetItem.num_roi ? `${targetItem.page_uid}_${Math.round(targetItem.num_roi.x)}_${Math.round(targetItem.num_roi.y)}` : null;
+                    const subCount = pk ? rois.filter(rx => rx.num_roi && `${rx.page_uid}_${Math.round(rx.num_roi.x)}_${Math.round(rx.num_roi.y)}` === pk).length : 1;
+                    previewLabel = `+ Q${targetItem.id}-${subCount + 1} ${tStyle.tag}`;
+                }
                 ctx.save();
                 ctx.lineWidth = 2;
-                ctx.strokeStyle = '#8b5cf6';
+                ctx.strokeStyle = strokeCol;
                 ctx.setLineDash([4, 4]);
-                ctx.fillStyle = 'rgba(139, 92, 246, 0.25)';
+                ctx.fillStyle = fillCol;
                 ctx.fillRect(pos.x - previewW / 2, pos.y - previewH / 2, previewW, previewH);
                 ctx.strokeRect(pos.x - previewW / 2, pos.y - previewH / 2, previewW, previewH);
-                ctx.fillStyle = '#8b5cf6';
-                ctx.font = 'bold 12px sans-serif';
-                ctx.fillText('[Ctrl+클릭: 소문항 추가]', pos.x - previewW / 2, pos.y - previewH / 2 - 6);
+                ctx.setLineDash([]);
                 ctx.restore();
+                drawCanvasLabelPill(ctx, previewLabel, pos.x - previewW / 2, pos.y - previewH / 2 - 5, strokeCol, 1);
                 return;
             }
 
@@ -2383,7 +2487,8 @@ if (document.readyState === 'loading') {
 
 
 
-            const isNumStage = (currentStage === 'NUM');
+            const isAddingSub = (addAnsTargetIndex !== null && rois[addAnsTargetIndex]);
+            const isNumStage = (currentStage === 'NUM' && !isAddingSub);
 
             const defaultW = isNumStage ? 50 : 60;
 
@@ -2407,7 +2512,14 @@ if (document.readyState === 'loading') {
 
                 ctx.lineWidth = 2;
 
-                ctx.strokeStyle = isNumStage ? '#ffc107' : '#007bff';
+                let subPreviewStyle = null;
+                if (isAddingSub) {
+                    const targetItem = rois[addAnsTargetIndex];
+                    const targetType = targetItem.type === 'sub_item' ? (targetItem.sub_type || 'objective') : (targetItem.type || 'objective');
+                    subPreviewStyle = getCanvasTypeStyle(targetType);
+                }
+
+                ctx.strokeStyle = subPreviewStyle ? subPreviewStyle.color : (isNumStage ? '#ffc107' : '#007bff');
 
 
 
@@ -2426,14 +2538,17 @@ if (document.readyState === 'loading') {
 
 
                 // 드래그 중인 상자 상단에 프리뷰 번호 렌더링
-
-                const nextQNum = getNextQuestionNumberForActivePage();
-
-                ctx.fillStyle = isNumStage ? '#ffc107' : '#007bff';
-
-                ctx.font = isNumStage ? 'bold 16px sans-serif' : 'bold 14px sans-serif';
-
-                ctx.fillText(isNumStage ? `문항 ${nextQNum}` : `문항 ${nextQNum} 답안`, rectX, rectY - 5);
+                if (isAddingSub && subPreviewStyle) {
+                    const targetItem = rois[addAnsTargetIndex];
+                    const pk = targetItem.num_roi ? `${targetItem.page_uid}_${Math.round(targetItem.num_roi.x)}_${Math.round(targetItem.num_roi.y)}` : null;
+                    const subCount = pk ? rois.filter(rx => rx.num_roi && `${rx.page_uid}_${Math.round(rx.num_roi.x)}_${Math.round(rx.num_roi.y)}` === pk).length : 1;
+                    drawCanvasLabelPill(ctx, `Q${targetItem.id}-${subCount + 1} ${subPreviewStyle.tag}`, rectX, rectY - 5, subPreviewStyle.color);
+                } else {
+                    const nextQNum = getNextQuestionNumberForActivePage();
+                    ctx.fillStyle = isNumStage ? '#ffc107' : '#007bff';
+                    ctx.font = isNumStage ? 'bold 16px sans-serif' : 'bold 14px sans-serif';
+                    ctx.fillText(isNumStage ? `문항 ${nextQNum}` : `문항 ${nextQNum} 답안`, rectX, rectY - 5);
+                }
 
                 return;
 
@@ -2449,11 +2564,10 @@ if (document.readyState === 'loading') {
 
                 draw();
 
-
-
-                const themeColor = '#8b5cf6';
-
-                const fillColor = 'rgba(139, 92, 246, 0.2)';
+                const targetType = targetItem.type === 'sub_item' ? (targetItem.sub_type || 'objective') : (targetItem.type || 'objective');
+                const tStyle = getCanvasTypeStyle(targetType);
+                const themeColor = tStyle.color;
+                const fillColor = tStyle.dragFill;
 
 
 
@@ -2489,7 +2603,7 @@ if (document.readyState === 'loading') {
 
                     const ansCount = Array.isArray(targetItem.ans_rois) ? targetItem.ans_rois.length : 1;
 
-                    label = `[Q${targetItem.id} 답-${ansCount + 1} 드래그]`;
+                    label = `Q${targetItem.id} 답-${ansCount + 1} ${tStyle.tag}`;
 
                 } else {
 
@@ -2497,7 +2611,7 @@ if (document.readyState === 'loading') {
 
                     const subCount = pk ? rois.filter(rx => rx.num_roi && `${rx.page_uid}_${Math.round(rx.num_roi.x)}_${Math.round(rx.num_roi.y)}` === pk).length : 1;
 
-                    label = `[Q${targetItem.id}-${subCount + 1} 소문항 드래그]`;
+                    label = `Q${targetItem.id}-${subCount + 1} ${tStyle.tag}`;
 
                 }
 
@@ -2558,6 +2672,7 @@ if (document.readyState === 'loading') {
 
 
             const hoveredTarget = findRoiAtPos(pos.x, pos.y);
+            hoveredRoiIndex = hoveredTarget ? hoveredTarget.itemIndex : null;
 
             if (hoveredTarget) {
 
@@ -3848,105 +3963,58 @@ if (document.readyState === 'loading') {
 
         // [Ctrl+마우스 클릭 모션] 클릭 지점의 문항을 인식해 소문항 ROI 자동 추가
 
-        function handleAddSubItemAtPos(x, y) {
-
+        function findSubItemTargetAtPos(x, y) {
             const currentPg = pages[activePageIndex];
-
-            if (!currentPg) return;
-
-
+            if (!currentPg) return null;
 
             const pageRois = [];
-
             rois.forEach((r, idx) => {
-
                 if (r && (r.page_uid === currentPg.page_uid || r.page === currentPg.page_num)) {
-
                     pageRois.push({ roi: r, index: idx });
-
                 }
-
             });
-
-
-
-            if (pageRois.length === 0) return;
-
-
-
-            // 클릭한 X좌표의 단(Column) 판정
+            if (pageRois.length === 0) return null;
 
             const isLeftClick = (x < canvas.width * 0.52);
-
-
-
-            // 같은 단에 속하고 문항 번호 Y좌표가 클릭 위치보다 위에 있는 문항 탐색
-
             let candidates = pageRois.filter(item => {
-
                 const nr = item.roi.num_roi;
-
                 if (!nr) return false;
-
                 const isItemLeft = (nr.x < canvas.width * 0.52);
-
                 if (canvas.width > 800 && isItemLeft !== isLeftClick) return false;
-
                 return nr.y <= y + 25;
-
             });
-
-
 
             if (candidates.length === 0) {
-
                 const colItems = pageRois.filter(item => {
-
                     const nr = item.roi.num_roi;
-
                     if (!nr) return true;
-
                     return canvas.width <= 800 || ((nr.x < canvas.width * 0.52) === isLeftClick);
-
                 });
-
                 if (colItems.length > 0) {
-
                     colItems.sort((a, b) => {
-
                         const ay = a.roi.num_roi ? a.roi.num_roi.y : 0;
-
                         const by = b.roi.num_roi ? b.roi.num_roi.y : 0;
-
                         return Math.abs(ay - y) - Math.abs(by - y);
-
                     });
-
                     candidates = [colItems[0]];
-
                 } else {
-
                     candidates = pageRois;
-
                 }
-
             }
 
-
-
             candidates.sort((a, b) => {
-
                 const ay = a.roi.num_roi ? a.roi.num_roi.y : 0;
-
                 const by = b.roi.num_roi ? b.roi.num_roi.y : 0;
-
                 return by - ay;
-
             });
 
+            return candidates[0] || null;
+        }
 
+        function handleAddSubItemAtPos(x, y) {
 
-            const matched = candidates[0];
+            const matched = findSubItemTargetAtPos(x, y);
+            if (!matched) return;
 
             const targetItem = matched.roi;
 
@@ -5552,11 +5620,12 @@ if (document.readyState === 'loading') {
 
 
 
-                    ctx.fillStyle = "#ffc107";
-
-                    ctx.font = "bold 14px sans-serif";
-
-                    ctx.fillText(`Q${r.id} 번호`, r.num_roi.x, r.num_roi.y - 5);
+                    ctx.save();
+                    ctx.globalAlpha = (isSelected || hoveredRoiIndex === rIdx) ? 1.0 : 0.45;
+                    ctx.fillStyle = "#d97706";
+                    ctx.font = "bold 13.5px sans-serif";
+                    ctx.fillText(`Q${r.id}`, r.num_roi.x, r.num_roi.y - 5);
+                    ctx.restore();
 
                     drawHandles(r.num_roi);
 
@@ -5570,39 +5639,11 @@ if (document.readyState === 'loading') {
 
                     const dType = getDisplayType(r);
 
-                    let ansColor = "#0284c7"; // 객관식: Blue
-
-                    let typeTag = "[객관식]";
-
-                    let glowColor = "#38bdf8";
-
-
-
-                    if (dType === 'matching_line') {
-
-                        ansColor = "#0d9488"; // 선잇기: Teal
-
-                        typeTag = "[선잇기]";
-
-                        glowColor = "#2dd4bf";
-
-                    } else if (dType === 'subjective') {
-
-                        ansColor = "#7c3aed"; // 주관식: Purple
-
-                        typeTag = "[주관식]";
-
-                        glowColor = "#a78bfa";
-
-                    } else if (dType === 'short_answer') {
-
-                        ansColor = "#d97706"; // 단답/OX: Amber
-
-                        typeTag = (r.type === 'sub_item') ? "[소문항]" : "[단답/OX]";
-
-                        glowColor = "#f59e0b";
-
-                    }
+                    // 4대 문항 표준 유형 스타일 일원화 (소문항도 실제 유형 색·태그 유지)
+                    const tStyle = getCanvasTypeStyle(dType);
+                    const ansColor = tStyle.color;
+                    const typeTag = tStyle.tag;
+                    const glowColor = tStyle.glow;
 
 
 
@@ -5638,11 +5679,8 @@ if (document.readyState === 'loading') {
 
 
 
-                    ctx.fillStyle = ansColor;
-
-                    ctx.font = "bold 13px sans-serif";
-
-                    ctx.fillText(`${displayLabel} 답안 ${typeTag}`, r.ans_roi.x, r.ans_roi.y - 5);
+                    const labelAlpha = (isSelected || hoveredRoiIndex === rIdx) ? 1.0 : 0.42;
+                    drawCanvasLabelPill(ctx, `${displayLabel} ${typeTag}`, r.ans_roi.x, r.ans_roi.y - 5, ansColor, labelAlpha);
 
                     drawHandles(r.ans_roi);
 
@@ -5764,7 +5802,7 @@ if (document.readyState === 'loading') {
                         `;
 
                         let groupGuideHtml = isAddingThisItem
-                            ? `<div class="adding-sub-guide" style="margin: 4px 0 6px 0;">✏️ 시험지 위에 추가할 소문항을 드래그하세요 (완료: 휠 / ESC)</div>`
+                            ? `<div class="adding-sub-guide" style="margin: 4px 0 6px 0;">✏️ 시험지에서 <b>Q${r.id}-${groupItems.length + 1} 답란</b>을 드래그하세요 · 완료/취소: <b>[ESC]</b></div>`
                             : '';
 
                         currentGroupCard.innerHTML = groupHeaderHtml + groupPartialBarHtml + groupGuideHtml;
@@ -5929,7 +5967,7 @@ if (document.readyState === 'loading') {
 
                 const addingGuideHtml = isAddingThisItem
 
-                    ? `<div class="adding-sub-guide">✏️ 시험지 위에 추가할 소문항을 드래그하세요 (완료: 휠 / ESC)</div>`
+                    ? `<div class="adding-sub-guide">✏️ 시험지에서 <b>Q${r.id}-2 답란</b>을 드래그하세요 · 완료/취소: <b>[ESC]</b></div>`
 
                     : '';
 
@@ -7371,7 +7409,7 @@ function renderMatchingCropPreviews() {
                 return;
             }
 
-            const saveBtn = document.querySelector('.btn-save');
+            const saveBtn = document.querySelector('.btn-save-header');
             const originalBtnText = saveBtn ? saveBtn.textContent : '';
             if (saveBtn) {
                 saveBtn.disabled = true;
@@ -7426,7 +7464,7 @@ function renderMatchingCropPreviews() {
                     alert(isRetry 
                         ? '인증이 갱신되어 템플릿 설정(페이지 및 ROI)이 성공적으로 저장되었습니다!' 
                         : '템플릿 설정(페이지 및 ROI)이 성공적으로 저장되었습니다.');
-                    location.href = '/views/dashboard/main.php';
+                    location.href = <?= json_encode($returnUrl) ?>;
                 } else {
                     if (data.session_expired || data.error?.includes('로그인') || data.message?.includes('로그인')) {
                         showReauthModal();
@@ -7446,10 +7484,33 @@ function renderMatchingCropPreviews() {
             .finally(() => {
                 if (saveBtn) {
                     saveBtn.disabled = false;
-                    saveBtn.textContent = originalBtnText || '💾 템플릿 설정 저장하기';
+                    saveBtn.textContent = originalBtnText || '💾 저장';
                 }
             });
         }
+
+        function toggleHeaderManageMenu(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('headerManageMenu');
+            const btn = document.getElementById('btnHeaderManage');
+            if (!menu) return;
+            const next = !menu.classList.contains('open');
+            menu.classList.toggle('open', next);
+            if (btn) btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+        }
+        function closeHeaderManageMenu() {
+            const menu = document.getElementById('headerManageMenu');
+            const btn = document.getElementById('btnHeaderManage');
+            if (menu) menu.classList.remove('open');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        }
+        document.addEventListener('click', function(e) {
+            const wrap = document.getElementById('headerManageWrap');
+            if (wrap && !wrap.contains(e.target)) closeHeaderManageMenu();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeHeaderManageMenu();
+        });
 
 
 
@@ -7956,10 +8017,77 @@ function renderMatchingCropPreviews() {
                 draw();
 
                 showToast("🛡️ 개인정보 마스킹 영역이 선택되었습니다. 드래그하여 위치/크기를 조절하거나 [Delete]로 삭제할 수 있습니다.");
-
             }
-
         }
+
+        function getCanvasTypeStyle(dType) {
+            if (dType === 'matching_line') {
+                return { color: '#0d9488', dragFill: 'rgba(13, 148, 136, 0.18)', glow: '#2dd4bf', tag: '[선잇기]' };
+            }
+            if (dType === 'subjective') {
+                return { color: '#7c3aed', dragFill: 'rgba(124, 58, 237, 0.18)', glow: '#a78bfa', tag: '[주관식]' };
+            }
+            if (dType === 'short_answer') {
+                return { color: '#d97706', dragFill: 'rgba(217, 119, 6, 0.18)', glow: '#f59e0b', tag: '[단답/OX]' };
+            }
+            return { color: '#0284c7', dragFill: 'rgba(2, 132, 199, 0.18)', glow: '#38bdf8', tag: '[객관식]' };
+        }
+
+        function drawCanvasLabelPill(ctx, text, x, baselineY, textColor, alpha = 1.0) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.font = 'bold 12.5px sans-serif';
+            const padX = 5;
+            const txtW = ctx.measureText(text).width;
+            const pillW = txtW + padX * 2;
+            const pillH = 18;
+            const pillX = x;
+            const pillY = Math.max(2, baselineY - 14);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.strokeStyle = textColor;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(pillX, pillY, pillW, pillH, 4);
+            } else {
+                ctx.rect(pillX, pillY, pillW, pillH);
+            }
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = textColor;
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, pillX + padX, pillY + pillH / 2 + 0.5);
+            ctx.restore();
+        }
+
+        // 1쪽/2쪽 페이지 탭을 시험지 영역(.canvas-panel) 가로 정중앙에 맞춤
+        (function syncPageTabsCenter() {
+            const canvasPanel = document.querySelector('.canvas-panel');
+            const headerLeft = document.querySelector('.header-left');
+            const headerRight = document.querySelector('.header-right');
+            const headerCenter = document.querySelector('.header-center');
+            if (!canvasPanel || !headerCenter) return;
+
+            const update = () => {
+                if (window.innerWidth < 1025) {
+                    headerCenter.style.removeProperty('--canvas-tabs-left');
+                    return;
+                }
+                const cRect = canvasPanel.getBoundingClientRect();
+                const tWidth = headerCenter.getBoundingClientRect().width;
+                const lEdge = headerLeft ? headerLeft.getBoundingClientRect().right + 12 : 12;
+                const rEdge = headerRight ? headerRight.getBoundingClientRect().left - 12 : window.innerWidth - 12;
+                const idealLeft = cRect.left + (cRect.width / 2) - (tWidth / 2);
+                const clampedLeft = Math.max(lEdge, Math.min(idealLeft, rEdge - tWidth));
+                headerCenter.style.setProperty('--canvas-tabs-left', Math.round(clampedLeft) + 'px');
+            };
+            update();
+            window.addEventListener('resize', update);
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(update).observe(canvasPanel);
+                new ResizeObserver(update).observe(headerCenter);
+            }
+        })();
 
     </script>
 
